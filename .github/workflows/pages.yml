@@ -28,7 +28,8 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
-      - run: npx cap sync android
+      - name: Bundle web app into the APK (android-app/www) and sync Capacitor
+        run: npm run sync
       - name: Assemble signed release APK
         working-directory: android-app/android
         env:

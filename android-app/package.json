@@ -2,9 +2,10 @@
   "name": "forge-android",
   "private": true,
   "version": "1.0.0",
-  "description": "Capacitor shell for the Forge PWA with a Health Connect steps bridge",
+  "description": "Capacitor wrapper bundling the Forge web app, with a Health Connect steps bridge",
   "scripts": {
-    "sync": "cap sync android"
+    "web": "node scripts/copy-web.mjs",
+    "sync": "npm run web && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "9.2.0",

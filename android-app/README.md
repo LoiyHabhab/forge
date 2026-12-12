@@ -1,25 +1,29 @@
 # Forge for Android
 
-A thin [Capacitor](https://capacitorjs.com) shell around the Forge PWA plus one native plugin,
-`ForgeHealth`, that reads your daily step count from **Health Connect** (Samsung Health and a
-Galaxy Watch sync into it).
+A [Capacitor](https://capacitorjs.com) app that bundles the complete Forge web app (works fully
+offline) plus one native plugin, `ForgeHealth`, that reads your daily step count from
+**Health Connect** (Samsung Health and a Galaxy Watch sync into it).
 
 ## How it works
 
-- The app's WebView loads `https://loiyhabhab.github.io/gym-app/` directly (`server.url` in
-  `capacitor.config.json`), so web updates reach the app as soon as Pages deploys. `www/` only
-  holds a tiny fallback and `offline.html` (shown if the very first load fails).
+- `npm run web` (`scripts/copy-web.mjs`) copies the web app from the repo root into `www/`
+  (same files as the Pages site: everything except `dev/`, `android-app/`, `.github/`,
+  `node_modules`, `*.md`). `npm run sync` does that and then `cap sync android`, which packs it
+  into the APK. The app serves it from `https://localhost` inside the WebView.
+- Updates ship as a new APK: every push to `main` rebuilds it (versionCode = workflow run number)
+  with the same signing key, so the new APK installs over the old one and keeps your data.
+- Note: app data (localStorage) lives under the app's own origin, separate from the browser PWA.
 - `android/app/src/main/java/app/forge/gym/ForgeHealthPlugin.kt` is the bridge; it is registered in
   `MainActivity.java`. Steps are aggregated per local calendar day with
   `aggregateGroupByPeriod(StepsRecord.COUNT_TOTAL)`, so Health Connect de-duplicates phone + watch.
-- CI (`.github/workflows/pages.yml`) runs `npm ci && npx cap sync android && ./gradlew assembleRelease`,
+- CI (`.github/workflows/pages.yml`) runs `npm ci && npm run sync && ./gradlew assembleRelease`,
   signs with `forge-release.keystore` (personal sideload key, password `forgegym`, alias `forge`)
   and publishes the APK next to the web app.
 
 ## Install
 
 1. On the phone open <https://loiyhabhab.github.io/gym-app/forge.apk> and allow "install unknown
-   apps" for your browser when asked. Newer builds install over older ones (same key).
+   apps" for your browser when asked. To update, download and install it again over the old one.
 2. Android 9–13: install **Health Connect** from the Play Store (the app opens it for you).
    Android 14+: it is built in.
 3. In Samsung Health: Settings → Health Connect → allow Samsung Health to write Steps.
@@ -48,6 +52,6 @@ Needs Node 24+, JDK 21 and the Android SDK:
 
 ```sh
 npm ci
-npx cap sync android
+npm run sync
 cd android && ./gradlew assembleRelease   # -> app/build/outputs/apk/release/app-release.apk
 ```
