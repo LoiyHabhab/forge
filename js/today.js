@@ -13,6 +13,7 @@ import { backupReminder } from './backup.js';
 import * as E from './engine.js';
 import * as IN from './insights.js';
 import { guideNudge } from './guide.js';
+import { retentionCards } from './retention.js';
 import { DAYS, animOf, entryFor, doneOn, streak, sessionMinutes, cardioMinutes } from './views1.js';
 
 const FY_SHOW = 2;
@@ -59,6 +60,7 @@ function heroCard(s, today, e, wk, tg) {
 function forYou(s, today, e) {
   const out = [], add = (p, html) => { if (html) out.push({ p, html }); };
   add(0, backupReminder(s));
+  retentionCards(s, today).forEach(c => add(c.p, c.html)); // welcome back, re-entry week, streak passes, week in review
   const r = E.calorieReview(s, today);
   if (r) add(r.status === 'fast' ? 0.5 : r.action || r.status === 'maint' || r.status === 'floor' ? 3.5 : 6, IN.calorieCard(s, today));
   const un = (s.aiLog || []).filter(x => !x.seen).slice(-1)[0];
@@ -97,7 +99,7 @@ export function todayView(host) {
   const mt = m => totals(dayEntries(s, today).filter(x => x.m === m)).k;
   host.innerHTML = `<div class="stagger td">
   <header class="top td-top"><div class="grow"><div class="sub">${C.fmtDate(today, { weekday: 'long', month: 'long', day: 'numeric' })}</div><h1>${greet}${p.name ? ', ' + C.esc(p.name) : ''}</h1></div>
-  <div class="chip mz-chip ${st ? 'warn' : ''}" role="img" aria-label="${st ? st + ' day streak' : 'No streak yet'}">${mascotSVG(!st ? 'ready' : s.logs.some(l => l.d === today) ? 'idle' : 'sleepy', { size: 34, tier: st >= 30 ? 2 : st >= 7 ? 1 : 0 })}<span>${st ? `<b>${st}</b> day${st === 1 ? '' : 's'}` : 'Let’s go'}</span></div></header>
+  <button class="chip mz-chip ${st ? 'warn' : ''}" data-act="passInfo" aria-label="${st ? st + ' day streak' : 'No streak yet'}. Streak and rest-day passes">${mascotSVG(!st ? 'ready' : s.logs.some(l => l.d === today) ? 'idle' : 'sleepy', { size: 34, tier: st >= 30 ? 2 : st >= 7 ? 1 : 0 })}<span>${st ? `<b>${st}</b> day${st === 1 ? '' : 's'}` : 'Let’s go'}</span></button></header>
   ${glance(s, tg, d)}
   ${heroCard(s, today, e, wk, tg)}
   ${fy.length ? `<section class="fy ${open ? 'open' : ''}" aria-label="For you"><div class="sec-h"><span class="ov">For you</span>${fy.length > FY_SHOW ? `<span class="tiny">${fy.length} updates</span>` : ''}</div>

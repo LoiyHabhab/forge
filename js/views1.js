@@ -18,9 +18,10 @@ export const doneOn = (s, key, sess) => s.logs.some(l => l.d === key && (sess ==
 export function sessionMinutes(sess, week, phase, prof) { let m = 6; sess.items.forEach(it => { const rx = prescribe(it, week, phase, prof); m += rx.kind === 'cardio' ? 0 : (rx.sets || 3) * ((rx.rest || 60) + 40) / 60; }); return Math.round(m / 5) * 5; }
 export function streak(s) {
   let n = 0, k = C.dayKey(); const start = s.plan.start;
+  const pass = new Set((Array.isArray(s.ret?.passUsed) ? s.ret.passUsed : []).map(p => p?.d)); // rest-day passes (retention.js) bridge a missed day
   for (let i = 0; i < 400; i++, k = C.addDays(k, -1)) {
     if (k < start) break;
-    const e = entryFor(s, k); if (e.type === 'rest') continue;
+    const e = entryFor(s, k); if (e.type === 'rest' || pass.has(k)) continue;
     if (doneOn(s, k, e.type === 'cardio' ? 'cardio' : e.session) || s.logs.some(l => l.d === k)) n++; else if (k === C.dayKey()) continue; else break;
   }
   return n;

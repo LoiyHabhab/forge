@@ -6,6 +6,8 @@ import * as C from './calc.js';
 import { A, render } from './core.js';
 import * as N from './native.js';
 import { mascotSVG } from './mascot.js';
+import { backupPayload, backupName, unlockBackup } from './datatools.js';
+import { isEncrypted } from './cryptobackup.js';
 
 const DAY = 864e5, AUTO_PREFIX = 'forge-auto-backup-', UNDO = 'forge.gym.undo';
 const daysAgo = t => t ? Math.floor((Date.now() - t) / DAY) : null;
@@ -21,7 +23,8 @@ export async function autoBackup(force) {
   if (!force && Date.now() - (s.settings.autoBackupAt || 0) < 7 * DAY) return false;
   running = true;
   try {
-    const r = await p.saveFile({ name: AUTO_PREFIX + C.dayKey() + '.json', mime: 'application/json', text: exportJSON() });
+    const pay = await backupPayload({ auto: true }); if (!pay) return false; // protected but no key on this device yet: skip, never save unprotected
+    const r = await p.saveFile({ name: backupName(AUTO_PREFIX + C.dayKey(), pay.locked), mime: 'application/json', text: pay.text });
     mutate(st => { st.settings.autoBackupAt = Date.now(); st.settings.lastBackup = Date.now(); st.settings.autoBackupPath = r?.path || ''; });
     try { await p.pruneFiles({ prefix: AUTO_PREFIX, keep: 3 }); } catch (e) { /* older APK without pruneFiles */ }
     return true;
@@ -36,7 +39,7 @@ export function backupReminder(s) {
   if (Date.now() - last < 14 * DAY || (s.dismissed.bkUntil || 0) > Date.now()) return '';
   return `<div class="card bk-card"><div class="row" style="align-items:flex-start">${mascotSVG('ready', { size: 48 })}<div class="grow"><h3 style="margin-bottom:4px">Back up your progress</h3><p class="small muted">${s.settings.lastBackup ? 'Last backup ' + ago(s.settings.lastBackup) + '.' : 'You haven’t saved a backup yet.'} Your data only lives in this browser — clearing site data would erase it.</p></div></div><div class="row" style="margin-top:12px"><button class="btn sm" data-act="bkNow">Download backup</button><button class="btn sm sec" data-act="bkLater">Remind me later</button></div></div>`;
 }
-A.bkNow = async () => { const r = await N.saveBackup(exportJSON(), 'forge-backup-' + C.dayKey() + '.json'); if (r.ok) { markBackedUp(); toast('Backup saved ✓'); } else toast('Could not save backup'); render(); };
+A.bkNow = async () => { const pay = await backupPayload(); if (!pay) return; const r = await N.saveBackup(pay.text, backupName('forge-backup-' + C.dayKey(), pay.locked)); if (r.ok) { markBackedUp(); toast('Backup saved ✓'); } else toast('Could not save backup'); render(); };
 A.bkLater = () => { mutate(s => { s.dismissed.bkUntil = Date.now() + 7 * DAY; }); render(); };
 
 // Line shown in Settings › Your data.
@@ -53,13 +56,15 @@ async function applyRestore(j, label) {
   if (!ok) return false;
   const cur = getState();
   try { flush(); localStorage.setItem(UNDO, JSON.stringify({ at: Date.now(), data: cur })); } catch (e) {}
-  const aiKey = cur.settings?.aiKey;
+  const aiKey = cur.settings?.aiKey, bkLock = cur.settings?.bkLock;
   replaceAll(j);
   if (aiKey && !getState().settings.aiKey) mutate(s => { s.settings.aiKey = aiKey; });
+  if (bkLock) mutate(s => { s.settings.bkLock = bkLock; }); // this device's backup password stays in force (an older backup must not switch it off)
   toast('Backup restored ✓'); location.hash = '#/today'; render();
   return true;
 }
 export async function restoreFromText(text, label = 'From the file you picked.') {
+  if (isEncrypted(text)) { text = await unlockBackup(text, label); if (text == null) return false; label += ' 🔒 Unlocked with your password.'; }
   let j; try { j = JSON.parse(text); } catch (e) { toast('That file is not a valid Forge backup'); return false; }
   return applyRestore(j, label);
 }

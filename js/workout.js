@@ -12,6 +12,7 @@ import { cardioMinutes, animOf } from './views1.js';
 import { restNotify, restCancel, buzz, wkShow, wkHide, wkActions, sleepHint } from './native.js';
 import { warmupCard, beginGate, cooldownButton } from './warmup.js';
 import { explainBtn } from './aiui.js';
+import { reentryAdjust } from './retention.js';
 
 let ov = null, fig = null, restT = null, holdT = null, cardioT = null;
 const ac = () => getState().active;
@@ -29,6 +30,7 @@ export function startWorkout(key, type) {
   } else {
     const sess = s.plan.sessions[key], today = C.dayKey();
     const items = buildItems(s, key, { today, week: wk, units: units() });
+    reentryAdjust(s, items, { today, units: units(), prefs: prefs() }); // easy week after a long break (retention.js)
     const rdy = s.readiness?.[today] || null;
     if (readiness(rdy)) applyReadiness(items, rdy, units(), prefs());
     mutate(st => { st.active = { key, type: 'lift', name: sess.name, started: Date.now(), step: 'intro', idx: 0, items, week: wk, rdy }; });

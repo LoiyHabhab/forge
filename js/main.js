@@ -24,6 +24,8 @@ import { decorate, maybeTour, maybeWhatsNew, tourOpen, endTour } from './polish.
 import { guideView, initGlossary } from './guide.js';
 import { routineOpen, closeRoutine } from './warmup.js';
 import { recoveryView as recoveryPage } from './recovery.js';
+import { maybeMoments } from './retention.js';
+import './datatools.js';
 setRender(renderImpl);
 
 const root = $('#app'), nav = $('#nav');
@@ -54,6 +56,7 @@ function renderImpl() {
   // screen readers: announce the new screen by moving focus to its heading (not on same-route re-renders)
   if (routeChanged) { const h = host.querySelector('h1'); if (h) { h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {} } }
   maybeTour(view);
+  if (view === 'today') maybeMoments(); // welcome back / milestone celebrations (retention.js)
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
