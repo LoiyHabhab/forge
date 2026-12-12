@@ -22,19 +22,38 @@ const S = {
   hingeX: ['deadlift', 'db-rdl', 'glute-bridge'],
   hpushX: ['bench-press', 'db-bench-press', 'chest-press-machine', 'incline-pushup'],
   vpushX: ['overhead-press', 'db-shoulder-press', 'shoulder-press-machine'],
+  // variety slots (common gym machines; fall back to the classic choice when the machine/equipment isn't available)
+  squatH: ['hack-squat', 'leg-press', 'goblet-squat', 'glute-bridge'],
+  squatS: ['smith-squat', 'leg-press', 'goblet-squat', 'glute-bridge'],
+  hingeT: ['hip-thrust', 'db-rdl', 'glute-bridge'],
+  hpushI: ['incline-db-press', 'db-bench-press', 'chest-press-machine', 'incline-pushup'],
+  hpullC: ['cable-row', 'seated-row-machine', 'db-row'],
+  vpullB: ['assisted-pullup', 'lat-pulldown', 'db-row'],
+  biP: ['preacher-curl', 'bicep-curl'],
+  coreM: ['ab-crunch-machine', 'dead-bug', 'bird-dog'],
+  backExt: ['back-extension', 'bird-dog'],
+  // optional accessories / finishers: skipped when the machine isn't available
+  fly: ['pec-deck'],
+  rear: ['rear-delt-machine'],
+  abd: ['hip-abduction'],
+  add: ['hip-adduction'],
+  calf: ['seated-calf-raise', 'standing-calf-raise'],
 };
-const ROLE = { squat: 'c', squatB: 'c', lunge: 'c', hinge: 'c', ham: 'i', hpush: 'c', hpushB: 'c', hpull: 'c', vpull: 'c', vpush: 'c', lateral: 'i', tri: 'i', bi: 'i', coreA: 'core', coreB: 'core', coreC: 'core', squatX: 'c', hingeX: 'c', hpushX: 'c', vpushX: 'c' };
+const ROLE = { squat: 'c', squatB: 'c', lunge: 'c', hinge: 'c', ham: 'i', hpush: 'c', hpushB: 'c', hpull: 'c', vpull: 'c', vpush: 'c', lateral: 'i', tri: 'i', bi: 'i', coreA: 'core', coreB: 'core', coreC: 'core', squatX: 'c', hingeX: 'c', hpushX: 'c', vpushX: 'c',
+  squatH: 'c', squatS: 'c', hingeT: 'c', hpushI: 'c', hpullC: 'c', vpullB: 'c', biP: 'i', coreM: 'core', backExt: 'i', fly: 'i', rear: 'i', abd: 'i', add: 'i', calf: 'i' };
 
+// Sessions stay at <= 7 exercises and roughly <= 50 min (see sessionMinutes in views1.js).
 const FAT = {
-  2: [['A', 'Full Body A', ['squat', 'hpush', 'hpull', 'hinge', 'coreA']], ['B', 'Full Body B', ['squatB', 'vpull', 'vpush', 'ham', 'coreB']]],
-  3: [['A', 'Full Body A', ['squat', 'hpush', 'hpull', 'hinge', 'coreA']], ['B', 'Full Body B', ['lunge', 'vpull', 'vpush', 'ham', 'coreB']], ['C', 'Full Body C', ['squatB', 'hpushB', 'vpull', 'hinge', 'tri', 'bi', 'coreC']]],
-  4: [['U1', 'Upper Body A', ['hpush', 'hpull', 'vpush', 'vpull', 'tri', 'coreA']], ['L1', 'Lower Body A', ['squat', 'hinge', 'ham', 'lunge', 'coreB']], ['U2', 'Upper Body B', ['hpushB', 'vpull', 'hpull', 'lateral', 'bi', 'coreC']], ['L2', 'Lower Body B', ['squatB', 'hinge', 'lunge', 'ham', 'coreA']]],
+  2: [['A', 'Full Body A', ['squat', 'hpush', 'hpull', 'hinge', 'abd', 'coreA']], ['B', 'Full Body B', ['squatB', 'vpull', 'vpush', 'ham', 'calf', 'coreB']]],
+  3: [['A', 'Full Body A', ['squat', 'hpush', 'hpull', 'hinge', 'abd', 'coreA']], ['B', 'Full Body B', ['lunge', 'vpull', 'vpush', 'ham', 'calf', 'coreB']], ['C', 'Full Body C', ['squatB', 'hpushB', 'vpull', 'hinge', 'tri', 'bi', 'coreC']]],
+  4: [['U1', 'Upper Body A', ['hpush', 'hpull', 'vpush', 'vpull', 'tri', 'rear', 'coreA']], ['L1', 'Lower Body A', ['squat', 'hinge', 'ham', 'lunge', 'abd', 'coreB']], ['U2', 'Upper Body B', ['hpushB', 'vpull', 'hpullC', 'lateral', 'bi', 'fly', 'coreC']], ['L2', 'Lower Body B', ['squatB', 'hingeT', 'lunge', 'ham', 'add', 'calf', 'coreA']]],
 };
 const BUILD = {
-  3: [['A', 'Full Body A', ['squatX', 'hpushX', 'hpull', 'hingeX', 'lateral', 'coreA']], ['B', 'Full Body B', ['hingeX', 'vpushX', 'vpull', 'lunge', 'bi', 'tri']], ['C', 'Full Body C', ['squatB', 'hpushB', 'hpull', 'ham', 'lateral', 'coreC']]],
-  4: [['U1', 'Upper A (Strength)', ['hpushX', 'hpull', 'vpushX', 'vpull', 'tri', 'bi']], ['L1', 'Lower A (Strength)', ['squatX', 'hingeX', 'ham', 'lunge', 'coreA']], ['U2', 'Upper B (Volume)', ['hpushB', 'vpull', 'hpull', 'vpush', 'lateral', 'bi', 'tri']], ['L2', 'Lower B (Volume)', ['squatB', 'hinge', 'lunge', 'ham', 'coreB']]],
-  5: [['U1', 'Upper A (Strength)', ['hpushX', 'hpull', 'vpushX', 'vpull', 'tri', 'bi']], ['L1', 'Lower A (Strength)', ['squatX', 'hingeX', 'ham', 'lunge', 'coreA']], ['U2', 'Upper B (Volume)', ['hpushB', 'vpull', 'hpull', 'vpush', 'lateral', 'bi', 'tri']], ['L2', 'Lower B (Volume)', ['squatB', 'hinge', 'lunge', 'ham', 'coreB']], ['F', 'Full Body + Core', ['squatB', 'hpush', 'vpull', 'lateral', 'coreC']]],
+  3: [['A', 'Full Body A', ['squatX', 'hpushX', 'hpull', 'hingeX', 'lateral', 'coreA']], ['B', 'Full Body B', ['hingeX', 'vpushX', 'vpull', 'lunge', 'biP', 'tri']], ['C', 'Full Body C', ['squatH', 'hpushI', 'hpullC', 'ham', 'rear', 'coreM']]],
+  4: [['U1', 'Upper A (Strength)', ['hpushX', 'hpull', 'vpushX', 'vpull', 'tri', 'bi']], ['L1', 'Lower A (Strength)', ['squatX', 'hingeX', 'ham', 'lunge', 'coreA']], ['U2', 'Upper B (Volume)', ['hpushI', 'vpullB', 'hpullC', 'vpush', 'lateral', 'biP', 'tri']], ['L2', 'Lower B (Volume)', ['squatH', 'hingeT', 'lunge', 'ham', 'calf', 'coreM']]],
+  5: [['U1', 'Upper A (Strength)', ['hpushX', 'hpull', 'vpushX', 'vpull', 'tri', 'bi']], ['L1', 'Lower A (Strength)', ['squatX', 'hingeX', 'ham', 'lunge', 'coreA']], ['U2', 'Upper B (Volume)', ['hpushI', 'vpullB', 'hpullC', 'vpush', 'lateral', 'biP', 'tri']], ['L2', 'Lower B (Volume)', ['squatH', 'hingeT', 'lunge', 'ham', 'calf', 'coreM']], ['F', 'Full Body + Core', ['squatS', 'hpush', 'vpull', 'rear', 'backExt', 'coreC']]],
 };
+const FILL = ['glute-bridge', 'dead-bug', 'bird-dog', 'standing-calf-raise', 'plank'];
 const LAYOUT = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5] };
 
 const LEVEL_CAP = { beginner: 2, intermediate: 3 };
@@ -48,8 +67,7 @@ export function allowed(ex, prof, phase) {
 }
 function pick(slot, prof, phase, used) {
   for (const id of S[slot]) { const ex = EX[id]; if (!used.has(id) && allowed(ex, prof, phase)) return id; }
-  for (const id of S[slot]) { const ex = EX[id]; if (allowed(ex, prof, phase) ) return id; }
-  return null;
+  return null; // nothing new fits (equipment/injury/level): skip the slot rather than repeat an exercise
 }
 export const cardioChoices = prof => {
   const g = (prof.equip || 'gym') === 'gym';
@@ -63,6 +81,8 @@ export function generatePlan(prof, phase = prof.phase || 'cut', startKey = dayKe
   tpl.forEach(([key, name, slots]) => {
     const used = new Set(); const items = [];
     slots.forEach(sl => { const id = pick(sl, prof, phase, used); if (id) { used.add(id); items.push({ id, role: ROLE[sl] }); } });
+    // very limited setups (e.g. bodyweight + wrist issues) can leave a session almost empty: top it up with safe basics
+    for (const id of FILL) { if (items.length >= 3) break; if (!used.has(id) && allowed(EX[id], prof, phase)) { used.add(id); items.push({ id, role: EX[id].pattern === 'core' ? 'core' : 'i' }); } }
     sessions[key] = { key, name, items, type: 'lift' };
   });
   const liftDows = LAYOUT[tpl.length];
@@ -112,16 +132,21 @@ export function lastLog(logs, id, n = 1) {
 export function suggestLoad(state, id, rx) {
   const ex = EX[id], p = state.profile;
   if (ex.kind !== 'reps') return { w: 0, note: '' };
-  if (ex.equip === 'bodyweight' ) return { w: 0, note: 'Bodyweight' };
+  if (ex.equip === 'bodyweight' || ex.bw) return { w: 0, note: 'Bodyweight' };
   const hist = lastLog(state.logs, id, 2);
   if (!hist.length) {
     const sexF = p.sex === 'female' ? 0.7 : 1;
     const expF = p.experience === 'beginner' ? 0.85 : 1.0;
+    if (ex.assist) { // starter assistance: more help for beginners and (on average) for women
+      const w = roundTo(p.weightKg * Math.min(0.85, ex.start + (p.sex === 'female' ? 0.1 : 0) + (p.experience === 'beginner' ? 0.1 : 0)), ex.inc);
+      return { w, first: true, note: 'Starter assistance — more weight = more help. Pick an amount where the last rep still feels easy, adjust freely.' };
+    }
     const raw = ex.start * p.weightKg * sexF * expF;
     const w = Math.max(ex.inc, roundTo(raw, ex.inc));
     return { w, first: true, note: 'Starter estimate — pick a weight where the last rep still feels easy (4+ reps left). Adjust up or down freely.' };
   }
   const h = hist[0]; const work = h.sets.filter(s => !s.warm && s.r > 0);
+  if (ex.assist) return assistLoad(ex, h, work, rx);
   const w = Math.max(...work.map(s => s.w));
   const allTop = work.length >= rx.sets && work.every(s => s.r >= rx.hi);
   const anyLow = work.some(s => s.r < rx.lo);
@@ -130,7 +155,14 @@ export function suggestLoad(state, id, rx) {
   if (anyLow && hist[1] && hist[1].sets.some(s => !s.warm && s.r < rx.lo) && Math.max(...hist[1].sets.map(s => s.w)) >= w) return { w: Math.max(ex.inc, w - ex.inc), note: 'Two tough sessions in a row at this weight — a small drop will rebuild momentum.' };
   return { w, note: 'Same weight — beat last time\'s reps (' + work.map(s => s.r).join(', ') + ').' };
 }
-export const warmupFor = (w, ex) => (w >= ex.inc * 3 ? { w: Math.max(ex.inc, roundTo(w * 0.5, ex.inc)), r: 8 } : null);
+function assistLoad(ex, h, work, rx) {
+  const w = Math.min(...work.map(s => s.w));
+  const allTop = work.length >= rx.sets && work.every(s => s.r >= rx.hi);
+  if (h.feel === 'hard' && !allTop) return { w: w + ex.inc, note: 'You said it felt hard — adding a little assistance so form stays crisp.' };
+  if (allTop || h.feel === 'easy' && work.every(s => s.r >= rx.lo)) return { w: Math.max(0, w - ex.inc), up: true, note: allTop ? 'You hit the top of the rep range on every set — use a little less assistance!' : 'You said it felt easy — taking away a little assistance.' };
+  return { w, note: 'Same assistance — beat last time\'s reps (' + work.map(s => s.r).join(', ') + ').' };
+}
+export const warmupFor = (w, ex) => (!ex.assist && w >= ex.inc * 3 ? { w: Math.max(ex.inc, roundTo(w * 0.5, ex.inc)), r: 8 } : null);
 
 // ---------- adaptive weekly review ----------
 export function trendSeries(weights) {

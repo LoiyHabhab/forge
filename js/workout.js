@@ -88,7 +88,7 @@ function drawIntro(a) {
 
 function drawEx(a) {
   const it = a.items[a.idx], ex = EX[it.id], s = getState(), seen = s.seen?.[it.id];
-  const timeEx = ex.kind === 'time', bw = ex.equip === 'bodyweight' || timeEx;
+  const timeEx = ex.kind === 'time', bw = ex.equip === 'bodyweight' || ex.bw || timeEx;
   const curSet = it.sets.findIndex(x => !x.done);
   const last = a.idx === a.items.length - 1;
   ov.innerHTML = `<div class="wk-in">${topbar(a, `${a.idx + 1} / ${a.items.length}`)}
@@ -98,7 +98,7 @@ function drawEx(a) {
   ${(() => { const pv = lastLog(s.logs, it.id, 1)[0]; return pv ? `<div class="small muted" style="margin-top:8px">Last time (${C.fmtDate(pv.d)}): <b style="color:var(--tx)">${pv.sets.filter(x => !x.warm).map(x => timeEx ? x.r + 's' : (x.w ? dW(x.w) + '×' : '') + x.r).join(' · ')}</b></div>` : ''; })()}
   ${ex.tempo && !timeEx ? `<div class="hr"></div><div class="small muted">Tempo <b style="color:var(--tx)">${ex.tempo}</b> (lower · pause · lift, seconds)${it.rx.rpe ? ' · ' + rpeText(it.rx.rpe) : ''}</div>` : ''}</div>
   ${it.sug.note && !bw ? `<div class="tip ${it.sug.up ? '' : 'warn'}" style="margin-bottom:12px">${it.sug.up ? '📈 ' : '💡 '}${it.sug.note}</div>` : ''}
-  <details class="card" ${seen ? '' : 'open'} style="padding:14px"><summary style="font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between">How to set up & do it <span class="link">▾</span></summary><div style="margin-top:12px"><ol class="steps">${ex.setup.map(x => `<li>${x}</li>`).join('')}</ol><div class="hr"></div><b class="small">Key cues</b><ul class="dots">${ex.cues.map(x => `<li>${x}</li>`).join('')}</ul><b class="small">Avoid</b><ul class="dots bad">${ex.mistakes.map(x => `<li>${x}</li>`).join('')}</ul></div></details>
+  <details class="card" ${seen ? '' : 'open'} style="padding:14px"><summary style="font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between">How to set up & do it <span class="link">▾</span></summary><div style="margin-top:12px"><ol class="steps">${ex.setup.map(x => `<li>${x}</li>`).join('')}</ol><div class="hr"></div><b class="small">Key cues</b><ul class="dots">${ex.cues.map(x => `<li>${x}</li>`).join('')}</ul><b class="small">Avoid</b><ul class="dots bad">${ex.mistakes.map(x => `<li>${x}</li>`).join('')}</ul>${ex.note ? `<div class="small muted" style="margin-top:8px">${ex.note}</div>` : ''}</div></details>
   <div class="card" style="padding:14px"><div class="setrow" style="margin-bottom:6px"><span></span><div class="lbl">${bw ? '' : C.uW(units())}</div><div class="lbl">${timeEx ? 'sec' : 'reps'}</div><span></span></div><div id="sets">${setsHTML(it, ex, bw, timeEx, curSet)}</div>
   <div class="row" style="margin-top:8px"><button class="btn sm sec" data-w="addset">+ Set</button>${timeEx ? '<button class="btn sm" data-w="hold" style="margin-left:auto">▶ Start hold timer</button>' : ''}</div></div>
   <div class="row" style="margin-bottom:12px"><button class="btn sec sm" data-w="swap">${I.swap} Swap</button><button class="btn sec sm" data-w="skip">${I.skip} Skip</button><div style="flex:1"></div>${a.idx > 0 ? '<button class="btn sec sm" data-w="prev">‹ Back</button>' : ''}</div>
@@ -116,7 +116,7 @@ function setsHTML(it, ex, bw, timeEx, curSet) {
     <button class="chk ${st.done ? 'on' : ''}" data-w="check" aria-label="Complete set">${I.check}</button></div>`;
   }).join('');
 }
-function refreshSets() { const a = ac(), it = a.items[a.idx], ex = EX[it.id]; $('#sets', ov).innerHTML = setsHTML(it, ex, ex.equip === 'bodyweight' || ex.kind === 'time', ex.kind === 'time', it.sets.findIndex(x => !x.done)); }
+function refreshSets() { const a = ac(), it = a.items[a.idx], ex = EX[it.id]; $('#sets', ov).innerHTML = setsHTML(it, ex, ex.equip === 'bodyweight' || ex.bw || ex.kind === 'time', ex.kind === 'time', it.sets.findIndex(x => !x.done)); }
 
 function onChange(e) {
   const inp = e.target.closest('input[data-f]'); if (!inp) return;
@@ -168,7 +168,7 @@ function finishEx() {
   const worked = it.sets.some(x => x.done && !x.warm);
   clearRest();
   if (!worked) return nextEx();
-  if (ex.kind !== 'reps' || ex.equip === 'bodyweight') { mutate(() => { setSeen(it.id); }); return nextEx(); }
+  if (ex.kind !== 'reps' || ex.equip === 'bodyweight' || ex.bw) { mutate(() => { setSeen(it.id); }); return nextEx(); }
   const sh = sheet(`<h2 style="margin-bottom:4px">How did that feel?</h2><p class="muted small" style="margin-bottom:14px">I'll use this to set your next weight.</p><div class="feel"><button data-f="easy"><span>😌</span>Too easy</button><button data-f="good"><span>💪</span>Just right</button><button data-f="hard"><span>🥵</span>Too hard</button></div><button class="btn ghost" data-f="" style="margin-top:8px">Skip</button>`);
   sh.el.onclick = e => { const bt = e.target.closest('[data-f]'); if (!bt) return; mutate(() => { it.feel = bt.dataset.f || null; setSeen(it.id); }); haptic(12); sh.close(); setTimeout(nextEx, 200); };
 }

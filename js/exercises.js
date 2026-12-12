@@ -1,6 +1,8 @@
 // Exercise library. `start` = starter load as fraction of bodyweight (total load; conservative, beginner) — a first-session estimate only.
 // avoid: injury tags this exercise is poor for. inc: smallest sensible jump (kg).
-const E = (o) => ({ sec: [], avoid: [], alt: [], inc: 2.5, start: 0, kind: 'reps', tempo: '2-1-2', ...o });
+import { EXTRA } from './exercises2.js';
+// function declaration (hoisted) so exercises2.js can use it despite the circular import
+export function E(o) { return { sec: [], avoid: [], alt: [], inc: 2.5, start: 0, kind: 'reps', tempo: '2-1-2', ...o }; }
 export const EXERCISES = [
   E({ id: 'leg-press', name: 'Leg Press', muscle: 'Quads & Glutes', sec: ['Hamstrings'], equip: 'machine', pattern: 'squat', level: 1, start: 0.7, inc: 5, avoid: [], alt: ['goblet-squat', 'leg-extension'],
     setup: ['Sit back in the seat and set the backrest so your knees are bent ~90° with feet on the platform.', 'Place feet shoulder-width, mid-platform, toes slightly out.', 'Lower your head and back flat against the pad. Hold the side handles, not the front.', 'Release the safety catches/handles before your first rep.'],
@@ -127,6 +129,8 @@ export const EXERCISES = [
     setup: ['Strap feet in snugly, shins vertical at the start (the "catch").', 'Grab the handle with a loose overhand grip, arms straight.'],
     cues: ['Order: LEGS push → lean back slightly → ARMS pull', 'Return: arms → body → legs', 'Drive with the legs; the arms finish the stroke'],
     mistakes: ['Pulling with the arms first', 'Rounding the back', 'Rushing the recovery'] }),
+  // ---- common machines & accessories (js/exercises2.js) ----
+  ...EXTRA,
 ];
 export const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
 export const CARDIO_IDS = EXERCISES.filter(e => e.kind === 'cardio').map(e => e.id);

@@ -31,7 +31,7 @@ export function progressView(host) {
   for (let i = 7; i >= 0; i--) { const m = C.addDays(C.addDays(today, -C.dow(today)), -i * 7), e = C.addDays(m, 6); wkVol.push(s.logs.filter(l => l.d >= m && l.d <= e && l.type === 'lift').length); labels.push(C.fmtDate(m, { month: 'numeric', day: 'numeric' })); }
   // PRs
   const best = {};
-  s.logs.forEach(l => (l.exercises || []).forEach(e => { const ex = EX[e.id]; if (!ex || ex.kind !== 'reps') return; e.sets.filter(x => !x.warm && x.w > 0).forEach(x => { const v = C.e1rm(x.w, x.r); if (!best[e.id] || v > best[e.id].v) best[e.id] = { v, w: x.w, r: x.r, d: l.d }; }); }));
+  s.logs.forEach(l => (l.exercises || []).forEach(e => { const ex = EX[e.id]; if (!ex || ex.kind !== 'reps' || ex.assist) return; e.sets.filter(x => !x.warm && x.w > 0).forEach(x => { const v = C.e1rm(x.w, x.r); if (!best[e.id] || v > best[e.id].v) best[e.id] = { v, w: x.w, r: x.r, d: l.d }; }); }));
   const prs = Object.entries(best).sort((a, b) => b[1].d.localeCompare(a[1].d));
   const b = C.bmi(cur, p.heightCm);
   host.innerHTML = `<div class="stagger"><div class="top"><div><h1>Progress</h1><div class="sub">${s.logs.length} workouts logged · ${streak(s)} day streak</div></div><button class="iconbtn" data-act="logWeight" aria-label="Log weight">${I.scale}</button></div>
@@ -77,6 +77,7 @@ export function exerciseView(host, id) {
   <div class="card" style="margin-top:14px"><h3>Set up</h3><ol class="steps">${ex.setup.map(x => `<li>${x}</li>`).join('')}</ol></div>
   <div class="card"><h3>Form cues</h3><ul class="dots">${ex.cues.map(x => `<li>${x}</li>`).join('')}</ul></div>
   <div class="card"><h3>Common mistakes</h3><ul class="dots bad">${ex.mistakes.map(x => `<li>${x}</li>`).join('')}</ul></div>
+  ${ex.note ? `<div class="tip" style="margin-bottom:14px">${ex.note}</div>` : ''}
   ${ex.avoid.length ? `<div class="tip warn" style="margin-bottom:14px">Be cautious if you have ${ex.avoid.join(' / ')} issues.</div>` : ''}
   ${hist.length ? `<div class="card"><h3>Your recent sessions</h3>${hist.map(h => `<div class="row sp small" style="padding:4px 0"><span class="muted">${C.fmtDate(h.d)}</span><b>${h.sets.filter(x => !x.warm).map(x => (ex.kind === 'time' ? x.r + 's' : (x.w ? C.dispW(x.w, u) + '×' : '') + x.r)).join(' · ')}</b></div>`).join('')}</div>` : ''}`;
   const f = mountFigure($('#fig', host), animOf(id), { cueEl: $('#cue', host) });
