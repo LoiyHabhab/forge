@@ -9,14 +9,68 @@ permissions:
   id-token: write
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
+  apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Assemble signed release APK
+        working-directory: android-app/android
+        env:
+          FORGE_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleRelease
+      - name: Verify signature
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          ls -l "$APK"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs "$APK"
+          "$BT/aapt2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label)"
+          "$BT/aapt2" dump permissions "$APK"
+          cp "$APK" ../forge.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-apk
+          path: forge.apk
+          if-no-files-found: error
+
   deploy:
+    needs: apk
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
-      - run: rm -rf dev .github
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          rsync -a \
+            --exclude '/.git' --exclude '/.github' --exclude '/dev' --exclude '/android-app' \
+            --exclude '/_site' --exclude 'node_modules' --exclude '*.md' \
+            ./ _site/
+      - uses: actions/download-artifact@v4
+        with:
+          name: forge-apk
+          path: _site
+      - run: ls -la _site && test -s _site/forge.apk
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
-        with: { path: . }
+        with: { path: _site }
       - id: d
         uses: actions/deploy-pages@v4

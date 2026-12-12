@@ -1,0 +1,16 @@
+{
+  "name": "forge-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Capacitor shell for the Forge PWA with a Health Connect steps bridge",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "appId": "app.forge.gym",
+  "appName": "Forge",
+  "webDir": "www",
+  "server": {
+    "url": "https://loiyhabhab.github.io/gym-app/",
+    "androidScheme": "https",
+    "cleartext": false,
+    "allowNavigation": ["loiyhabhab.github.io"],
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

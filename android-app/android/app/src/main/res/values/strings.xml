@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Forge</string>
+    <string name="title_activity_main">Forge</string>
+    <string name="package_name">app.forge.gym</string>
+    <string name="custom_url_scheme">app.forge.gym</string>
+    <string name="health_rationale_title">Why Forge reads your steps</string>
+    <string name="health_rationale_body">Forge reads only your daily step count from Health Connect (which includes data synced from Samsung Health and your watch) to show your activity alongside your workouts. The data stays on your phone and in the app\'s local storage; it is never uploaded, shared or sold. You can revoke access at any time in Health Connect settings.</string>
+</resources>
