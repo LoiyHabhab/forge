@@ -7,6 +7,7 @@ import { ring, lineChart } from './charts.js';
 import { thumbSVG } from './figure.js';
 import { A, go, render } from './core.js';
 import { mascotSVG } from './mascot.js';
+import { foodTodayCard } from './food.js';
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const animOf = id => EX[id]?.anim || id;
@@ -84,6 +85,7 @@ export function todayView(host) {
   <div class="row sp"><div><div class="big"><span id="wv">${C.dispW(cur, u)}</span> <small style="font-size:16px;color:var(--tx2)">${C.uW(u)}</small></div><div class="muted small">Trend ${C.dispW(trend, u)} · Goal ${C.dispW(goal, u)}</div></div>
   ${s.plan.phase === 'cut' ? ring({ pct: prog, size: 84, stroke: 9, center: Math.round(prog * 100) + '%', sub: 'to goal' }) : ''}</div>
   <button class="btn sec" style="margin-top:14px" data-act="logWeight">Log today's weight</button></div>
+  ${foodTodayCard(s, tg)}
   <div class="card"><h3>Daily targets <a data-act="logDaily">Log</a></h3>
   <div class="grid2" style="gap:14px 10px">
   <div class="row">${ring({ pct: d.kcal / tg.kcal, size: 72, stroke: 8, color: 'var(--acc)', center: d.kcal || '0', sub: 'kcal' })}<div class="small"><b>${tg.kcal}</b><br><span class="muted">calories</span></div></div>

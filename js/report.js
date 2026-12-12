@@ -3,6 +3,7 @@ import { getState, latestWeight } from './store.js';
 import * as C from './calc.js';
 import { EX } from './exercises.js';
 import { weekNumber, trendSeries } from './plan.js';
+import { foodCompact, frequentFoods } from './food.js';
 import { compactMeasures } from './body.js';
 
 const nm = id => EX[id]?.name || id;
@@ -37,7 +38,13 @@ export function buildReport(s = getState()) {
   L.push('', '## Personal bests (estimated 1RM)');
   Object.entries(best).forEach(([id, b]) => L.push(`- ${nm(id)}: ${b.t} on ${b.d} (e1RM ≈ ${f(b.v)} ${u})`));
   const days = Object.keys(s.daily || {}).sort();
-  L.push('', '## Daily log (calories, protein g, steps, water L)');
-  days.forEach(d => { const x = s.daily[d]; if (x && (x.kcal || x.protein || x.steps || x.water)) L.push(`- ${d}: ${x.kcal || '–'} kcal, ${x.protein || '–'} g, ${x.steps || '–'} steps, ${x.water || '–'} L`); });
+  L.push('', '## Daily log (calories, protein g, steps, water L; carbs/fat g when logged in the food diary)');
+  days.forEach(d => { const x = s.daily[d]; if (x && (x.kcal || x.protein || x.steps || x.water)) L.push(`- ${d}: ${x.kcal || '–'} kcal, ${x.protein || '–'} g, ${x.steps || '–'} steps, ${x.water || '–'} L${x.food ? `, carbs ${x.carbs || 0} g, fat ${x.fat || 0} g` : ''}`); });
+  const fdays = Object.keys(s.food?.log || {}).sort().slice(-60);
+  if (fdays.length) {
+    L.push('', '## Food diary (last ' + fdays.length + ' logged days; B/L/D/S = breakfast/lunch/dinner/snacks; values are typical database estimates)');
+    fdays.forEach(d => { const t = foodCompact(s, d); if (t) L.push(`- ${d}: ${t}`); });
+    const fq = frequentFoods(s); if (fq.length) L.push('', 'Most-logged foods: ' + fq.map(([n, c]) => `${n} ×${c}`).join(', '));
+  }
   return L.join('\n') + '\n';
 }

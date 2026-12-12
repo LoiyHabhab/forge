@@ -1,6 +1,6 @@
 import { dayKey } from './calc.js';
 const KEY = 'forge.gym.v1';
-export const blank = () => ({ v: 1, profile: null, plan: null, weights: [], measures: [], logs: [], daily: {}, settings: { units: 'kg', sound: true, vibrate: true }, calAdjust: 0, active: null, dismissed: {}, created: Date.now() });
+export const blank = () => ({ v: 1, profile: null, plan: null, weights: [], measures: [], logs: [], daily: {}, food: { log: {}, custom: [], fav: [], recent: [] }, settings: { units: 'kg', sound: true, vibrate: true }, calAdjust: 0, active: null, dismissed: {}, created: Date.now() });
 let state = blank();
 const subs = new Set();
 let t = null;

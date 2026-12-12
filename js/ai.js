@@ -4,6 +4,7 @@ import * as C from './calc.js';
 import { EX, EXERCISES } from './exercises.js';
 import { allowed, weekNumber, prescribe, trendSeries, mondayOf, generatePlan } from './plan.js';
 import { streak } from './views1.js';
+import { foodCompact } from './food.js';
 import { compactMeasures, MEASURE_COLS } from './body.js';
 // tape measurements: all rows when sharing full history, otherwise only first + latest; nulls trimmed per column order
 function measuresCtx(s, full) {
@@ -32,7 +33,7 @@ export function buildContext(s) {
   const bestE = {};
   s.logs.forEach(l => (l.exercises || []).forEach(e => e.sets.filter(x => !x.warm && x.w > 0).forEach(x => { const v = C.e1rm(x.w, x.r); if (!bestE[e.id] || v > bestE[e.id].e1rm) bestE[e.id] = { e1rm: Math.round(v), set: x.w + 'kg×' + x.r, d: l.d }; })));
   const nDays = full ? 90 : 14;
-  const dly = [...Array(nDays)].map((_, i) => { const k = C.addDays(today, -i), d = s.daily[k]; return d && (d.kcal || d.protein || d.steps || d.water) ? { d: k, kcal: d.kcal || undefined, protein: d.protein || undefined, steps: d.steps || undefined, waterL: d.water || undefined } : null; }).filter(Boolean).reverse();
+  const dly = [...Array(nDays)].map((_, i) => { const k = C.addDays(today, -i), d = s.daily[k]; return d && (d.kcal || d.protein || d.steps || d.water) ? { d: k, kcal: d.kcal || undefined, protein: d.protein || undefined, steps: d.steps || undefined, waterL: d.water || undefined, carbs: d.food ? d.carbs : undefined, fat: d.food ? d.fat : undefined, foods: full && d.food && i < 7 ? foodCompact(s, k) : undefined } : null; }).filter(Boolean).reverse();
   const steps = [...Array(14)].map((_, i) => (s.daily[C.addDays(today, -i)] || {}).steps || 0).filter(Boolean);
   const done = s.logs.length, firstLog = s.logs[0]?.d, weeksActive = firstLog ? Math.max(1, Math.ceil(C.diffDays(today, firstLog) / 7)) : 0;
   const plan = Object.fromEntries(Object.entries(s.plan.sessions).map(([k, v]) => [k, { name: v.name, items: v.items.map((it, i) => ({ i, id: it.id, role: it.role })) }]));
