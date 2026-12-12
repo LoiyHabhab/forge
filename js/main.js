@@ -82,7 +82,7 @@ A.logDaily = () => {
   <div class="field"><label>Water (litres)</label><input class="inp" id="d-w" type="number" step="0.25" inputmode="decimal" value="${d.water || ''}" placeholder="0"></div><div class="field"><label>Steps</label><input class="inp" id="d-s" type="number" inputmode="numeric" value="${d.steps || ''}" placeholder="0"></div></div>
   <button class="btn" id="d-ok">Save</button>${d.food ? '' : '<button class="btn ghost" id="d-fd" style="margin-top:4px">Log meals in the food diary instead</button>'}`);
   $('#d-fd', sh.el).onclick = () => { sh.close(); go('/food'); };
-  $('#d-ok', sh.el).onclick = () => { mutate(st => { const x = daily(st); if (!x.food) { x.kcal = +$('#d-k').value || 0; x.protein = +$('#d-p').value || 0; } x.water = +$('#d-w').value || 0; x.steps = +$('#d-s').value || 0; }); sh.close(); toast('Saved ✓'); render(); };
+  $('#d-ok', sh.el).onclick = () => { const nn = id => Math.max(0, +$(id).value || 0); mutate(st => { const x = daily(st); if (!x.food) { x.kcal = nn('#d-k'); x.protein = nn('#d-p'); } x.water = nn('#d-w'); x.steps = Math.round(nn('#d-s')); }); sh.close(); toast('Saved ✓'); render(); };
 };
 A.addWater = (t) => { mutate(st => { daily(st).water = +(daily(st).water + .25).toFixed(2); }); haptic(10); render(); };
 

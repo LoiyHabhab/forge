@@ -1,7 +1,7 @@
 // Adaptive coaching engine — pure functions only (no DOM, no state writes) so it runs in the browser AND in node
 // (see dev/test-engine.mjs). Loads are always stored in kg; `units` only decides which real-world increments exist.
 import { EX } from './exercises.js';
-import { e1rm, diffDays, addDays, dayKey, bmi, targets, KG_PER_LB } from './calc.js';
+import { e1rm, diffDays, addDays, dayKey, bmi, targets, KG_PER_LB, fmtDate } from './calc.js';
 
 const LB = KG_PER_LB;
 const r2 = v => Math.round(v * 100) / 100;
@@ -149,7 +149,7 @@ function decision(ex, ref, prev, rx, units, prefs) {
   const rel = step / Math.max(w, 1e-6);
   if (allTop) {
     const prevTop = prev && prev.topW >= w - 0.01 && atTop(prev, rx, w);
-    if (rel > 0.2 && !prevTop && ref.feel !== 'easy') return hold(`Top reps hit! The next jump (+${units === 'lb' ? Math.round(step / 0.45359237 * 10) / 10 + ' lb' : r2(step) + ' kg'}) is big for this weight, so one more session here first — make every rep look the same.`, { ready: true });
+    if (rel > 0.2 && !prevTop && ref.feel !== 'easy') return hold(`Top reps hit! The next jump (+${units === 'lb' ? Math.round(step / KG_PER_LB * 10) / 10 + ' lb' : r2(step) + ' kg'}) is big for this weight, so one more session here first — make every rep look the same.`, { ready: true });
     if (ref.feel === 'easy' && prevTop && prev.feel === 'easy' && 2 * step <= 0.1 * w) return upTo(2, 'Top reps two sessions running and it felt easy — jumping two steps.');
     return upTo(1, 'You hit the top of the rep range on every set — time to go heavier!');
   }
@@ -281,7 +281,7 @@ export function calorieReview(state, today = dayKey()) {
   const phaseStart = [state.plan.start || ws[0].d, state.maint && state.maint.until < today ? state.maint.until : null].filter(Boolean).sort().pop();
   const weeksIn = Math.max(0, diffDays(today, phaseStart) / 7);
   const base = { rate, pct, trend, noise, adj: 0, action: null, expected: phase === 'cut' ? -tg.ratePerWeekKg : 0, weeks: 0 };
-  if (phase === 'maint') return { ...base, status: 'maint', msg: `Diet break until ${state.maint.until}: eat at maintenance. A 0.5–1 kg bump from water and glycogen is normal and fades when the cut resumes.${noiseMsg}` };
+  if (phase === 'maint') return { ...base, status: 'maint', msg: `Diet break until ${fmtDate(state.maint.until)}: eat at maintenance. A 0.5–1 kg bump from water and glycogen is normal and fades when the cut resumes.${noiseMsg}` };
   if (weeksIn < 2) return { ...base, status: 'early', msg: (phase === 'cut' ? 'The first two weeks include a quick water/glycogen drop, so I won\'t change calories yet. Keep weighing in most mornings.' : 'Give it two weeks of weigh-ins before I judge the gain rate.') + noiseMsg };
   const prevRates = [7, 14].map(k => slopePerWeek(ws, addDays(today, -k), 14));
   if (phase === 'cut') {
