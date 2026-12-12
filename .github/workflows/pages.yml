@@ -53,6 +53,8 @@ jobs:
 
   deploy:
     needs: apk
+    # Other branches (and manual runs on them) only build and upload the APK artifact.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Only the deploy is serialized: the slow APK build of a newer push is never cancelled
     # by an older one, and the newest pending deploy wins.

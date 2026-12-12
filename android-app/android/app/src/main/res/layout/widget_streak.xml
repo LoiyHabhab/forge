@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Streak widget (2x2). Default values double as the preview and the no-data placeholder. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <ViewFlipper
+        android:id="@+id/mascot_flipper"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:autoStart="true"
+        android:flipInterval="250">
+        <ImageView
+            android:id="@+id/mascot_0"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_mascot_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/mascot_happy_0" />
+        <ImageView
+            android:id="@+id/mascot_1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_mascot_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/mascot_happy_1" />
+        <ImageView
+            android:id="@+id/mascot_2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_mascot_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/mascot_happy_2" />
+        <ImageView
+            android:id="@+id/mascot_3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_mascot_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/mascot_happy_3" />
+        <ImageView
+            android:id="@+id/mascot_4"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_mascot_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/mascot_happy_4" />
+        <ImageView
+            android:id="@+id/mascot_5"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_mascot_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/mascot_happy_5" />
+    </ViewFlipper>
+
+    <TextView
+        android:id="@+id/streak_number"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:text="7"
+        android:textColor="#FFFFFFFF"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/streak_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_day_streak"
+        android:textColor="#FFB6FF3C"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/streak_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:maxLines="2"
+        android:text="@string/widget_train_today"
+        android:textColor="#FFAEB5C2"
+        android:textSize="10sp"
+        android:visibility="gone" />
+</LinearLayout>

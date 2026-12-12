@@ -13,6 +13,7 @@ import android.os.VibratorManager
 import android.provider.MediaStore
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
@@ -23,6 +24,7 @@ import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import org.json.JSONObject
 import java.io.File
+import java.lang.ref.WeakReference
 
 /**
  * Native helpers for the Forge web app: file export/share, notifications, vibration.
@@ -37,8 +39,88 @@ import java.io.File
 )
 class ForgeNativePlugin : Plugin() {
 
+    private var sawFirstIntent = false
+
     override fun load() {
+        current = WeakReference(this)
         ForgeAlarms.ensureChannel(context)
+        ForgeWorkout.ensureChannel(context)
+        // Re-render widgets on every app start (covers updates and a new day).
+        try {
+            ForgeWidgets.refreshAll(context)
+        } catch (_: Exception) {
+        }
+    }
+
+    // ---- widgets & launch routes ---------------------------------------------------------
+
+    @PluginMethod
+    fun setWidgetData(call: PluginCall) {
+        try {
+            ForgeWidgets.save(context, JSONObject(call.data.toString()))
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject(e.message ?: "Could not update widgets", "WIDGET_ERROR", e)
+        }
+    }
+
+    /** Route requested by the launching widget tap, returned once. */
+    @PluginMethod
+    fun getLaunchRoute(call: PluginCall) {
+        val ret = JSObject()
+        val route = pendingRoute
+        pendingRoute = null
+        ret.put("route", route ?: JSONObject.NULL)
+        call.resolve(ret)
+    }
+
+    override fun handleOnNewIntent(intent: Intent) {
+        super.handleOnNewIntent(intent)
+        val first = !sawFirstIntent
+        sawFirstIntent = true
+        val route = intent.getStringExtra(ForgeWidgets.EXTRA_ROUTE)
+        // Remove it so an activity re-creation with the same intent doesn't replay it.
+        intent.removeExtra(ForgeWidgets.EXTRA_ROUTE)
+        if (route.isNullOrEmpty()) return
+        if (!first && hasListeners("route")) {
+            val data = JSObject()
+            data.put("route", route)
+            notifyListeners("route", data)
+        } else {
+            pendingRoute = route
+        }
+    }
+
+    internal fun emitEvent(name: String, data: JSObject) {
+        if (hasListeners(name)) notifyListeners(name, data)
+    }
+
+    // ---- workout notification (phone + watch) --------------------------------------------
+
+    private fun workout(call: PluginCall) {
+        val shown = ForgeWorkout.show(context, ForgeWorkout.Spec.from(JSONObject(call.data.toString())))
+        val ret = JSObject()
+        ret.put("shown", shown)
+        call.resolve(ret)
+    }
+
+    @PluginMethod
+    fun showWorkout(call: PluginCall) = workout(call)
+
+    @PluginMethod
+    fun updateWorkout(call: PluginCall) = workout(call)
+
+    @PluginMethod
+    fun hideWorkout(call: PluginCall) {
+        ForgeWorkout.hide(context)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun consumeActions(call: PluginCall) {
+        val ret = JSObject()
+        ret.put("actions", JSArray(ForgeWorkout.consume(context).toString()))
+        call.resolve(ret)
     }
 
     // ---- files ---------------------------------------------------------------------------
@@ -261,5 +343,20 @@ class ForgeNativePlugin : Plugin() {
 
     companion object {
         const val NOTIFICATIONS = "notifications"
+
+        @Volatile
+        private var current: WeakReference<ForgeNativePlugin>? = null
+
+        @Volatile
+        private var pendingRoute: String? = null
+
+        /** Sends an event to JS if the app (bridge) is alive and listening; otherwise a no-op. */
+        fun emit(name: String, data: JSObject) {
+            val plugin = current?.get() ?: return
+            try {
+                plugin.emitEvent(name, data)
+            } catch (_: Exception) {
+            }
+        }
     }
 }

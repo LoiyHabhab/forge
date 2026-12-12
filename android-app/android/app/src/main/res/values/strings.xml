@@ -6,4 +6,21 @@
     <string name="custom_url_scheme">app.forge.gym</string>
     <string name="health_rationale_title">Why Forge reads your steps</string>
     <string name="health_rationale_body">Forge reads only your daily steps, body weight and heart rate from Health Connect (which includes data synced from Samsung Health and your watch) to show them alongside your workouts. Weight and heart rate are only read if you allow them. The data stays on your phone and in the app\'s local storage; it is never uploaded, shared or sold. You can revoke access at any time in Health Connect settings.</string>
+    <string name="widget_streak_label">Forge streak</string>
+    <string name="widget_today_label">Forge today</string>
+    <string name="widget_streak_description">Your training streak with Forge\'s flame buddy</string>
+    <string name="widget_today_description">Today\'s workout, this week and your steps</string>
+    <string name="widget_mascot_desc">Forge flame mascot</string>
+    <string name="widget_day_streak">day streak</string>
+    <string name="widget_start_streak">start a streak</string>
+    <string name="widget_train_today">Train today to keep it!</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_placeholder_title">Forge</string>
+    <string name="widget_placeholder_sub">Open the app to load your plan</string>
+    <string name="widget_open">Open</string>
+    <string name="widget_start">Start</string>
+    <string name="widget_completed">Completed ✓ nice work</string>
+    <string name="widget_steps">steps</string>
+    <string name="widget_steps_desc">Steps progress</string>
+    <string name="workout_channel">Workout in progress</string>
 </resources>

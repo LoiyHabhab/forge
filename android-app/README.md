@@ -63,6 +63,31 @@ permission was first granted onwards, and only while the app is in the foregroun
 | `notifyAt({id, atEpochMs, title, body})` | `{}`; one-off notification (e.g. rest timer done), same `id` replaces |
 | `cancelNotify({id})` | `{}`; cancels the alarm and removes the notification if shown |
 | `vibrate({pattern: [ms, ...]})` | `{vibrated: boolean}`; same meaning as `navigator.vibrate` (on, off, on, ...) |
+| `setWidgetData(data)` | `{}`; stores the snapshot and redraws all widgets (see below) |
+| `getLaunchRoute()` | `{route: string \| null}`: route from the widget tap that launched the app, returned once |
+| `showWorkout(w)` / `updateWorkout(w)` | `{shown: boolean}` (`false` = notifications not allowed) |
+| `hideWorkout()` | `{}` |
+| `consumeActions()` | `{actions: [{id, at}]}`: every workout-notification button tap since the last call, oldest first; clears the queue |
+
+Events (`ForgeNative.addListener(name, cb)`):
+- `route` → `{route}` when a widget is tapped while the app is already running (otherwise use `getLaunchRoute()` on start).
+- `workoutAction` → `{id, at}` when a workout notification button is tapped (phone or watch) and the app is alive.
+  Taps are *also* queued for `consumeActions()`; dedupe by `at`.
+
+**Widget data** (`setWidgetData`):
+`{name, streak, trainedToday, todayTitle, todaySub, todayType: 'lift'|'cardio'|'rest', todayDone, todayRoute,
+week: [7 × {l: 'M', s: 'done'|'planned'|'rest'|'today'|'missed'}], steps, stepsGoal, goalPct (0..1), weightText}`.
+Widgets: **Streak** (2×2, animated flame mascot: grey at 0, celebrating when `trainedToday`, sleepy
+with "Train today to keep it!" otherwise) and **Today** (4×2: title/sub, week dots, steps ring,
+Start button opening `todayRoute`, "Completed ✓ nice work" when `todayDone`). If the snapshot is
+from an earlier day the widgets stop claiming "trained today" and ask to open the app. They redraw
+on each push, on app start and every 30 min. Mascot art: `scripts/gen-widget-art.py`.
+
+**Workout notification** `w` = `{title, exercise, detail, setLabel, restEndsAtEpochMs: number|null,
+actions: [{id, label}] (max 3), ongoing?: boolean (default true)}`. Silent channel `workout`; when
+`restEndsAtEpochMs` is in the future it shows a self-ticking countdown. Tapping the body opens the
+app. Galaxy Watch shows it through normal notification mirroring (no Wear app); Wear OS usually
+does not mirror *ongoing* notifications, so pass `ongoing: false` if it doesn't appear on the watch.
 
 Notifications use the `reminders` channel and open the app when tapped. Alarms are inexact
 (`setAndAllowWhileIdle`, no exact-alarm permission) on Android 12+, so a reminder or rest-timer

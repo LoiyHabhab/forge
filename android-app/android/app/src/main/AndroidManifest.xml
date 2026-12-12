@@ -63,6 +63,36 @@
             android:name=".ForgeAlarmReceiver"
             android:exported="false" />
 
+        <!-- Workout notification buttons (phone and watch) -->
+        <receiver
+            android:name=".ForgeWorkoutActionReceiver"
+            android:exported="false" />
+
+        <!-- Home-screen widgets -->
+        <receiver
+            android:name=".StreakWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_streak_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_streak_info" />
+        </receiver>
+
+        <receiver
+            android:name=".TodayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_today_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_info" />
+        </receiver>
+
         <!-- Re-arm alarms after reboot, app update or clock/time-zone change -->
         <receiver
             android:name=".ForgeBootReceiver"
