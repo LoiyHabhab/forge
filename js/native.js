@@ -40,8 +40,10 @@ export function wkShow(p) { const n = P(); if (!n) return; (wkOn ? n.updateWorko
 export function wkHide(force) { const n = P(); if (n && (wkOn || force)) n.hideWorkout().catch(() => {}); wkOn = false; }
 export async function wkActions(cb) {
   const n = P(); if (!n) return () => {};
-  const h = n.addListener?.('workoutAction', e => cb(e.id));
-  try { const r = await n.consumeActions(); (r.actions || []).forEach(a => cb(a.id)); } catch (e) {}
+  // A notification-button tap is both queued natively and emitted live, so the queue can replay a tap that was
+  // already handled: pass the tap's timestamp (`at`) through so the caller can apply each tap once.
+  const h = n.addListener?.('workoutAction', e => cb(e.id, +e.at || 0));
+  try { const r = await n.consumeActions(); (r.actions || []).forEach(a => cb(a.id, +a.at || 0)); } catch (e) {}
   return () => { try { h?.remove?.(); } catch (e) {} };
 }
 

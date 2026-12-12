@@ -44,7 +44,8 @@ function open() {
   ov = document.createElement('div'); ov.className = 'wk'; document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
   wakeLock(true);
-  wkActions(onAction).then(f => { offActs = f; });
+  offActs?.(); offActs = null; const tok = ++actTok; // never stack listeners when open() runs again
+  wkActions(onAction).then(f => { if (tok === actTok && ov) offActs = f; else f(); });
   ov.addEventListener('click', onClick); ov.addEventListener('change', onChange);
   draw();
 }
@@ -55,7 +56,7 @@ function close() {
   render();
 }
 
-let restEnd = null, offActs = null;
+let restEnd = null, offActs = null, actTok = 0;
 function notif() {
   const a = ac(); if (!a || a.type !== 'lift' || a.step !== 'ex') return;
   const it = a.items[a.idx], ex = EX[it.id], n = it.sets.findIndex(x => !x.done), tot = it.sets.filter(x => !x.warm).length;
@@ -64,8 +65,10 @@ function notif() {
   const resting = restEnd && restEnd > Date.now();
   wkShow({ title: a.name + ' · ' + (a.idx + 1) + '/' + a.items.length, exercise: ex.name, detail: resting ? 'Resting — ' + detail : detail, setLabel: detail, restEndsAtEpochMs: resting ? restEnd : null, actions: resting ? [{ id: 'rest+30', label: '+30s' }, { id: 'skiprest', label: 'Skip rest' }] : st ? [{ id: 'setdone', label: 'Set done ✓' }] : [{ id: 'nextex', label: 'Next ›' }] });
 }
-function onAction(id) {
+function onAction(id, at = 0) {
   const a = ac(); if (!a || !ov || a.step !== 'ex') return; const it = a.items[a.idx];
+  // apply each tap once: the native queue replays taps that were also delivered live, and old taps from an earlier workout
+  if (at) { if (at < (a.started || 0) || at <= (a.actAt || 0)) return; mutate(() => { a.actAt = at; }); }
   if (id === 'setdone') { const i = it.sets.findIndex(x => !x.done); if (i < 0) return; const st = it.sets[i]; mutate(() => { st.done = true; }); haptic(25); refreshSets(); if (!it.sets.every(x => x.done)) startRest(st.warm ? 45 : it.rx.rest); else { clearRest(); notif(); } }
   else if (id === 'skiprest') clearRest();
   else if (id === 'rest+30' && $('.restbar')) { const b = $('.restbar [data-r="15"]'); b?.click(); b?.click(); }
