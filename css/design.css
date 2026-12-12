@@ -23,6 +23,7 @@
 .nav a.on::after{content:"";position:absolute;top:3px;left:50%;width:18px;height:3px;margin-left:-9px;border-radius:3px;background:var(--acc)}
 .nav a.on svg{transform:translateY(-1px)}
 /* tab transitions: slide in from the side of the tab you came from */
+#app{overflow-x:clip} /* the sideways slide-in must never make the page scroll horizontally mid-animation */
 .view.from-r{animation:viewInR .32s var(--ease) both}.view.from-l{animation:viewInL .32s var(--ease) both}
 @keyframes viewInR{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
 @keyframes viewInL{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
