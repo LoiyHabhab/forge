@@ -93,7 +93,8 @@ export function settingsView(host) {
   <div class="card"><h3>Profile & plan</h3>
   <div class="field"><label>Name</label><input class="inp" id="s-name" value="${C.esc(p.name || '')}"></div>
   <div class="field"><label>Goal weight (${C.uW(u)})</label><input class="inp" id="s-goal" type="number" step="0.1" inputmode="decimal" value="${C.dispW(p.goalKg, u)}"></div>
-  <div class="field"><label>Workouts per week</label>${seg('days', [2, 3, 4, 5].map(n => [n, n]), p.days)}</div>
+  <div class="field"><label>Training days <span class="muted small">pick 2–5</span></label><div class="seg wd">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n, i) => `<button type="button" class="${wdOf(p, s).includes(i) ? 'on' : ''}" data-swd="${i}">${n}</button>`).join('')}</div></div>
+  <div class="field"><label>Usual workout time</label><input class="inp" id="s-wt" type="time" value="${p.workTime || '17:30'}"></div>
   <div class="field"><label>Equipment</label>${seg('equip', [['gym', 'Gym'], ['dumbbells', 'Dumbbells'], ['bodyweight', 'No gear']], p.equip)}</div>
   <div class="field"><label>Experience</label>${seg('experience', [['beginner', 'Beginner'], ['intermediate', 'Intermediate']], p.experience)}</div>
   <div class="field"><label>Daily activity</label>${seg('activity', [['low', 'Low'], ['light', 'Light'], ['moderate', 'Active']], p.activity)}</div>
@@ -115,6 +116,7 @@ export function settingsView(host) {
   <p class="tiny" style="text-align:center;padding:8px 20px">Forge provides general fitness guidance, not medical advice. Stop if you feel sharp pain, dizziness or chest discomfort, and consult a doctor before starting if you have health conditions.</p></div>`;
   host.onchange = e => { if (e.target.id === 'aim') { mutate(st => { st.settings.aiModel = e.target.value; }); return; } const t = e.target.closest('[data-rt]'); if (!t) return; mutate(st => { const r = (st.settings.reminders = { ...N.DEFAULT_REMINDERS, ...(st.settings.reminders || {}) }); r[t.dataset.rt] = { ...r[t.dataset.rt], time: t.value || r[t.dataset.rt].time }; }); N.syncReminders(); toast('Reminder updated'); };
   host.onclick = e => {
+    const sw = e.target.closest('[data-swd]'); if (sw) { const i = +sw.dataset.swd; mutate(st => { let a = wdOf(st.profile, st); if (a.includes(i)) { if (a.length > 2) a = a.filter(x => x !== i); else toast('Pick at least 2 days'); } else if (a.length < 5) a = [...a, i].sort((x, y) => x - y); else toast('Max 5 lifting days'); st.profile.workDays = a; st.profile.days = a.length; }); $$('[data-swd]').forEach(b => b.classList.toggle('on', wdOf(getState().profile, getState()).includes(+b.dataset.swd))); return; }
     const sg = e.target.closest('[data-pseg] button'); if (sg) { let v = sg.dataset.v; const k = sg.parentElement.dataset.pseg; mutate(st => { st.profile[k] = k === 'days' ? +v : k === 'barbell' ? v === 'true' : v; }); $$('button', sg.parentElement).forEach(b => b.classList.toggle('on', b === sg)); return; }
     const inj = e.target.closest('[data-pinj]'); if (inj) { const k = inj.dataset.pinj; mutate(st => { const a = st.profile.injuries; st.profile.injuries = a.includes(k) ? a.filter(x => x !== k) : [...a, k]; }); inj.classList.toggle('on'); return; }
     const us = e.target.closest('[data-useg] button'); if (us) { mutate(st => { st.settings.units = us.dataset.v; st.profile.units = us.dataset.v; }); render(); }
@@ -141,8 +143,9 @@ A.aiOff = () => { mutate(s => { delete s.settings.aiKey; s.coach = []; }); toast
 A.tog = t => { const k = t.dataset.k; mutate(s => { s.settings[k] = !s.settings[k]; }); render(); };
 A.rebuild = () => {
   const v = parseFloat($('#s-goal').value), u = getState().settings.units;
-  mutate(s => { s.profile.name = $('#s-name').value.trim(); if (v > 0) s.profile.goalKg = C.parseW(v, u); s.plan = generatePlan(s.profile, s.plan.phase, C.dayKey()); s.active = null; });
-  toast('Plan rebuilt ✓'); go('/plan');
+  const wt = $('#s-wt').value || '17:30';
+  mutate(s => { s.profile.workTime = wt; const r = (s.settings.reminders = { ...N.DEFAULT_REMINDERS, ...(s.settings.reminders || {}) }); r.workout = { ...r.workout, time: wt }; s.profile.name = $('#s-name').value.trim(); if (v > 0) s.profile.goalKg = C.parseW(v, u); s.plan = generatePlan(s.profile, s.plan.phase, C.dayKey()); s.active = null; });
+  N.syncReminders(); toast('Plan rebuilt ✓'); go('/plan');
 };
 A.phase = async () => { const to = getState().plan.phase === 'cut' ? 'build' : 'cut'; if (await confirmSheet({ title: 'Switch phase?', body: 'A new plan and calorie targets are generated. History is kept.', ok: 'Switch' })) switchPhase(to); };
 A.export = async () => { const r = await N.saveBackup(exportJSON(), 'forge-backup-' + C.dayKey() + '.json'); toast(r.ok ? (r.path ? 'Saved to ' + r.path : 'Backup saved') : 'Could not save backup'); };
@@ -151,3 +154,5 @@ A.wipe = async () => { if (await confirmSheet({ title: 'Erase everything?', body
 
 A.copyRpt = async () => { const t = buildReport(); try { await navigator.clipboard.writeText(t); toast('Copied — paste it into any AI chat'); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); toast('Copied — paste it into any AI chat'); } };
 A.shareRpt = async () => { const n = 'forge-history-' + C.dayKey() + '.md'; await N.shareBackup(buildReport(), n, 'text/markdown'); };
+
+function wdOf(p, s) { return p.workDays || s.plan.sched.filter(x => x.type === 'lift').map(x => x.dow); }

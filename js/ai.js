@@ -32,7 +32,7 @@ export function buildContext(s) {
   const lib = EXERCISES.filter(e => allowed(e, p, s.plan.phase)).map(e => `${e.id}|${e.name}|${e.equip}|${e.pattern}|${e.muscle}`);
   return {
     today, week: wk, planStarted: s.plan.start, phase: s.plan.phase, units: s.settings.units,
-    profile: { sex: p.sex, age: p.age, heightCm: p.heightCm, weightKg: latestWeight(s), startWeightKg: s.weights[0]?.kg, goalKg: p.goalKg, experience: p.experience, daysPerWeek: p.days, equipment: p.equip, injuries: p.injuries, activity: p.activity },
+    profile: { sex: p.sex, age: p.age, heightCm: p.heightCm, weightKg: latestWeight(s), startWeightKg: s.weights[0]?.kg, goalKg: p.goalKg, experience: p.experience, daysPerWeek: p.days, trainingDays: (p.workDays || []).map(d => ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d]), usualWorkoutTime: p.workTime, equipment: p.equip, injuries: p.injuries, activity: p.activity },
     targets: { kcal: tg.kcal, protein: tg.protein, steps: tg.steps, calAdjust: s.calAdjust },
     schedule: s.plan.sched.map(x => x.type === 'lift' ? x.session : x.type), weightHistory_dateKgTrend: ts,
     waistCm: full ? (s.measures || []).map(m => [m.d, m.waist]) : undefined,
@@ -118,7 +118,7 @@ const PLAN_TOOL = {
 };
 const PLAN_SYSTEM = SYSTEM + `
 
-NOW: design the user's COMPLETE weekly plan by calling create_plan. Principles: beginner-friendly; first goal gradual fat loss (full-body or upper/lower, 2-4 lifting days matching daysPerWeek, machines/dumbbells first, 2-3 low-impact cardio days incl. incline walking/bike/elliptical when BMI is high), then muscle building when phase is 'build'. Balance push/pull/legs/core each week, one hip-hinge and one squat/leg-press pattern per lower session, no more than 8 exercises (≤ ~50 min) per session, rest days between hard days for the same muscles, exclude anything conflicting with injuries, use ONLY ids in allowedExercises. Optional per-exercise sets/reps/rest only where it improves the plan (beginner defaults: weeks 1-2 are handled by the app). Respect the user's daysPerWeek (lifting days) exactly.`;
+NOW: design the user's COMPLETE weekly plan by calling create_plan. Principles: beginner-friendly; first goal gradual fat loss (full-body or upper/lower, 2-4 lifting days matching daysPerWeek, machines/dumbbells first, 2-3 low-impact cardio days incl. incline walking/bike/elliptical when BMI is high), then muscle building when phase is 'build'. Balance push/pull/legs/core each week, one hip-hinge and one squat/leg-press pattern per lower session, no more than 8 exercises (≤ ~50 min) per session, rest days between hard days for the same muscles, exclude anything conflicting with injuries, use ONLY ids in allowedExercises. Optional per-exercise sets/reps/rest only where it improves the plan (beginner defaults: weeks 1-2 are handled by the app). Respect the user's daysPerWeek (lifting days) exactly, and when trainingDays is given put the lifting days on exactly those weekdays.`;
 export function validatePlan(inp) {
   const s = getState(), errs = [], ids = new Set();
   const sessions = {}; const arr = Array.isArray(inp?.sessions) ? inp.sessions : [];
@@ -144,6 +144,8 @@ export function validatePlan(inp) {
   (inp?.schedule || []).forEach(d => { const i = (+d.day) - 1; if (i < 0 || i > 6) return; if (d.type === 'lift') { const k = String(d.session || '').toUpperCase(); if (!sessions[k]) errs.push(`day ${d.day} references missing session ${d.session}`); else sched[i] = { dow: i, type: 'lift', session: k }; } else if (d.type === 'cardio') sched[i] = { dow: i, type: 'cardio' }; });
   const lifts = sched.filter(x => x.type === 'lift').length;
   if (lifts < 2 || lifts > 5) errs.push('lifting days must be 2-5');
+  const wdp = s.profile.workDays || [];
+  if (wdp.length >= 2 && sched.some((x, i) => (x.type === 'lift') !== wdp.includes(i))) errs.push('lifting days must be exactly the user\'s chosen weekdays (' + wdp.map(d => d + 1).join(',') + ', Monday=1)');
   if (lifts !== s.profile.days && Math.abs(lifts - s.profile.days) > 1) errs.push(`user wants ${s.profile.days} lifting days, plan has ${lifts}`);
   const used = new Set(sched.filter(x => x.type === 'lift').map(x => x.session)); Object.keys(sessions).forEach(k => { if (!used.has(k)) delete sessions[k]; });
   let cardio = EX[inp?.cardioExerciseId]; if (!cardio || cardio.kind !== 'cardio' || !allowed(cardio, s.profile, s.plan.phase)) cardio = null;

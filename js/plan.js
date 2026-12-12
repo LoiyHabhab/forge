@@ -75,7 +75,8 @@ export const cardioChoices = prof => {
 };
 
 export function generatePlan(prof, phase = prof.phase || 'cut', startKey = dayKey()) {
-  const days = Math.max(2, Math.min(5, prof.days || 3));
+  const wd = [...new Set((prof.workDays || []).map(Number).filter(d => d >= 0 && d <= 6))].sort((a, b) => a - b).slice(0, 5);
+  const days = wd.length >= 2 ? wd.length : Math.max(2, Math.min(5, prof.days || 3));
   const tpl = phase === 'build' ? BUILD[Math.max(3, days)] : FAT[Math.min(days, 4)];
   const sessions = {};
   tpl.forEach(([key, name, slots]) => {
@@ -85,7 +86,7 @@ export function generatePlan(prof, phase = prof.phase || 'cut', startKey = dayKe
     for (const id of FILL) { if (items.length >= 3) break; if (!used.has(id) && allowed(EX[id], prof, phase)) { used.add(id); items.push({ id, role: EX[id].pattern === 'core' ? 'core' : 'i' }); } }
     sessions[key] = { key, name, items, type: 'lift' };
   });
-  const liftDows = LAYOUT[tpl.length];
+  const liftDows = wd.length >= 2 && wd.length === tpl.length ? wd : LAYOUT[tpl.length];
   const bmiHigh = prof.weightKg / Math.pow(prof.heightCm / 100, 2) >= 30;
   const wantCardio = phase === 'build' ? 1 : (bmiHigh ? 3 : 2);
   const sched = Array.from({ length: 7 }, (_, i) => ({ dow: i, type: 'rest' }));
