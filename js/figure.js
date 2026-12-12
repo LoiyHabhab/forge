@@ -130,7 +130,7 @@ export function mountFigure(container, id, opts = {}) {
   const svg = el('svg', { class: 'fig-svg', role: 'img', 'aria-label': 'Exercise animation' });
   container.appendChild(svg);
   const g = build(svg, anim);
-  const order = seq(anim.poses.length);
+  const order = anim.cycle ? Array.from({ length: anim.poses.length - 1 }, (_, i) => i) : seq(anim.poses.length);
   const dur = anim.dur || 1300;
   let k = 0, t0 = null, paused = false, pausedAt = 0;
   const cueEl = opts.cueEl;

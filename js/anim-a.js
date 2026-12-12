@@ -319,13 +319,11 @@
       pedN.push(pn); pedF.push(pf);
       const tA = a => P([0, 0], 12 + 10 * Math.sin(a * R), 11);
       poses.push(pose({ hip: H, ta, ht: -8, foot: add(pn, [-6, -3]), toe: tA(th), footB: add(pf, [-6, -3]), toeB: tA(thB), hand: bar, es: 1,
-        cue: cues[Math.floor(i / 2) % 4], focus: i % 4 < 2 ? P(H, -10, 18) : null }));
-      if (!poses[i].focus) delete poses[i].focus;
+        cue: cues[Math.floor(i / 2) % 4], focus: P(H, -12, 18) }));
     }
-    poses.forEach(p => { if (!p.focus) p.focus = P(H, -14, 18); });
     const pedal = c => rr(add(c, [-5, 0]), add(c, [5, 0]), 3, 'p-metal');
     A['stationary-bike'] = {
-      dur: 420, thumb: 1, poses,
+      cycle: true, dur: 420, thumb: 1, poses,
       props: {
         back: ln([60, 168], [190, 168]) + ln([70, 166], [112, 166]) + ln([140, 166], [184, 166]) + ln([92, 166], [118, 136]) + ln([118, 136], [100, 96])
           + ln([118, 136], [158, 140]) + ln([166, 166], [150, 78]) + rr([84, 91], [104, 91], 5, 'p-pad') + circ([158, 140], 17, 'p-weight')
@@ -344,7 +342,6 @@
     const cues = ['Stride forward, push through the heel', 'Push and pull the handles', 'Stay upright, core braced'];
     for (let i = 0; i <= N; i++) {
       const th = -90 + (360 / N) * i, thB = th + 180;
-      const fn = P(E, 0, 0); // placeholder
       const an = pt(E[0] + a * Math.cos(th * R), E[1] + b * Math.sin(th * R));
       const af = pt(E[0] + a * Math.cos(thB * R), E[1] + b * Math.sin(thB * R));
       const hn = pt(128 - 11 * Math.cos(th * R), 66 + 3 * Math.sin(th * R));
@@ -355,7 +352,7 @@
     const plate = c => rr(add(c, [-12, 0]), add(c, [10, 0]), 4, 'p-pad');
     const grip = c => rr(add(c, [0, -5]), add(c, [0, 5]), 4, 'p-metal');
     A['elliptical'] = {
-      dur: 520, thumb: 1, poses,
+      cycle: true, dur: 520, thumb: 1, poses,
       props: {
         back: ln([30, 168], [214, 168]) + ln([46, 166], [196, 166]) + circ([50, 146], 18, 'p-weight') + circ([50, 146], 4, 'p-metal')
           + ln([180, 166], piv) + ln(piv, [176, 56]) + rr([168, 50], [186, 60], 8, 'p-pad') + circ(piv, 3, 'p-metal'),
