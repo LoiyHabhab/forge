@@ -7,7 +7,6 @@ permissions:
   contents: read
   pages: write
   id-token: write
-concurrency: { group: pages, cancel-in-progress: true }
 jobs:
   apk:
     name: Build Android APK
@@ -55,6 +54,9 @@ jobs:
   deploy:
     needs: apk
     runs-on: ubuntu-latest
+    # Only the deploy is serialized: the slow APK build of a newer push is never cancelled
+    # by an older one, and the newest pending deploy wins.
+    concurrency: { group: pages, cancel-in-progress: false }
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
