@@ -117,7 +117,7 @@
     // contact point under the ball of the foot (11 along the sole from the ankle, 6.2 below it), as distance along the sled travel from E
     const ballS = J => { const a = Math.atan2(J.toe[1] - J.foot[1], J.toe[0] - J.foot[0]) - 15.26 * R, c = Math.cos(a), q = Math.sin(a); return (J.foot[0] + 11 * c - 6.2 * q - E[0]) * s[0] + (J.foot[1] + 11 * q + 6.2 * c - E[1]) * s[1]; };
     return {
-      mus: calf ? { calves: 1 } : { quads: 1, glutes: .7 }, grip: { ax: [3, 12, 0], pn: MED, r: 1.7 }, plant: calf ? false : undefined,
+      mus: calf ? { calves: 1 } : { quads: 1, glutes: .7 }, grip: { ax: [3, 12, 0], pn: MED, r: 1.7 }, plant: calf ? false : undefined, fit: [.7, .7],
       all: calf ? { foot: 9, knee: 10, hand: 20, elbow: 22 } : { foot: 11, knee: 13, toeOut: 8, hand: 20, elbow: 22 },
       st(P, c) {
         const S = L(E, 6, 0), r0 = L(S, -46, 19), r1 = L(S, 56, 19);
@@ -365,7 +365,7 @@
   })();
 
   A['rowing-machine'] = {
-    mus: { midback: .8, lats: .8, quads: .6 }, grip: { ax: AX.z, pn: DOWN, r: 1.9 }, plant: false,
+    mus: { midback: .8, lats: .8, quads: .6 }, grip: { ax: AX.z, pn: DOWN, r: 1.9 }, plant: false, fit: [.7, .85], // keep the flywheel in the picture
     all: { foot: 9, knee: 10, hand: 10 },
     poses: [{ elbow: 17 }, { elbow: 17 }, { elbow: 18 }, { elbow: 25 }],
     st: P => [P.slab([22, 158.6, 0], [206, 158.6, 0], 5.2, 8.6, 1, P.col.steel), P.slab([24, 155.9, 0], [200, 155.9, 0], .5, 5.6, .2, P.col.chrome, { ns: 1 }),
@@ -483,7 +483,7 @@
     dyn: (P, J) => barAt(P, J, 22),
   };
   A['overhead-press'] = {
-    mus: { delts: 1, triceps: .5 }, grip: { ax: AX.z, pn: FWD, r: 1.3 },
+    mus: { delts: 1, triceps: .5 }, grip: { ax: AX.z, pn: FWD, r: 1.3 }, zoom: .93,
     all: { hand: 25, foot: 11, knee: 11, toeOut: 12 },
     poses: [{ elbow: 27 }, { elbow: [125, 51, 43] }, { elbow: 24 }],
     dyn: (P, J) => barAt(P, J, 13),

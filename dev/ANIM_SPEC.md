@@ -24,6 +24,13 @@ Your file is a classic script: `window.ANIMS = Object.assign(window.ANIMS || {},
   }
 }
 ```
+Optional extras: pose `armLen: [upper, fore]` / `armLenB` = arm length factors for arms that point toward / away from the viewer
+(foreshortening; `fore(p)` in `anim-d.js` derives them from the authored joints so the hand is drawn exactly where its handle is);
+`viewBox: 'x y w h'` on the animation = a little more room (keep the 260:190 shape); `props.scroll: { step, gap }` = hatch marks on
+the ground that slide past `step` units per pose (walking in place; `gap` = mark spacing, the loop must travel a multiple of it);
+move items take `sc: [per-pose scale]` + `pivot`; cables take `z: 'back'`. A view from the front / from behind is fine when the side
+view hides the movement (face pull, Pallof press, pec deck): author it with `armLen` and give the 3D entry its own `anim` timeline.
+
 ## Geometry
 - ViewBox is 260×190, y grows downward, **floor is y=170**, figure faces RIGHT (toes point +x). Centre the action around x≈90-170.
 - Joints are positions; renderer enforces segment lengths from the hip outward: torso hip→neck 46, thigh 35, shin 33,
@@ -99,7 +106,19 @@ Cable column (`js/anim3d-d.js`): `column(P, tx, [px, py])` = stack tower at `tx`
 height `py` (face pull 42, straight-arm pulldown 18, Pallof press 67), `colStack(P, tx).dyn(rise)` its moving plates,
 `exit(pul, target)` the point where the cable leaves the pulley, and `place(items, px, yaw, dz)` turns/shifts finished items
 (the Pallof press column stands beside the athlete: yaw 90 about x = px, then dz).
+`xf.bend: { ang: J => degrees, contact: [x,y,z] }` = side bend at the waist for side-lying work (side plank hip raise): trunk
+and free arm turn about the supporting shoulder, the legs about the hip so `contact` (edge of the lower shoe) stays on the floor.
+Camera: the view is fitted to the figure (all poses) plus a share of what the equipment adds around it, `fit: [moving, static]`
+(default `[.7, .45]`); `zoom` (<1 = closer) and `look: [dx,dy,dz]` fine-tune one exercise. `scroll: n` = the floor (a marked turf
+lane, `lane` = mark spacing) slides past n units per pose for walking in place. `lin: ['hand', 'elbow', ...]` = these targets travel
+in a straight line between poses (use when the 2D in-between swings a hand through the shoulder). Hands / feet whose 3D target is
+the same in two neighbouring poses are pinned there automatically for the whole transition.
 An exercise that draws equipment in 2D needs an `ANIMS3D` entry, otherwise it stays 2D.
 Verify with `node dev/anim3d-check.js <outDir> [ids]` (contact sheets of every pose from side/front/back, console errors,
 reach check, frame cost; env `CW` = tile width, `Q='&v=yaw:pitch:zoom:ox:oy:oz,...&p=0,1'` = custom cameras / poses for
 close-ups) and look at the PNGs; `dev/anim3d-test.html?ids=a,b` shows live viewers.
+Geometric sanity: `NODE_PATH=$(npm root -g) node dev/anim-sanity.js [ids|all] [--verbose] [--json out.json]` samples every
+transition (2D and 3D) and fails loudly on: changing limb lengths, hands / feet that miss their targets, joint teleports, body
+parts under the floor, skin sunk into pads / seats / frames beyond the tolerances at the top of the script, gripping hands with
+nothing in them, floating feet, 2D hands / feet drawn away from where their props are, joints outside the 2D picture. It must
+print `all OK` before you commit animation changes. `dev/anim-test.html?ids=a,b&mid=1&mode=2d&live=0` = 2D frames with in-betweens.

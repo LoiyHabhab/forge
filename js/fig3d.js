@@ -546,6 +546,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   }
   bmin[1] = FLOOR_Y;
   const ctr = add(mul(add(bmin, bmax), .5), a3.look || [0, 0, 0]), hx = (bmax[0] - bmin[0]) / 2, hy = (bmax[1] - bmin[1]) / 2, hz = (bmax[2] - bmin[2]) / 2, zoomK = a3.zoom || 1;
+  const fc = mul(add(bmin, bmax), .5), flo = sub(bF[0], fc), fhi = sub(bF[1], fc); // figure box relative to the fit centre
   // floor disc and shadow map still cover everything that is drawn
   const actr = mul(add(bA[0], bA[1]), .5), ahx = (bA[1][0] - bA[0][0]) / 2, ahz = (bA[1][2] - bA[0][2]) / 2;
   const floorR = Math.max(170, Math.hypot(ahx, ahz) * 1.5 + 50), shS = Math.hypot(ahx, ahz) + 34;
@@ -582,9 +583,11 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     // exact fit of the scene box into the safe area (the top/bottom strips hold the view chips and the cue text)
     const kx = tf * asp * .95, ky = tf * .84;
     let dist = 0;
-    for (let i = 0; i < 8; i++) {
-      const x = (i & 1 ? hx : -hx), y = (i & 2 ? hy : -hy), z = (i & 4 ? hz : -hz);
-      const px = x * cy - z * sy, py = -x * sp * sy + y * cp - z * sp * cy, pz = x * sy * cp + y * sp + z * cy * cp;
+    // two boxes: the figure itself is fitted exactly (with its depth toward the camera); the wider figure + equipment box only
+    // counts 40% of its depth, so a bar end or machine base pointing at the camera does not push the whole view away
+    for (let i = 0; i < 16; i++) {
+      const fg = i & 8, x = fg ? (i & 1 ? fhi[0] : flo[0]) : (i & 1 ? hx : -hx), y = fg ? (i & 2 ? fhi[1] : flo[1]) : (i & 2 ? hy : -hy), z = fg ? (i & 4 ? fhi[2] : flo[2]) : (i & 4 ? hz : -hz);
+      const px = x * cy - z * sy, py = -x * sp * sy + y * cp - z * sp * cy, pz = (x * sy * cp + y * sp + z * cy * cp) * (fg ? 1 : .4);
       dist = Math.max(dist, pz + Math.abs(px) / kx, pz + Math.abs(py) / ky);
     }
     dist *= zoom * zoomK;
