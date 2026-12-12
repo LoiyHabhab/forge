@@ -70,8 +70,7 @@ object ForgeWidgets {
         val mgr = AppWidgetManager.getInstance(ctx) ?: return
         val streakIds = mgr.getAppWidgetIds(ComponentName(ctx, StreakWidgetProvider::class.java))
         if (streakIds.isNotEmpty()) {
-            val v = streakViews(ctx)
-            for (id in streakIds) mgr.updateAppWidget(id, v)
+            for (id in streakIds) mgr.updateAppWidget(id, streakViewsFor(ctx, mgr, id))
         }
         val todayIds = mgr.getAppWidgetIds(ComponentName(ctx, TodayWidgetProvider::class.java))
         if (todayIds.isNotEmpty()) {
@@ -100,8 +99,14 @@ object ForgeWidgets {
 
     // ---- streak --------------------------------------------------------------------------
 
-    fun streakViews(ctx: Context): RemoteViews {
-        val v = RemoteViews(ctx.packageName, R.layout.widget_streak)
+    /** Wide (2x1) layout when the widget is one row tall, otherwise the tall (2x2) layout. */
+    fun streakViewsFor(ctx: Context, mgr: AppWidgetManager, id: Int): RemoteViews {
+        val h = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        return streakViews(ctx, if (h in 1..119) R.layout.widget_streak_wide else R.layout.widget_streak)
+    }
+
+    fun streakViews(ctx: Context, layout: Int = R.layout.widget_streak): RemoteViews {
+        val v = RemoteViews(ctx.packageName, layout)
         v.setOnClickPendingIntent(android.R.id.background, openAppIntent(ctx, 1001, null))
         // Before any data arrives: grey mascot, "0 · start a streak".
         val loaded = load(ctx)
@@ -233,8 +238,11 @@ object ForgeWidgets {
 
 class StreakWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val v = ForgeWidgets.streakViews(context)
-        for (id in ids) manager.updateAppWidget(id, v)
+        for (id in ids) manager.updateAppWidget(id, ForgeWidgets.streakViewsFor(context, manager, id))
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle) {
+        manager.updateAppWidget(id, ForgeWidgets.streakViewsFor(context, manager, id))
     }
 }
 
