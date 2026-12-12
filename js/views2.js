@@ -71,16 +71,30 @@ export function libraryView(host) {
   draw();
 }
 
+// exercise detail: "at a glance" (feel / breathe / tempo) and "if it hurts" (tip + safer alternative) — fields are optional
+const AVOID_LABEL = { knee: 'knee', back: 'lower-back', shoulder: 'shoulder', wrist: 'wrist' };
+function glance(ex) {
+  const t = /^\d-\d-\d$/.test(ex.tempo || '') && ex.kind === 'reps' ? ex.tempo.split('-') : null;
+  const rows = [['Feel it', ex.feel], ['Breathe', ex.breath], ['Tempo', t && `${ex.tempo} — lower ${t[0]} s · pause ${t[1]} s · lift ${t[2]} s`]].filter(r => r[1]);
+  return rows.length ? `<div class="card" style="margin-top:14px"><h3>At a glance</h3>${rows.map(([k, v]) => `<div class="row" style="gap:12px;align-items:flex-start;padding:5px 0"><b class="small" style="flex:none;width:64px;color:var(--acc)">${k}</b><span class="small" style="color:#d5dcf0">${v}</span></div>`).join('')}</div>` : '<div style="margin-top:14px"></div>';
+}
+function hurtCard(ex) {
+  const alt = ex.regress && EX[ex.regress];
+  const caution = ex.avoid.length ? `<p style="margin-top:${ex.hurt ? 8 : 0}px">With ${ex.avoid.map(a => AVOID_LABEL[a] || a).join(' / ')} issues your plan leaves this out automatically.</p>` : '';
+  if (!ex.hurt && !caution && !alt) return '';
+  return `<div class="tip warn" style="margin-bottom:14px"><b>If it hurts</b><p style="margin-top:4px">${ex.hurt || 'Stop the set if you feel sharp or pinching pain.'}</p>${caution}<p class="tiny" style="margin-top:8px;color:inherit;opacity:.8">Mild muscle burn is normal; sharp, pinching or joint pain is not — stop and get it checked if it persists.</p></div>${alt ? `<div class="small muted" style="margin:0 0 6px 2px">Easier / safer alternative</div>${exRow(alt.id, alt.muscle + ' · ' + EQUIP_LABEL[alt.equip], `data-go="/ex/${alt.id}"`)}<div style="height:8px"></div>` : ''}`;
+}
 export function exerciseView(host, id) {
   const s = getState(), ex = EX[id], u = s.settings.units; if (!ex) return go('/library');
   const hist = lastLog(s.logs, id, 5);
-  host.innerHTML = `<button class="back" onclick="history.back()">${I.back} Back</button><h1 style="font-size:26px;letter-spacing:-.02em">${ex.name}</h1><div class="row wrap" style="gap:6px;margin:8px 0 14px"><span class="chip acc">${ex.muscle}</span>${ex.sec.map(x => `<span class="chip">${x}</span>`).join('')}<span class="chip">${EQUIP_LABEL[ex.equip]}</span></div>
+  host.innerHTML = `<button class="back" onclick="history.back()">${I.back} Back</button><h1 style="font-size:26px;letter-spacing:-.02em">${ex.name}</h1>${ex.why ? `<p class="muted small" style="margin-top:4px">${ex.why}</p>` : ''}<div class="row wrap" style="gap:6px;margin:8px 0 14px"><span class="chip acc">${ex.muscle}</span>${ex.sec.map(x => `<span class="chip">${x}</span>`).join('')}<span class="chip">${EQUIP_LABEL[ex.equip]}</span></div>
   <div class="fig" id="fig"><div class="cue" id="cue"></div></div>
-  <div class="card" style="margin-top:14px"><h3>Set up</h3><ol class="steps">${ex.setup.map(x => `<li>${x}</li>`).join('')}</ol></div>
+  ${glance(ex)}
+  <div class="card"><h3>Set up</h3><ol class="steps">${ex.setup.map(x => `<li>${x}</li>`).join('')}</ol></div>
   <div class="card"><h3>Form cues</h3><ul class="dots">${ex.cues.map(x => `<li>${x}</li>`).join('')}</ul></div>
   <div class="card"><h3>Common mistakes</h3><ul class="dots bad">${ex.mistakes.map(x => `<li>${x}</li>`).join('')}</ul></div>
   ${ex.note ? `<div class="tip" style="margin-bottom:14px">${ex.note}</div>` : ''}
-  ${ex.avoid.length ? `<div class="tip warn" style="margin-bottom:14px">Be cautious if you have ${ex.avoid.join(' / ')} issues.</div>` : ''}
+  ${hurtCard(ex)}
   ${hist.length ? `<div class="card"><h3>Your recent sessions</h3>${hist.map(h => `<div class="row sp small" style="padding:4px 0"><span class="muted">${C.fmtDate(h.d)}</span><b>${h.sets.filter(x => !x.warm).map(x => (ex.kind === 'time' ? x.r + 's' : (x.w ? C.dispW(x.w, u) + '×' : '') + x.r)).join(' · ')}</b></div>`).join('')}</div>` : ''}`;
   const f = mountFigure($('#fig', host), animOf(id), { cueEl: $('#cue', host) });
   return () => f.destroy();

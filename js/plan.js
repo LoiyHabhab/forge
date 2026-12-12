@@ -3,20 +3,20 @@ import { addDays, dayKey, diffDays, dow, roundTo, e1rm } from './calc.js';
 
 // ---------- slot libraries (ranked candidates; first one that fits equipment/injury/level wins) ----------
 const S = {
-  squat: ['leg-press', 'goblet-squat', 'glute-bridge'],
-  squatB: ['goblet-squat', 'leg-press', 'glute-bridge'],
-  lunge: ['reverse-lunge', 'leg-extension', 'glute-bridge'],
+  squat: ['leg-press', 'goblet-squat', 'goblet-box-squat', 'glute-bridge'],
+  squatB: ['goblet-squat', 'leg-press', 'goblet-box-squat', 'glute-bridge'],
+  lunge: ['reverse-lunge', 'split-squat', 'step-up', 'leg-extension', 'glute-bridge'],
   hinge: ['db-rdl', 'glute-bridge'],
-  ham: ['leg-curl', 'glute-bridge', 'db-rdl'],
+  ham: ['leg-curl', 'lying-leg-curl', 'glute-bridge', 'db-rdl'],
   hpush: ['chest-press-machine', 'db-bench-press', 'incline-pushup'],
   hpushB: ['db-bench-press', 'chest-press-machine', 'incline-pushup'],
-  hpull: ['seated-row-machine', 'db-row'],
+  hpull: ['seated-row-machine', 'db-row', 'chest-supported-row'],
   vpull: ['lat-pulldown', 'db-row'],
   vpush: ['shoulder-press-machine', 'db-shoulder-press'],
   lateral: ['lateral-raise'],
   tri: ['tricep-pushdown', 'incline-pushup'],
-  bi: ['bicep-curl'],
-  coreA: ['plank', 'dead-bug'], coreB: ['dead-bug', 'bird-dog'], coreC: ['bird-dog', 'plank'],
+  bi: ['bicep-curl', 'hammer-curl'],
+  coreA: ['plank', 'dead-bug'], coreB: ['dead-bug', 'bird-dog', 'pallof-press'], coreC: ['bird-dog', 'plank', 'side-plank'],
   // muscle-build upgrades (barbell used only when the user opts in)
   squatX: ['barbell-squat', 'leg-press', 'goblet-squat', 'glute-bridge'],
   hingeX: ['deadlift', 'db-rdl', 'glute-bridge'],
@@ -29,15 +29,15 @@ const S = {
   hpushI: ['incline-db-press', 'db-bench-press', 'chest-press-machine', 'incline-pushup'],
   hpullC: ['cable-row', 'seated-row-machine', 'db-row'],
   vpullB: ['assisted-pullup', 'lat-pulldown', 'db-row'],
-  biP: ['preacher-curl', 'bicep-curl'],
+  biP: ['preacher-curl', 'bicep-curl', 'hammer-curl'],
   coreM: ['ab-crunch-machine', 'dead-bug', 'bird-dog'],
   backExt: ['back-extension', 'bird-dog'],
   // optional accessories / finishers: skipped when the machine isn't available
   fly: ['pec-deck'],
-  rear: ['rear-delt-machine'],
+  rear: ['rear-delt-machine', 'cable-face-pull'],
   abd: ['hip-abduction'],
   add: ['hip-adduction'],
-  calf: ['seated-calf-raise', 'standing-calf-raise'],
+  calf: ['seated-calf-raise', 'leg-press-calf-raise', 'standing-calf-raise'],
 };
 const ROLE = { squat: 'c', squatB: 'c', lunge: 'c', hinge: 'c', ham: 'i', hpush: 'c', hpushB: 'c', hpull: 'c', vpull: 'c', vpush: 'c', lateral: 'i', tri: 'i', bi: 'i', coreA: 'core', coreB: 'core', coreC: 'core', squatX: 'c', hingeX: 'c', hpushX: 'c', vpushX: 'c',
   squatH: 'c', squatS: 'c', hingeT: 'c', hpushI: 'c', hpullC: 'c', vpullB: 'c', biP: 'i', coreM: 'core', backExt: 'i', fly: 'i', rear: 'i', abd: 'i', add: 'i', calf: 'i' };
