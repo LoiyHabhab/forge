@@ -26,6 +26,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      - name: Build label (run number · short sha)
+        run: echo "FORGE_BUILD=${{ github.run_number }} · ${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - run: npm ci
       - name: Bundle web app into the APK (android-app/www) and sync Capacitor
         run: npm run sync
@@ -69,6 +71,11 @@ jobs:
             --exclude '/.git' --exclude '/.github' --exclude '/dev' --exclude '/android-app' \
             --exclude '/_site' --exclude 'node_modules' --exclude '*.md' \
             ./ _site/
+      - name: Stamp build label into the copied index.html
+        run: |
+          export FORGE_BUILD="${{ github.run_number }} · ${GITHUB_SHA::7}"
+          node android-app/scripts/inject-build.mjs _site/index.html
+          grep -q "window.FORGE_BUILD" _site/index.html
       - uses: actions/download-artifact@v4
         with:
           name: forge-apk

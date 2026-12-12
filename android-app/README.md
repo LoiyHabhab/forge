@@ -13,6 +13,12 @@ file export/share, reminders, rest-timer notifications and vibration.
   into the APK. The app serves it from `https://localhost` inside the WebView.
 - Updates ship as a new APK: every push to `main` rebuilds it (versionCode = workflow run number)
   with the same signing key, so the new APK installs over the old one and keeps your data.
+- System bars: Capacitor's SystemBars inset handling is off (`plugins.SystemBars.insetsHandling:
+  "disable"`); `MainActivity.setUpSystemBars()` pads the window for status/navigation bars, display
+  cutout and keyboard and hands the WebView zero insets, so the page never draws under the bars and
+  `env(safe-area-inset-*)` is 0. Bars are transparent over `#0a0f1e` with light icons.
+- CI stamps `window.FORGE_BUILD = '<run number> · <short sha>'` into the copied `index.html` (APK and
+  Pages), via `scripts/inject-build.mjs`.
 - Note: app data (localStorage) lives under the app's own origin, separate from the browser PWA.
 - `android/app/src/main/java/app/forge/gym/ForgeHealthPlugin.kt` is the bridge; it is registered in
   `MainActivity.java`. Steps are aggregated per local calendar day with
