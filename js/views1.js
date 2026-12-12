@@ -72,6 +72,7 @@ export function todayView(host) {
   host.innerHTML = `<div class="stagger">
   <div class="top"><div><h1>${greet}${p.name ? ', ' + C.esc(p.name) : ''}</h1><div class="sub">${C.fmtDate(today, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div><div class="chip ${st ? 'warn' : ''}" style="font-size:14px">${st ? '<span style="color:var(--warn);width:16px;display:inline-block">' + I.flame + '</span>' : ''}${st} day${st === 1 ? '' : 's'}</div></div>
   ${hero}
+  ${(() => { const un = (s.aiLog || []).filter(x => !x.seen).slice(-1)[0]; return un ? `<div class="card" style="border-color:rgba(56,225,196,.4)"><h3>🤖 Your coach updated your plan</h3><p class="small" style="margin-bottom:${un.changes?.length ? 6 : 12}px">${C.esc(un.summary)}</p>${un.changes?.length ? `<ul class="dots" style="margin-bottom:12px">${un.changes.map(c => `<li>${C.esc(c)}</li>`).join('')}</ul>` : ''}<div class="row"><button class="btn sm" data-act="aiLogOk">Got it</button>${s.planBackup ? '<button class="btn sm sec" data-act="aiUndo">Undo</button>' : ''}</div></div>` : ''; })()}
   ${catchup}
   ${s.plan.phase === 'cut' && trend <= goal && s.weights.length > 3 ? `<div class="card" style="border-color:rgba(75,227,143,.4)"><h3>🎉 Goal reached!</h3><p class="muted small" style="margin-bottom:12px">Your trend weight hit your goal. Ready to start building muscle? I'll switch you to a strength-focused plan with a small calorie surplus.</p><button class="btn" data-act="toBuild">Start muscle phase</button></div>` : ''}
   ${report}

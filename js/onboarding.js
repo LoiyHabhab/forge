@@ -4,7 +4,7 @@ import * as C from './calc.js';
 import { generatePlan } from './plan.js';
 import { A, go, render } from './core.js';
 
-const D = { step: 0, units: 'kg', sex: 'male', age: '', height: '', feet: '', inch: '', weight: '', goal: '', experience: 'beginner', days: 3, activity: 'light', equip: 'gym', injuries: [], name: '' };
+const D = { step: 0, units: 'kg', sex: 'male', age: '', height: '', feet: '', inch: '', weight: '', goal: '', useAI: false, aiKey: '', experience: 'beginner', days: 3, activity: 'light', equip: 'gym', injuries: [], name: '' };
 const STEPS = 6;
 const heightCm = () => D.units === 'lb' ? (+D.feet * 12 + +D.inch) * 2.54 : +D.height;
 const wKg = v => D.units === 'lb' ? C.lbToKg(+v) : +v;
@@ -51,6 +51,7 @@ export function onboarding(host) {
       <div class="card hero"><span class="tag">${phase === 'cut' ? 'Phase 1 · Fat loss' : 'Phase 2 · Build muscle'}</span><h2>${D.days} workouts + cardio / week</h2><p>${phase === 'cut' ? 'Full-body strength to protect muscle, plus easy low-impact cardio.' : 'Progressive strength training in a small calorie surplus.'}</p></div>
       <div class="card"><h3>Daily targets</h3><div class="macro"><div><b>${t.kcal}</b><span>kcal</span></div><div><b>${t.protein} g</b><span>protein</span></div><div><b>${t.steps.toLocaleString()}</b><span>steps</span></div></div></div>
       <div class="tip">First 2 weeks are an "adaptation" block: light weights, 2 sets, learning form. Then it ramps up.</div>`;
+      body += `<div class="card" style="margin-top:12px"><div class="row sp"><div><b>✨ Let AI build my plan <span class="chip">Optional</span></b><div class="tiny">Claude designs your week from scratch. Needs an Anthropic API key and internet. You can skip this and use the built-in plan.</div></div><button class="pill ${D.useAI ? 'on' : ''}" data-act="obAI">${D.useAI ? 'On' : 'Off'}</button></div>${D.useAI ? `<div class="field" style="margin:12px 0 0"><label>Anthropic API key</label><input class="inp" id="o-key" type="password" placeholder="sk-ant-…" value="${C.esc(D.aiKey)}" autocomplete="off"></div>` : ''}</div>`;
       next = 'Start my journey';
     }
     host.innerHTML = `<div class="ob"><div class="ob-bar"><i style="width:${(s + 1) / STEPS * 100}%"></i></div>${body}<div class="foot">${s ? '<button class="btn sec" style="width:90px" data-act="obBack">Back</button>' : ''}<button class="btn" data-act="obNext">${next}</button></div></div>`;
@@ -64,6 +65,7 @@ export function onboarding(host) {
     if ($('#o-ft')) { D.feet = v('#o-ft'); D.inch = v('#o-in'); }
     if ($('#o-w')) D.weight = v('#o-w');
     if ($('#o-g')) D.goal = v('#o-g');
+    if ($('#o-key')) D.aiKey = v('#o-key').trim();
   };
   const valid = () => {
     if (D.step === 1) {
@@ -78,11 +80,16 @@ export function onboarding(host) {
   A.obNext = () => {
     grab(); const err = valid(); if (err) return toast(err);
     if (D.step < STEPS - 1) { if (D.step === 1) D.goal = ''; D.step++; draw(); window.scrollTo(0, 0); haptic(8); return; }
+    if (D.useAI && !/^sk-ant-/.test(D.aiKey)) return toast('Paste a valid Anthropic API key (sk-ant-…) or turn AI off');
     const p = prof(); const today = C.dayKey();
     const plan = generatePlan(p, p.phase, today);
     replaceAll({ ...blank(), profile: p, plan, weights: [{ d: today, kg: p.weightKg }], settings: { units: D.units, sound: true, vibrate: true } });
-    D.step = 0; confetti(); haptic([30, 40, 30]); location.hash = '#/today'; render();
+    const wantAI = D.useAI && D.aiKey; if (wantAI) mutate(s => { s.settings.aiKey = D.aiKey; s.settings.aiAuto = 'ask'; });
+    D.step = 0; D.useAI = false; D.aiKey = '';
+    if (wantAI) setTimeout(async () => { const { aiBuildFlow } = await import('./aiui.js'); aiBuildFlow({ auto: true }); }, 900);
+    confetti(); haptic([30, 40, 30]); location.hash = '#/today'; render();
   };
+  A.obAI = () => { grab(); D.useAI = !D.useAI; draw(); };
   A.obBack = () => { grab(); D.step = Math.max(0, D.step - 1); draw(); };
   host.onclick = e => {
     const seg = e.target.closest('[data-seg] button'); if (seg) { grab(); const k = seg.parentElement.dataset.seg; let v = seg.dataset.v; if (k === 'days') v = +v;

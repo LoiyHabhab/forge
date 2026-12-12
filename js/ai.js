@@ -2,7 +2,7 @@
 import { getState, mutate, latestWeight } from './store.js';
 import * as C from './calc.js';
 import { EX, EXERCISES } from './exercises.js';
-import { allowed, weekNumber, prescribe, trendSeries, mondayOf } from './plan.js';
+import { allowed, weekNumber, prescribe, trendSeries, mondayOf, generatePlan } from './plan.js';
 import { streak } from './views1.js';
 
 export const MODELS = [['claude-haiku-5-5', 'Haiku 5.5 (cheapest, default)'], ['claude-sonnet-5-5', 'Sonnet 5.5 (smarter, costs more)'], ['claude-opus-5-5', 'Opus 5.5 (deepest, most expensive)']];
@@ -99,4 +99,91 @@ export async function ask(messages) {
   let proposal = null;
   if (tool) { const v = validate(tool.input?.changes); proposal = { summary: String(tool.input?.summary || ''), changes: v.ok, rejected: v.bad.length }; if (!proposal.changes.length) proposal = null; }
   return { text: text || (proposal ? proposal.summary : '…'), proposal };
+}
+
+// ---------------- AI-built plan (optional) ----------------
+const PLAN_TOOL = {
+  name: 'create_plan', description: 'Create the complete weekly training plan for this user.',
+  input_schema: { type: 'object', required: ['rationale', 'sessions', 'schedule'], properties: {
+    rationale: { type: 'string', description: '2-4 sentences explaining the plan to the user in plain language.' },
+    sessions: { type: 'array', minItems: 2, maxItems: 6, items: { type: 'object', required: ['key', 'name', 'items'], properties: {
+      key: { type: 'string', description: 'Single capital letter A-F' }, name: { type: 'string' },
+      items: { type: 'array', minItems: 3, maxItems: 8, items: { type: 'object', required: ['id'], properties: {
+        id: { type: 'string', description: 'Exact exercise id from allowedExercises' }, role: { type: 'string', enum: ['c', 'i', 'core'], description: 'c = compound, i = isolation/accessory, core' },
+        sets: { type: 'integer' }, repsLo: { type: 'integer' }, repsHi: { type: 'integer' }, restSec: { type: 'integer' } } } } } } },
+    schedule: { type: 'array', minItems: 7, maxItems: 7, description: 'Exactly 7 entries, Monday (day 1) to Sunday (day 7).', items: { type: 'object', required: ['day', 'type'], properties: {
+      day: { type: 'integer', minimum: 1, maximum: 7 }, type: { type: 'string', enum: ['lift', 'cardio', 'rest'] }, session: { type: 'string', description: 'Session key when type is lift' } } } },
+    cardioExerciseId: { type: 'string', description: 'Preferred cardio exercise id' },
+  } },
+};
+const PLAN_SYSTEM = SYSTEM + `
+
+NOW: design the user's COMPLETE weekly plan by calling create_plan. Principles: beginner-friendly; first goal gradual fat loss (full-body or upper/lower, 2-4 lifting days matching daysPerWeek, machines/dumbbells first, 2-3 low-impact cardio days incl. incline walking/bike/elliptical when BMI is high), then muscle building when phase is 'build'. Balance push/pull/legs/core each week, one hip-hinge and one squat/leg-press pattern per lower session, no more than 8 exercises (≤ ~50 min) per session, rest days between hard days for the same muscles, exclude anything conflicting with injuries, use ONLY ids in allowedExercises. Optional per-exercise sets/reps/rest only where it improves the plan (beginner defaults: weeks 1-2 are handled by the app). Respect the user's daysPerWeek (lifting days) exactly.`;
+export function validatePlan(inp) {
+  const s = getState(), errs = [], ids = new Set();
+  const sessions = {}; const arr = Array.isArray(inp?.sessions) ? inp.sessions : [];
+  if (arr.length < 2 || arr.length > 6) errs.push('sessions must be 2-6');
+  arr.forEach(se => {
+    const key = String(se.key || '').toUpperCase().slice(0, 1);
+    if (!/[A-F]/.test(key) || sessions[key]) { errs.push('bad/duplicate session key ' + se.key); return; }
+    const used = new Set(), items = [];
+    (se.items || []).forEach(it => {
+      const ex = EX[it.id];
+      if (!ex || !allowed(ex, s.profile, s.plan.phase)) { errs.push(`exercise ${it.id} is not allowed/available`); return; }
+      if (used.has(it.id)) { errs.push(`${it.id} duplicated in session ${key}`); return; }
+      used.add(it.id);
+      const item = { id: it.id, role: ['c', 'i', 'core'].includes(it.role) ? it.role : (ex.pattern === 'core' ? 'core' : 'c') };
+      const rx = {}; if (it.sets) rx.sets = it.sets; if (it.repsLo) rx.lo = it.repsLo; if (it.repsHi) rx.hi = it.repsHi; if (it.restSec) rx.rest = it.restSec;
+      if (Object.keys(rx).length && ex.kind !== 'cardio') item.rx = rx;
+      items.push(item);
+    });
+    if (items.length < 3 || items.length > 8) errs.push(`session ${key} needs 3-8 valid exercises (has ${items.length})`);
+    sessions[key] = { key, name: String(se.name || 'Session ' + key).slice(0, 40), items, type: 'lift' };
+  });
+  const sched = Array.from({ length: 7 }, (_, i) => ({ dow: i, type: 'rest' }));
+  (inp?.schedule || []).forEach(d => { const i = (+d.day) - 1; if (i < 0 || i > 6) return; if (d.type === 'lift') { const k = String(d.session || '').toUpperCase(); if (!sessions[k]) errs.push(`day ${d.day} references missing session ${d.session}`); else sched[i] = { dow: i, type: 'lift', session: k }; } else if (d.type === 'cardio') sched[i] = { dow: i, type: 'cardio' }; });
+  const lifts = sched.filter(x => x.type === 'lift').length;
+  if (lifts < 2 || lifts > 5) errs.push('lifting days must be 2-5');
+  if (lifts !== s.profile.days && Math.abs(lifts - s.profile.days) > 1) errs.push(`user wants ${s.profile.days} lifting days, plan has ${lifts}`);
+  const used = new Set(sched.filter(x => x.type === 'lift').map(x => x.session)); Object.keys(sessions).forEach(k => { if (!used.has(k)) delete sessions[k]; });
+  let cardio = EX[inp?.cardioExerciseId]; if (!cardio || cardio.kind !== 'cardio' || !allowed(cardio, s.profile, s.plan.phase)) cardio = null;
+  return { ok: !errs.length, errs, sessions, sched, cardio: cardio?.id, rationale: String(inp?.rationale || '') };
+}
+export function snapshot(s) { s.planBackup = { plan: JSON.parse(JSON.stringify(s.plan)), calAdjust: s.calAdjust, at: Date.now() }; }
+export function undoAI() { mutate(s => { if (!s.planBackup) return; s.plan = s.planBackup.plan; s.calAdjust = s.planBackup.calAdjust; s.planBackup = null; s.aiLog = []; }); }
+export function applyPlan(v, why) {
+  mutate(s => { snapshot(s); s.plan.sessions = v.sessions; s.plan.sched = v.sched; if (v.cardio) s.plan.cardio = v.cardio; s.plan.aiBuilt = true; s.aiLog = [...(s.aiLog || []), { d: C.dayKey(), summary: why || v.rationale.slice(0, 200), seen: false }].slice(-10); });
+}
+export async function buildPlan(extra = '') {
+  const s = getState(), key = s.settings.aiKey; if (!key) throw new Error('no_key');
+  const ctx = JSON.stringify(buildContext(s));
+  let msgs = [{ role: 'user', content: 'Build my complete weekly plan.' + (extra ? ' Extra wishes: ' + extra : '') }], last = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let r;
+    try { r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: s.settings.aiModel || MODELS[0][0], max_tokens: 3000, system: PLAN_SYSTEM + '\n\nUSER DATA (JSON):\n' + ctx, tools: [PLAN_TOOL], tool_choice: { type: 'tool', name: 'create_plan' }, messages: msgs }) }); }
+    catch (e) { throw new Error('offline'); }
+    if (!r.ok) throw new Error(r.status === 401 ? 'bad_key' : r.status === 429 ? 'rate' : 'http ' + r.status);
+    const j = await r.json(), tu = (j.content || []).find(b => b.type === 'tool_use');
+    if (!tu) throw new Error('no_plan');
+    last = validatePlan(tu.input);
+    if (last.ok) return last;
+    msgs = [...msgs, { role: 'assistant', content: j.content }, { role: 'user', content: [{ type: 'tool_result', tool_use_id: tu.id, is_error: true, content: 'Plan rejected: ' + last.errs.join('; ') + '. Call create_plan again with a corrected plan.' }] }];
+  }
+  throw new Error('invalid_plan: ' + (last?.errs || []).slice(0, 3).join('; '));
+}
+export function describePlan(v) {
+  const n = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return v.sched.map((d, i) => `${n[i]}: ${d.type === 'lift' ? v.sessions[d.session].name + ' (' + v.sessions[d.session].items.length + ' exercises)' : d.type === 'cardio' ? 'Cardio' : 'Rest'}`);
+}
+// weekly automatic review (only when the user enabled "auto" mode)
+export async function weeklyAuto() {
+  const s = getState(); if (!s.settings.aiKey || s.settings.aiAuto !== 'auto' || !s.plan) return false;
+  const wk = weekNumber(s.plan); if ((s.settings.aiLastWeek || 0) >= wk || s.weights.length < 3) return false;
+  mutate(st => { st.settings.aiLastWeek = wk; });
+  try {
+    const r = await ask([{ role: 'user', text: 'Weekly check-in: review my last week (weights, workouts, steps, nutrition logs) and, only if clearly warranted, propose small plan changes with propose_changes. Start your reply with one sentence summary.' }]);
+    if (r.proposal?.changes?.length) { mutate(st => snapshot(st)); apply(r.proposal.changes); }
+    mutate(st => { st.aiLog = [...(st.aiLog || []), { d: C.dayKey(), summary: r.text.slice(0, 280), changes: (r.proposal?.changes || []).map(describe), seen: false }].slice(-10); });
+    return true;
+  } catch (e) { return false; }
 }

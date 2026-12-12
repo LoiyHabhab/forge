@@ -3,9 +3,10 @@ import { getState, mutate } from './store.js';
 import * as C from './calc.js';
 import * as AI from './ai.js';
 import { A, go, render } from './core.js';
+import './aiui.js';
 
 const md = t => C.esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[-•] (.+)$/gm, '<li>$1</li>').replace(/(<li>.*<\/li>\n?)+/g, m => '<ul class="dots">' + m + '</ul>').replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
-const PROMPTS = ['Review my last week', 'Is my weight loss on track?', 'Make my plan better for me', 'My knees feel sore — what should I change?', 'What should I eat around workouts?'];
+const PROMPTS = ['Build me a complete new plan', 'Review my last week', 'Is my weight loss on track?', 'Make my plan better for me', 'My knees feel sore — what should I change?', 'What should I eat around workouts?'];
 let busy = false;
 
 export function coachView(host) {
@@ -37,13 +38,15 @@ async function send(text) {
   render(); const c2 = $('#chat'); c2.insertAdjacentHTML('beforeend', '<div class="muted small" id="typing" style="align-self:flex-start">Coach is thinking…</div>'); window.scrollTo(0, document.body.scrollHeight);
   try {
     const r = await AI.ask(getState().coach);
-    mutate(s => { s.coach = [...s.coach, { role: 'assistant', text: r.text, proposal: r.proposal }].slice(-40); });
+    const auto = getState().settings.aiAuto === 'auto' && r.proposal?.changes?.length;
+    if (auto) { const ok = AI.validate(r.proposal.changes).ok; if (ok.length) { mutate(s => { AI.snapshot(s); s.aiLog = [...(s.aiLog || []), { d: C.dayKey(), summary: r.text.slice(0, 200), changes: ok.map(AI.describe), seen: false }].slice(-10); }); AI.apply(ok); } }
+    mutate(s => { s.coach = [...s.coach, { role: 'assistant', text: r.text, proposal: r.proposal, applied: !!auto }].slice(-40); });
   } catch (e) {
     const m = String(e.message), msg = m === 'bad_key' ? 'That API key was rejected. Check it in AI Coach settings.' : m === 'offline' ? "Couldn't reach Claude — check your connection." : m === 'rate' ? 'Rate limited — wait a moment and try again.' : 'Something went wrong (' + m + ').';
     mutate(s => { s.coach = [...s.coach, { role: 'assistant', text: msg }].slice(-40); });
   } finally { busy = false; render(); window.scrollTo(0, document.body.scrollHeight); }
 }
-A.askQ = t => send(t.dataset.q);
+A.askQ = t => { if (/complete new plan/i.test(t.dataset.q)) return A.aiBuild(); send(t.dataset.q); };
 A.saveKey = () => { const k = $('#k').value.trim(); if (!/^sk-ant-/.test(k)) return toast('That doesn\'t look like an Anthropic key (sk-ant-…)'); mutate(s => { s.settings.aiKey = k; }); toast('Coach connected ✓'); render(); };
 A.clearChat = () => { mutate(s => { s.coach = []; }); render(); };
 A.applyProp = t => { const i = +t.dataset.i, m = getState().coach[i]; if (!m?.proposal) return; const v = AI.validate(m.proposal.changes).ok; AI.apply(v); mutate(s => { s.coach[i].applied = true; }); haptic(20); toast('Plan updated ✓'); render(); };

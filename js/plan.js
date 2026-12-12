@@ -104,6 +104,16 @@ export const isDeload = w => w % 6 === 0;
 
 // ---------- prescription ----------
 export function prescribe(item, week, phase, prof) {
+  const rx = prescribeBase(item, week, phase, prof), o = item.rx;
+  if (o && rx.kind !== 'cardio') {
+    const cl = (v, a, b) => Math.max(a, Math.min(b, Math.round(+v)));
+    if (o.sets) rx.sets = cl(o.sets, 1, 6);
+    if (rx.kind === 'reps') { if (o.lo) rx.lo = cl(o.lo, 3, 30); if (o.hi) rx.hi = cl(o.hi, rx.lo, 40); }
+    if (o.rest) rx.rest = cl(o.rest, 30, 240);
+  }
+  return rx;
+}
+function prescribeBase(item, week, phase, prof) {
   const ex = EX[item.id], role = item.role;
   const deload = isDeload(week);
   const learn = week <= 2 && prof.experience === 'beginner';
