@@ -17,16 +17,18 @@ srv.listen(0, async () => {
   let fail = 0;
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
-    const p = await b.newPage({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 1 });
+    const p = await b.newPage({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: +process.env.DPR || 1 });
     const errs = [];
     p.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && !/ReadPixels/.test(m.text()))) errs.push(m.type() + ': ' + m.text()); });
     p.on('pageerror', e => errs.push('pageerror: ' + e.message));
-    await p.goto(`http://localhost:${srv.address().port}/dev/anim3d-test.html?sheet=${ids}&cw=300`);
-    await p.waitForFunction('window.__ready', null, { timeout: 180000 });
+    await p.goto(`http://localhost:${srv.address().port}/dev/anim3d-test.html?sheet=${ids}&cw=${process.env.CW || 300}${process.env.Q || ''}`, { waitUntil: 'commit' });
+    await p.waitForFunction('window.__ready', null, { timeout: 600000 });
     fs.mkdirSync(out, { recursive: true });
     const sheets = await p.$$eval('canvas.sheet', cs => cs.map(c => c.id));
     for (const id of sheets) await (await p.$('#' + id)).screenshot({ path: path.join(out, id.replace('sheet-', '') + '.png') });
     const total = await p.evaluate(() => Object.keys(window.ANIMS).length), rep = await p.evaluate('window.__report');
+    const bench = await p.evaluate('window.__bench') || {}, ms = Object.values(bench).map(b => b[0]);
+    if (ms.length) console.log(`frame cost (software GL, ${process.env.CW || 300}px): avg ${(ms.reduce((a, b) => a + b, 0) / ms.length).toFixed(1)} ms, max ${Math.max(...ms).toFixed(1)} ms; items/scene max ${Math.max(...Object.values(bench).map(b => b[1]))}; CPU part (pose+skinning) max ${Math.max(...Object.values(bench).map(b => b[2])).toFixed(2)} ms`);
     for (const k in rep) if (rep[k] && rep[k].length) { fail++; console.log('REACH', k, JSON.stringify(rep[k])); }
     if (ids === 'all' && sheets.length !== total) { fail++; console.log(`only ${sheets.length}/${total} exercises have a 3D scene`); }
     if (errs.length) { fail++; console.log('console errors:\n' + errs.join('\n')); }

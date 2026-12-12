@@ -17,7 +17,7 @@ const list=s=>s==='all'?all:s.split(',').filter(Boolean);
 window.__report={};
 if(q.get('sheet')){
   const CW=+(q.get('cw')||300), CH=Math.round(CW*190/260);
-  const views=[['side',12,9],['front',90,9],['back',-90,9],['3/4',-140,24]];
+  const views=q.get('v')?q.get('v').split(',').map(t=>{const a=t.split(':').map(Number);return [a[0]+'°',a[0],a[1]??9,a[2]||1,a.length>3?[a[3]||0,a[4]||0,a[5]||0]:null];}):[['side',12,9],['front',90,9],['back',-90,9],['3/4',-140,24]];
   const host=document.createElement('div');host.className='fig';host.style.cssText=`width:${CW}px;position:absolute;left:-9999px`;document.body.appendChild(host);
   for(const id of list(q.get('sheet'))){
     const f=mountFigure(host,id,{mode:'3d',toggle:false}), v=f.viewer;
@@ -27,15 +27,17 @@ if(q.get('sheet')){
     if(q.get('mid'))idx=idx.flatMap((x,i)=>i<idx.length-1?[x,(x+idx[i+1])/2]:[x]);
     const sh=document.createElement('canvas');sh.className='sheet';sh.id='sheet-'+id;sh.width=CW*views.length;sh.height=CH*idx.length;
     const c=sh.getContext('2d');
-    idx.forEach((pi,r)=>views.forEach(([n,yaw,pitch],col)=>{
+    if(q.get('p'))idx=q.get('p').split(',').map(Number);
+    sh.height=CH*idx.length;
+    idx.forEach((pi,r)=>views.forEach(([n,yaw,pitch,zm,off],col)=>{
       const g=c.createRadialGradient(col*CW+CW/2,r*CH+CH*.3,0,col*CW+CW/2,r*CH+CH*.3,CW*.7);g.addColorStop(0,'#1a2748');g.addColorStop(1,'#0d1426');
       c.fillStyle=g;c.fillRect(col*CW,r*CH,CW,CH);
-      c.drawImage(v.snap(pi,yaw,pitch),col*CW,r*CH,CW,CH);
+      c.drawImage(v.snap(pi,yaw,pitch,zm,off),col*CW,r*CH,CW,CH);
       c.fillStyle='#b6ff3c';c.font='11px system-ui';c.fillText(`${id} p${pi} ${n}`,col*CW+6,r*CH+CH-6);
       c.strokeStyle='#223';c.strokeRect(col*CW+.5,r*CH+.5,CW-1,CH-1);
     }));
     // contact report: how far each solved hand/foot is from its requested target (clamped IK = stretched reach)
-    window.__report[id]=v.check?v.check():null;
+    window.__report[id]=v.check?v.check():null;(window.__bench=window.__bench||{})[id]=[+v.bench(12).toFixed(2),v.items(),+v.benchCPU(100).toFixed(3)];
     root.insertAdjacentHTML('beforeend',`<h4>${id}</h4>`);root.appendChild(sh);f.destroy();
   }
   host.remove();

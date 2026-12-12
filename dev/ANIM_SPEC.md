@@ -52,22 +52,31 @@ Do not edit files other than your own anim file (you may use scratch files in th
 who has never been to a gym will learn the machine from this drawing; incorrect form would be harmful.
 
 ## 3D viewer
-`mountFigure` shows an orbitable 3D scene by default (`js/fig3d.js`, a small custom WebGL renderer; falls back to this 2D
-renderer without WebGL). The mannequin is derived from the 2D poses above: x,y are the sagittal plane, the near limb is the
-figure's right (+z), the far (`…B`) limb its left. Everything a side view cannot encode lives in `js/anim3d.js`
-(`window.ANIMS3D[id]`, same ids):
+`mountFigure` shows an orbitable 3D scene by default (`js/fig3d.js`, a small custom WebGL1 renderer; falls back to this 2D
+renderer without WebGL). The athlete is a procedural skinned mesh (`js/fig3d-body.js`: swept anatomical tubes with smooth
+joints, real hands, shoes, hair; clothing and the working-muscle glow are per-vertex data) derived from the 2D poses above:
+x,y are the sagittal plane, the near limb is the figure's right (+z), the far (`…B`) limb its left. Everything a side view
+cannot encode lives in `js/anim3d.js` (`window.ANIMS3D[id]`, same ids):
 ```js
 'bench-press': {
   all:   { hand: 31, foot: 18, knee: 15, toeOut: 16 },      // applied to every pose
   poses: [{ elbow: 27 }, { elbow: 41, handD: [0, -3.2] }],  // per pose, interpolated like the poses
-  st:  P => [...],            // static equipment: P.cap / P.slab / P.box / P.disc / P.sph primitives, 2D coords + z
+  st:  P => [...],            // static equipment: P.cap / P.slab / P.box / P.disc / P.hex / P.sph primitives, 2D coords + z
   dyn: (P, J, ctx) => [...],  // moving equipment, attached to the solved 3D joints J (ctx.J[i] = joints at pose i)
-  fz: 21, fr: 11,             // optional: lateral position / radius of the working-muscle glow
+  grip: { ax: [0,0,1], pn: [1,0,0], r: 1.3 },  // hands wrap a bar: axis, direction the palm faces, bar radius (gripB = far hand)
+                                               // { flat:1, pn, dir, d } = open hand on a surface (d = palm distance to it); omitted = relaxed
+  mus: { chest: 1, triceps: .5 }, musSide: 0,  // glowing muscles (names: MUS in fig3d-body.js); musSide 1 = near side only
 }
 ```
 Joint values: number = lateral distance from the midline (mirrored for the far side), `[x,y,z]` = full position,
 `<joint>D:[dx,dy]` = nudge of the 2D target, `<joint>B` = far side only, `toeOut` in degrees. Hands and feet are solved with
-2-bone IK so segment lengths never change and contacts stay planted; keep targets within reach.
+2-bone IK so segment lengths never change and contacts stay planted; keep targets within reach. Vectors are S-space
+(x forward, y down, z right) and are mirrored for the far side. 1 unit ≈ 1.2 cm; the sole is 6.2 below the ankle joint, the
+back ~10 behind the spine line, a gripped bar passes through the hand joint.
+Materials are `P.col.*` (frame, frame2, chrome, steel, pad, padR, rubber, grip, plate, weight, plastic, tread, belt, mat,
+screen, cable, rack, acc); the equipment kit at the top of `anim3d.js` has frame tubes, feet, stitched pads, numbered weight
+stacks, pulleys, barbell, hex dumbbells, benches and consoles.
 An exercise that draws equipment in 2D needs an `ANIMS3D` entry, otherwise it stays 2D.
-Verify with `node dev/anim3d-check.js <outDir>` (contact sheets of every pose from side/front/back, console errors, reach
-check) and look at the PNGs; `dev/anim3d-test.html?ids=a,b` shows live viewers.
+Verify with `node dev/anim3d-check.js <outDir> [ids]` (contact sheets of every pose from side/front/back, console errors,
+reach check, frame cost; env `CW` = tile width, `Q='&v=yaw:pitch:zoom:ox:oy:oz,...&p=0,1'` = custom cameras / poses for
+close-ups) and look at the PNGs; `dev/anim3d-test.html?ids=a,b` shows live viewers.
