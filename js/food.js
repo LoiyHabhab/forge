@@ -202,7 +202,7 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
     const tot = totals(st.added);
     return head(`Add to ${MEAL[st.m]}`) + mealSeg() + `<div class="search fd-search">${I.search}<input class="inp" id="fq" type="search" autocomplete="off" placeholder="Search foods — e.g. 2 eggs, hummus" value="${C.esc(st.q)}"></div>
     <div id="fres" class="fd-list">${listHTML()}</div>
-    <div class="fd-foot">${st.added.length ? `<div class="fd-added"><span><b>${st.added.length}</b> added · ${fmtK(tot.k)} kcal · ${Math.round(tot.p)} g protein</span><button class="btn sm" data-x="close">Done</button></div>` : `<div class="row"><button class="btn sm sec grow" data-x="quick">⚡ Quick add</button><button class="btn sm sec grow" data-x="new">＋ Create food</button></div>`}</div>`;
+    <div class="fd-foot">${st.added.length ? `<div class="fd-added"><span><b>${st.added.length}</b> added · ${fmtK(tot.k)} kcal · ${Math.round(tot.p)} g protein</span><button class="btn sm" data-x="close">Done</button></div>` : `<div class="row"><button class="btn sm sec grow" data-x="quick">⚡ Quick add</button><button class="btn sm sec grow" data-x="new">＋ Create food</button></div>`}${s().settings.aiKey ? '<button class="btn sm sec sn-open" data-x="snap">📷 Snap your meal <span class="chip">AI</span></button>' : ''}</div>`;
   }
   function amountHTML() {
     const f = st.food, S = s(), fav = F(S).fav.includes(f.id), v = calc(f, st.qty || 0, st.g);
@@ -298,6 +298,7 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
       const f = st.food, v = calc(f, q, st.g);
       return commitEntry({ m: st.m, fid: f.gone ? st.entry.fid : f.id, n: f.n, q: r1(q), u: st.u === 'g' ? (f.ml ? 'ml' : 'g') : st.u, g: st.g, ...v });
     }
+    if (x === 'snap') { import('./snap.js').then(M => M.openSnap({ d: st.d, m: st.m, onAdded: () => { render(); sh.close(); } })); return; } // optional AI photo estimate
     if (x === 'quick') { st.view = 'quick'; st.entry = null; return draw(); }
     if (x === 'qsave') {
       const k = +$('#qk', box).value, p = +$('#qp', box).value || 0, c = +$('#qc', box).value || 0, fa = +$('#qf', box).value || 0;

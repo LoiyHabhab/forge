@@ -11,6 +11,7 @@ import { mascotSVG } from './mascot.js';
 import { cardioMinutes, animOf } from './views1.js';
 import { restNotify, restCancel, buzz, wkShow, wkHide, wkActions, sleepHint } from './native.js';
 import { warmupCard, beginGate, cooldownButton } from './warmup.js';
+import { explainBtn } from './aiui.js';
 
 let ov = null, fig = null, restT = null, holdT = null, cardioT = null;
 const ac = () => getState().active;
@@ -123,7 +124,7 @@ function drawEx(a) {
   <div class="card" style="padding:14px"><div class="setrow" style="margin-bottom:6px"><span></span>${bw ? '<div class="lbl"></div>' : `<button class="lbl unitbtn" data-w="incs" aria-label="Weight steps">${C.uW(units())}${ex.equip === 'dumbbell' ? ' each' : ''} ⚙</button>`}<div class="lbl">${timeEx ? 'sec' : 'reps'}</div><span></span></div><div id="sets">${setsHTML(it, ex, bw, timeEx, curSet)}</div>
   <div id="plates">${plateLine(it, ex)}</div>
   <div class="row" style="margin-top:8px"><button class="btn sm sec" data-w="addset">+ Set</button>${timeEx ? '<button class="btn sm" data-w="hold" style="margin-left:auto">▶ Start hold timer</button>' : ''}</div></div>
-  <div class="wk-tools"><button class="btn sec sm" data-w="swap">${I.swap} Swap</button><button class="btn sec sm" data-w="skip">${I.skip} Skip</button><button class="btn sec sm ${it.note ? 'on' : ''}" data-w="note">📝 Note</button>${ex.hurt || ex.regress ? '<button class="btn sec sm" data-w="hurt">🩹 Hurts?</button>' : ''}${pIt ? '<button class="btn sec sm" data-w="ss">⇄ Unlink</button>' : canSS ? '<button class="btn sec sm" data-w="ss">⇄ Superset</button>' : ''}</div>
+  <div class="wk-tools"><button class="btn sec sm" data-w="swap">${I.swap} Swap</button><button class="btn sec sm" data-w="skip">${I.skip} Skip</button><button class="btn sec sm ${it.note ? 'on' : ''}" data-w="note">📝 Note</button>${ex.hurt || ex.regress ? '<button class="btn sec sm" data-w="hurt">🩹 Hurts?</button>' : ''}${pIt ? '<button class="btn sec sm" data-w="ss">⇄ Unlink</button>' : canSS ? '<button class="btn sec sm" data-w="ss">⇄ Superset</button>' : ''}${explainBtn(it.id)}</div>
   <div class="row" style="margin-bottom:12px">${a.idx > 0 ? '<button class="btn sec sm" data-w="prev">‹ Back</button>' : ''}<button class="btn" data-w="next" style="flex:1">${last ? 'Finish workout' : pIt && pending(pIt) ? `Go to ${EX[pIt.id].name} ›` : 'Next exercise ›'}</button></div></div>`;
   fig = mountFigure($('#fig', ov), animOf(it.id), { cueEl: $('#cue', ov) });
 }

@@ -14,7 +14,7 @@ import { buildReport } from './report.js';
 import * as N from './native.js';
 import { nativeSettings } from './nativeui.js';
 import * as AI from './ai.js';
-import './aiui.js';
+import { aiSettingsExtra, explainCard } from './aiui.js';
 import { bodyCard, openMeasureSheet } from './body.js';
 import * as PH from './photos.js';
 import { guardRebuild, misfits } from './planedit.js';
@@ -126,6 +126,7 @@ export function exerciseView(host, id) {
   <div class="card"><h3>Common mistakes</h3><ul class="dots bad">${ex.mistakes.map(x => `<li>${x}</li>`).join('')}</ul></div>
   ${ex.note ? `<div class="tip" style="margin-bottom:14px">${ex.note}</div>` : ''}
   ${hurtCard(ex)}
+  ${explainCard(id)}
   ${hist.length ? `<div class="card"><h3>Your recent sessions</h3>${hist.map(h => `<div class="row sp small" style="padding:4px 0"><span class="muted">${C.fmtDate(h.d)}</span><b>${h.sets.filter(x => !x.warm).map(x => (ex.kind === 'time' ? x.r + 's' : (x.w ? C.dispW(x.w, u) + '×' : '') + x.r)).join(' · ')}</b></div>`).join('')}</div>` : ''}`;
   const f = mountFigure($('#fig', host), animOf(id), { cueEl: $('#cue', host) });
   return () => f.destroy();
@@ -155,7 +156,7 @@ export function settingsView(host) {
   <div class="card" id="stepcard" aria-busy="true"><h3>Automatic steps</h3><div class="skel"></div><div class="skel w60"></div><div class="skel h44"></div></div>
   <div class="card"><h3>AI Coach (Claude)</h3>${s.settings.aiKey ? `<div class="field"><label>Model</label><select class="inp" id="aim">${AI.MODELS.map(([v, l]) => `<option value="${v}" ${(s.settings.aiModel || AI.MODELS[0][0]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="row sp" style="margin-bottom:12px"><div><b>Share full history</b><div class="tiny">All weigh-ins, workouts, bests &amp; daily logs. Off = last 10 workouts only (cheaper).</div></div><button class="pill ${s.settings.aiFull !== false ? 'on' : ''}" data-act="aiFull">${s.settings.aiFull !== false ? 'On' : 'Off'}</button></div><div class="field"><label>When the coach suggests plan changes</label><div class="seg">${[['ask', 'Ask me first'], ['auto', 'Apply automatically']].map(([k, l]) => `<button class="${(s.settings.aiAuto || 'ask') === k ? 'on' : ''}" data-act="aiAutoSet" data-v="${k}">${l}</button>`).join('')}</div><p class="tiny" style="margin-top:6px">${(s.settings.aiAuto || 'ask') === 'auto' ? 'Auto: changes are applied instantly within safe limits, and the coach reviews your week automatically once a week. You can always undo.' : 'Ask: nothing changes until you tap Apply.'}</p></div>
   <button class="btn sec" style="margin-bottom:10px" data-act="aiBuild">✨ Build my whole plan with AI</button>${s.planBackup ? '<button class="btn sec" style="margin-bottom:10px" data-act="aiUndo">↩ Undo last AI change</button>' : ''}
-  <div class="row"><button class="btn sm" data-go="/coach">Open coach</button><button class="btn sm sec" data-act="aiOff">Remove key</button></div>` : '<p class="small muted" style="margin-bottom:10px">Chat with a coach that knows your data and can suggest plan changes.</p><button class="btn sec" data-go="/coach">Set up AI Coach</button>'}</div>
+  ${aiSettingsExtra(s)}<div class="row"><button class="btn sm" data-go="/coach">Open coach</button><button class="btn sm sec" data-act="aiOff">Remove key</button></div>` : '<p class="small muted" style="margin-bottom:10px"><span class="chip">Off</span> Optional: chat with a coach that knows your data, snap meal photos, and get plan suggestions. Needs your own Anthropic API key.</p><button class="btn sec" data-go="/coach">Set up AI Coach</button>'}</div>
   <div class="card"><h3>Your data</h3>${backupStatus(s)}<button class="btn sec" data-act="export" style="margin-bottom:10px">${N.hasNative() ? 'Save backup to Downloads' : 'Export backup (JSON)'}</button>${N.hasNative() ? '<button class="btn sec" data-act="shareBk" style="margin-bottom:10px">Share backup…</button>' : ''}<div class="tiny" style="margin:4px 0 6px">For other AI assistants (ChatGPT, Claude, Gemini…):</div><div class="row" style="margin-bottom:10px"><button class="btn sec sm" data-act="copyRpt">Copy as text</button><button class="btn sec sm" data-act="shareRpt">${N.hasNative() ? 'Share file' : 'Download .md'}</button></div><button class="btn sec" style="margin-bottom:10px" data-act="restore">Restore from backup…</button><button class="btn danger" data-act="wipe">Erase everything</button><p class="tiny" style="margin-top:8px">Back up regularly — clearing browser data deletes your history.</p></div>
   <div class="card"><h3>Install on Android</h3><p class="small muted">Open this page in Chrome → ⋮ menu → <b>Install app</b> (or "Add to Home screen"). It then runs full screen and works offline.</p></div>
   <p class="tiny" style="text-align:center">App build: ${window.FORGE_BUILD || 'dev'}</p>
