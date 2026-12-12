@@ -37,6 +37,8 @@ notifications, vibration, three home-screen widgets and the launcher shortcuts.
    Android 14+: it is built in.
 3. In Samsung Health: Settings → Health Connect → allow Samsung Health to write Steps.
 4. When Forge asks to connect steps, allow **Steps** on the Health Connect screen.
+5. Optional, Galaxy Watch: install `forge-wear.apk` on the watch with adb, see
+   [Install the watch app without the Play Store](#install-the-watch-app-without-the-play-store).
 
 ## JS contract
 
