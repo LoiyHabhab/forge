@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Below Android 12 there is no system widget radius; 20dp matches common launchers. -->
+    <dimen name="widget_radius">20dp</dimen>
+    <dimen name="widget_inner_radius">12dp</dimen>
+    <dimen name="widget_padding">12dp</dimen>
+</resources>

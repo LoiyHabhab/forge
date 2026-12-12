@@ -107,7 +107,7 @@ object ForgeWidgets {
 
     fun streakViews(ctx: Context): RemoteViews {
         val v = RemoteViews(ctx.packageName, R.layout.widget_streak)
-        v.setOnClickPendingIntent(R.id.widget_root, openAppIntent(ctx, 1001, null))
+        v.setOnClickPendingIntent(android.R.id.background, openAppIntent(ctx, 1001, null))
         // Before any data arrives: grey flame, "0 · start a streak".
         val loaded = load(ctx)
         val d = loaded?.first ?: JSONObject()
@@ -142,7 +142,7 @@ object ForgeWidgets {
 
     fun todayViews(ctx: Context): RemoteViews {
         val v = RemoteViews(ctx.packageName, R.layout.widget_today)
-        v.setOnClickPendingIntent(R.id.widget_root, openAppIntent(ctx, 2001, null))
+        v.setOnClickPendingIntent(android.R.id.background, openAppIntent(ctx, 2001, null))
         v.setOnClickPendingIntent(R.id.today_start, openAppIntent(ctx, 2002, null))
         v.setImageViewBitmap(R.id.steps_ring, ringBitmap(ctx, 0.0))
         val loaded = load(ctx) ?: return v
@@ -210,7 +210,7 @@ object ForgeWidgets {
 
     /** Steps progress ring; small (~40 KB) so RemoteViews stay well under the binder limit. */
     private fun ringBitmap(ctx: Context, pct: Double): Bitmap {
-        val px = (68 * ctx.resources.displayMetrics.density).toInt().coerceIn(96, 200)
+        val px = (76 * ctx.resources.displayMetrics.density).toInt().coerceIn(96, 200)
         val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val stroke = px * 0.11f

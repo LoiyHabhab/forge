@@ -1,28 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Today widget (4x2). Default values double as the preview and the no-data placeholder. -->
+<!-- Today widget (4x2). Fills the whole widget; the background id lets the launcher clip it to the
+     system radius. Left column spreads header / week / Start over the full height, the steps ring is
+     centred on the right. Default values double as preview and no-data placeholder. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
-    android:gravity="center_vertical"
+    android:clipToOutline="true"
     android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="12dp"
-    android:paddingBottom="10dp">
+    android:padding="@dimen/widget_padding">
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
+        android:layout_marginStart="4dp"
         android:layout_weight="1"
-        android:gravity="center_vertical"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/today_header"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="@string/widget_today"
             android:textAllCaps="true"
             android:textColor="#FFB6FF3C"
@@ -50,173 +51,181 @@
             android:textColor="#FFAEB5C2"
             android:textSize="11sp" />
 
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:orientation="horizontal">
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/week_l_0"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="M"
-                    android:textColor="#FF8A93A6"
-                    android:textSize="10sp" />
-                <ImageView
-                    android:id="@+id/week_d_0"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginTop="2dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/week_dot_planned" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/week_l_1"
-                    android:layout_width="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/week_l_0"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="M"
+                        android:textColor="#FF8A93A6"
+                        android:textSize="10sp" />
+                    <ImageView
+                        android:id="@+id/week_d_0"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginTop="3dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/week_dot_planned" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="T"
-                    android:textColor="#FF8A93A6"
-                    android:textSize="10sp" />
-                <ImageView
-                    android:id="@+id/week_d_1"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginTop="2dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/week_dot_planned" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/week_l_2"
-                    android:layout_width="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/week_l_1"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="T"
+                        android:textColor="#FF8A93A6"
+                        android:textSize="10sp" />
+                    <ImageView
+                        android:id="@+id/week_d_1"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginTop="3dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/week_dot_planned" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="W"
-                    android:textColor="#FF8A93A6"
-                    android:textSize="10sp" />
-                <ImageView
-                    android:id="@+id/week_d_2"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginTop="2dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/week_dot_planned" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/week_l_3"
-                    android:layout_width="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/week_l_2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="W"
+                        android:textColor="#FF8A93A6"
+                        android:textSize="10sp" />
+                    <ImageView
+                        android:id="@+id/week_d_2"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginTop="3dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/week_dot_planned" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="T"
-                    android:textColor="#FF8A93A6"
-                    android:textSize="10sp" />
-                <ImageView
-                    android:id="@+id/week_d_3"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginTop="2dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/week_dot_planned" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/week_l_4"
-                    android:layout_width="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/week_l_3"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="T"
+                        android:textColor="#FF8A93A6"
+                        android:textSize="10sp" />
+                    <ImageView
+                        android:id="@+id/week_d_3"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginTop="3dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/week_dot_planned" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="F"
-                    android:textColor="#FF8A93A6"
-                    android:textSize="10sp" />
-                <ImageView
-                    android:id="@+id/week_d_4"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginTop="2dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/week_dot_planned" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/week_l_5"
-                    android:layout_width="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/week_l_4"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="F"
+                        android:textColor="#FF8A93A6"
+                        android:textSize="10sp" />
+                    <ImageView
+                        android:id="@+id/week_d_4"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginTop="3dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/week_dot_planned" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="S"
-                    android:textColor="#FF8A93A6"
-                    android:textSize="10sp" />
-                <ImageView
-                    android:id="@+id/week_d_5"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginTop="2dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/week_dot_planned" />
-            </LinearLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/week_l_6"
-                    android:layout_width="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/week_l_5"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="S"
+                        android:textColor="#FF8A93A6"
+                        android:textSize="10sp" />
+                    <ImageView
+                        android:id="@+id/week_d_5"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginTop="3dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/week_dot_planned" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="S"
-                    android:textColor="#FF8A93A6"
-                    android:textSize="10sp" />
-                <ImageView
-                    android:id="@+id/week_d_6"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginTop="2dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/week_dot_planned" />
-            </LinearLayout>
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/week_l_6"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="S"
+                        android:textColor="#FF8A93A6"
+                        android:textSize="10sp" />
+                    <ImageView
+                        android:id="@+id/week_d_6"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginTop="3dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/week_dot_planned" />
+                </LinearLayout>
         </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp">
+            android:layout_height="34dp">
 
             <TextView
                 android:id="@+id/today_start"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
+                android:layout_height="match_parent"
                 android:background="@drawable/widget_button_bg"
                 android:gravity="center"
-                android:paddingStart="22dp"
-                android:paddingEnd="22dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
                 android:text="@string/widget_open"
                 android:textColor="#FF0A0F1E"
                 android:textSize="14sp"
@@ -225,7 +234,7 @@
             <TextView
                 android:id="@+id/today_done"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
+                android:layout_height="match_parent"
                 android:gravity="center_vertical"
                 android:text="@string/widget_completed"
                 android:textColor="#FFB6FF3C"
@@ -238,13 +247,13 @@
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="12dp"
         android:gravity="center"
         android:orientation="vertical">
 
         <FrameLayout
-            android:layout_width="68dp"
-            android:layout_height="68dp">
+            android:layout_width="76dp"
+            android:layout_height="76dp">
 
             <ImageView
                 android:id="@+id/steps_ring"
@@ -266,7 +275,7 @@
                     android:includeFontPadding="false"
                     android:text="0"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -283,10 +292,10 @@
             android:id="@+id/weight_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="6dp"
             android:maxLines="1"
             android:textColor="#FFAEB5C2"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>
