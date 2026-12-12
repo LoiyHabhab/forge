@@ -289,14 +289,15 @@
     const belt = x => 158 - tn * (x - 110);
     const ank = (x, lift = 0) => pt(x, belt(x) - 4 - lift);
     const hand = [138, 90];
+    const hF = [128, 85], hB = [101, 92], hM = [115, 93], hM2 = [118, 92]; // free arm swing, opposite to the legs
     const ta = -84;
     const front = ank(132), back = pt(92, belt(100) - 5);
-    const A0 = pose({ hip: [110, 89], ta, foot: front, toe: [10, -5], footB: back, toeB: [8, 5], hand, cue: 'Heel down, stride naturally', focus: [100, 104] });
-    const B0 = pose({ hip: [110, 87], ta, foot: ank(110), toe: [11, 1.6], footB: ank(113, 9), toeB: [11, 2], hand, cue: 'Stand tall, light grip on rails' });
-    const C0 = pose({ hip: [110, 89], ta, foot: back, toe: [8, 5], footB: front, toeB: [10, -5], hand, cue: 'Push off through the toes', focus: [100, 104] });
+    const A0 = pose({ hip: [110, 89], ta, foot: front, toe: [10, -5], footB: back, toeB: [8, 5], hand: hB, handB: hF, cue: 'Heel down, stride naturally', focus: [100, 104] });
+    const B0 = pose({ hip: [110, 87], ta, foot: ank(110), toe: [11, 1.6], footB: ank(113, 9), toeB: [11, 2], hand: hM, handB: hM2, cue: 'Stand tall, let your arms swing' });
+    const C0 = pose({ hip: [110, 89], ta, foot: back, toe: [8, 5], footB: front, toeB: [10, -5], hand: hF, handB: hB, cue: 'Push off through the toes', focus: [100, 104] });
     B0.hold = 0;
     // swing phase mirrored for the other leg, so the loop is a true gait cycle (ping-pong made the near foot slide forward on the belt)
-    const B1 = pose({ hip: [110, 87], ta, foot: ank(113, 9), toe: [11, 2], footB: ank(110), toeB: [11, 1.6], hand, cue: 'Stand tall, light grip on rails' });
+    const B1 = pose({ hip: [110, 87], ta, foot: ank(113, 9), toe: [11, 2], footB: ank(110), toeB: [11, 1.6], hand: hM2, handB: hM, cue: 'Hold the rails only if you need balance' });
     const deckA = [40, belt(40) + 2], deckB = [192, belt(192) + 2];
     A['treadmill-incline-walk'] = {
       cycle: true, dur: 560, thumb: 0, poses: [A0, B0, C0, B1, A0],

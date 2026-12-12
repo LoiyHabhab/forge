@@ -12,7 +12,7 @@
 import { getBody, glowWeights, poseBody, SKIN, BODY_COL } from './fig3d-body.js';
 
 const D2R = Math.PI / 180;
-export const SW = 18, HW = 7.8;          // shoulder / hip-joint half widths
+export const SW = 17, HW = 7.8;          // shoulder / hip-joint half widths
 const L1 = 35, L2 = 33, A1 = 27, A2 = 25; // thigh, shin, upper arm, forearm (same as 2D LEN)
 const FLOOR_Y = -2.2;                     // world Y of the floor (soles end ~2px below y=170)
 
@@ -26,7 +26,7 @@ const vlen = a => Math.hypot(a[0], a[1], a[2] || 0);
 const unit = a => { const l = vlen(a) || 1; return [a[0] / l, a[1] / l, (a[2] || 0) / l]; };
 const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (a[2] || 0) + ((b[2] || 0) - (a[2] || 0)) * t];
 const W = p => [p[0] - 130, 170 - p[1], p[2] || 0];
-const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const ease = t => t * t * t * (t * (t * 6 - 15) + 10); // smootherstep: zero velocity and acceleration at both ends of a rep
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- materials + primitives (inputs in S-space) ---------- */
@@ -126,7 +126,8 @@ export function pose3D(s, D) {
   for (const [sg, x] of [[1, ''], [-1, 'B']]) {
     // scapular motion: the shoulder girdle protracts / retracts with the reach and elevates when the arm goes overhead
     const ht = tg('hand' + x), r = sub(ht, J.neck), pr = clamp(dot(r, f) / 45, -.5, 1) * 2.3, elv = clamp((dot(r, u) - 6) / 40, 0, 1);
-    const sh = [J.neck[0] + f[0] * pr + u[0] * elv * 2.6, J.neck[1] + f[1] * pr + u[1] * elv * 2.6, sg * (D.sw - elv * 1.4)];
+    // the glenohumeral joint sits a little below the base of the neck (the 2D figure hangs its arms from the neck point)
+    const up = elv * 4.6 - 3.2, sh = [J.neck[0] + f[0] * pr + u[0] * up, J.neck[1] + f[1] * pr + u[1] * up, sg * (D.sw - elv * 1.4)];
     const [el, hd] = ik(sh, ht, A1, A2, tg('elbow' + x), [-1, 1, 0]);
     J['sh' + x] = sh; J['elbow' + x] = el; J['hand' + x] = hd;
     const hj = [J.hip[0], J.hip[1], sg * D.hw];
@@ -278,9 +279,15 @@ alb=mix(alb,uColB*uColB,f);m=mix(m,uB.x,f);
 float skin=1.-smoothstep(0.,.6,m),cloth=1.-smoothstep(0.,.6,abs(m-1.)),hair=smoothstep(2.4,3.,m);
 float ro=mix(mix(.6,.52,skin),.95,cloth);
 if(hair>.5){float n=texture2D(uNz,vec2(vK.z*.03,atan(N.z,N.x)*2.)).r;alb*=.6+.9*n;ro=.42;}
+if(uB.z<0.){float a=vK.y,t=vK.z,sk=1.-f;
+float eye=smoothstep(1.,.62,length(vec2((a-.4)/.135,(t-15.45)/.5)));
+float brow=smoothstep(.34,.12,abs(t-17.2-(a-.42)*.3))*smoothstep(.17,.25,a)*smoothstep(.72,.6,a);
+float mouth=smoothstep(.2,.06,abs(t-10.25-a*a*1.2))*smoothstep(.3,.2,a);
+alb=mix(alb,vec3(.012,.008,.007),eye*sk*.94);alb=mix(alb,uColB*uColB*.8,brow*sk*.85);alb=mix(alb,alb*vec3(.55,.3,.3),mouth*sk*.8);
+ro=mix(ro,.25,eye*sk);}
 vec3 c=shade(N,V,vW,alb,ro,0.,skin,cloth+hair*.6);
-float g=vK.y*uB.z;if(g>0.){vec3 lime=vec3(.47,1.,.045);float nv=max(dot(N,V),0.),l=max(dot(N,LK)*.5+.5,0.);
-g*=g*(3.-2.*g);c=mix(c,lime*(.14+.6*l*l)+c*.35,g*(.42+.2*uB.w))+lime*g*pow(1.-nv,3.)*(.3+.25*uB.w);}
+float g=vK.y*max(uB.z,0.);if(g>0.){vec3 lime=vec3(.47,1.,.045);float nv=max(dot(N,V),0.),l=max(dot(N,LK)*.5+.5,0.);
+g*=g*(3.-2.*g);float rim=pow(1.-nv,2.2);float lu=dot(c,vec3(.3,.59,.11));c=mix(c,lime*(lu*1.4+.03)+c*.1,g*(.5+.14*uB.w))+lime*g*rim*(.16+.2*uB.w);}
 gl_FragColor=vec4(tone(c),1.);}`;
 // shadow map pass (top-down coverage, screen-blended) for items and for the athlete
 const SFS = `precision mediump float;uniform float uA;void main(){gl_FragColor=vec4(uA);}`;
@@ -366,6 +373,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   const bverts = new Float32Array(body.nv * 6), bst = new Float32Array(body.stat);
   bst.set(body.stat);
   { const g = glowWeights(a3.mus, a3.musSide || 0); for (let i = 0; i < body.nv; i++) bst[i * 7 + 1] = g[i]; }
+  { const H = body.inst.head, m = H.T.meta; for (let i = 0; i < H.T.nv; i++) bst[(H.v + i) * 7 + 1] = Math.abs(m[i * 3 + 2]); } // head: |angle from the face midline| for the painted face
   try {
     prog = program(gl, VS, FS, ['aC', 'aN']); sprog = program(gl, VS, SFS, ['aC', 'aN']);
     bprog = program(gl, BVS, BFS, ['aP', 'aNn', 'aK', 'aCl']); sbprog = program(gl, SBVS, SFS, ['aP']);
@@ -409,6 +417,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   const ctx = { anim: src, J: poses.map((_, i) => poseAt(i, i, 0)) };
   const statics = a3.st ? a3.st(P, ctx).flat(3).filter(Boolean) : [];
   const dynItems = J => a3.dyn ? a3.dyn(P, J, ctx).flat(3).filter(Boolean) : [];
+  const frameItems = statics.slice(); // reused every frame: statics first, the moving equipment appended after them
   // hand pose per side: grip around a bar / open hand on a surface / relaxed (S-space vectors, mirrored for the far side)
   const sv = (v, sg) => Array.isArray(v) ? [v[0], -v[1], (v[2] || 0) * sg] : v;
   const handOf = (J, x) => {
@@ -420,7 +429,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   };
   // a3.footY = S-space y of a raised surface the feet stand on (step, calf block); a3.spine = spinal flexion (number or J => number)
   const footY = a3.footY != null ? 170 - a3.footY : FLOOR_Y;
-  const bodyOpts = J => ({ hands: { '': handOf(J, ''), B: handOf(J, 'B') }, breath: .012 * Math.sin(clock * .0021), floorY: footY, plant: a3.plant, spine: typeof a3.spine === 'function' ? a3.spine(J) : a3.spine || 0 });
+  const bodyOpts = J => ({ hands: { '': handOf(J, ''), B: handOf(J, 'B') }, breath: .012 * Math.sin(clock * .0021), floorY: footY, plant: a3.plant, heel: a3.footY != null, spine: typeof a3.spine === 'function' ? a3.spine(J) : a3.spine || 0 });
   const toW = J => { const o = {}; for (const k of JK) o[k] = W(J[k]); return o; };
 
   // scene bounds over the whole movement -> camera framing
@@ -521,7 +530,9 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
 
   function draw() {
     if (dead || !w || gl.isContextLost()) return;
-    const J = poseAt(cur.a, cur.b, cur.e), items = statics.concat(dynItems(J)), cam = camera();
+    const J = poseAt(cur.a, cur.b, cur.e), cam = camera(), items = frameItems;
+    items.length = statics.length;
+    if (a3.dyn) for (const it of dynItems(J)) items.push(it);
     poseBody(toW(J), bodyOpts(J), bverts);
     gl.bindBuffer(gl.ARRAY_BUFFER, bdyn); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bverts);
     gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
@@ -562,7 +573,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     bindBody(true);
     const pulse = .5 + .5 * Math.sin(clock * .0048);
     for (const [g, cB, mB, stripe] of GRP) {
-      gl.uniform3fv(bprog.u.uColB, cB); gl.uniform4f(bprog.u.uB, mB, stripe, a3.mus ? 1 : 0, pulse);
+      gl.uniform3fv(bprog.u.uColB, cB); gl.uniform4f(bprog.u.uB, mB, stripe, g === 'head' ? -1 : a3.mus ? 1 : 0, pulse);
       gl.drawElements(gl.TRIANGLES, body.groups[g][1], gl.UNSIGNED_SHORT, body.groups[g][0] * 2);
     }
     gl.disableVertexAttribArray(2); gl.disableVertexAttribArray(3);

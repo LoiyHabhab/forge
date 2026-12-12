@@ -15,7 +15,7 @@ const norm = (a, b, len) => {
   return [a[0] + dx / d * len, a[1] + dy / d * len];
 };
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
 
 export function solve(p) {
   const hip = p.hip;

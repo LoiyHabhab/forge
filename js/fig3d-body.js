@@ -276,7 +276,7 @@ const FL = [2.9, 2.0, 1.7], TL = [3.0, 2.5, 2.1], FOFF = [2.55, .85, -.85, -2.55
 const MUS = {
   quads: [['L', 0, 2, 35, 180, 100]], hams: [['L', 0, 5, 34, 0, 85]], glutes: [['T', 0, -10, 10, 180, 95], ['L', 0, -9, 9, 0, 100]], calves: [['L', 1, 1, 21, 0, 95]],
   chest: [['T', 0, 28.5, 44.5, 0, 80]], abs: [['T', 0, 8, 31, 0, 55]], lats: [['T', 0, 18, 43, 122, 52], ['T', 0, 18, 43, -122, 52]], midback: [['T', 0, 27, 48, 180, 78]],
-  adductors: [['L', 0, 3, 31, 90, 62, 1], ['L', 0, 3, 31, -90, 62, -1]], lowback: [['T', 0, 7, 26, 180, 58]], delts: [['A', 0, -7, 11, 0, 400]], biceps: [['A', 0, 8, 27, 0, 82]], triceps: [['A', 0, 7, 27, 180, 88]], traps: [['T', 0, 40, 51, 180, 85]],
+  adductors: [['L', 0, 3, 31, 90, 62, 1], ['L', 0, 3, 31, -90, 62, -1]], lowback: [['T', 0, 7, 26, 180, 58]], delts: [['A', 0, -7, 15.5, 90, 190, 1], ['A', 0, -7, 15.5, -90, 190, -1]], biceps: [['A', 0, 8, 27, 0, 82]], triceps: [['A', 0, 7, 27, 180, 88]], traps: [['T', 0, 40, 51, 180, 85]],
 };
 
 let BODY = null;
@@ -378,7 +378,8 @@ export function poseBody(J, O, out) {
     const td = unit(sub(toe, ft)), n = orthU(cross(td, hL), td, [0, 1, 0]);
     let s = mad(mul(td, CA), n, SA), m = mad(mul(n, CA), td, -SA), tdir = s;
     const fy = O.floorY ?? -2.2, Hh = ft[1] - fy;
-    if (O.plant !== false && Hh > 7.2 && Hh < 12.6 && toe[1] - fy < 5.5 && s[1] < -.15) { // on the toes: put the ball of the foot down, bend the toe box flat
+    // on the toes (heel raised), or heel hanging below the edge of a step (O.heel): keep the ball of the foot on the surface, toe box flat
+    if (O.plant !== false && ((Hh > 7.2 && Hh < 12.6 && toe[1] - fy < 5.5 && s[1] < -.15) || (O.heel && Hh > .2 && Hh < 5.9 && s[1] > .04))) {
       const g = unit([s[0], 0, s[2]]), a = Math.asin(Hh / 12.63) - Math.atan2(6.2, 11), ca = Math.cos(a), sa = Math.sin(a);
       s = [g[0] * ca, -sa, g[2] * ca]; m = [g[0] * sa, ca, g[2] * sa]; tdir = g;
     }

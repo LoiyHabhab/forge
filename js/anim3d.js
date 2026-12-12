@@ -53,8 +53,22 @@
   }
   const barAt = (P, J, Rp, half) => barbell(P, mid(J.hand, J.handB), Rp, half);
   // selectorized weight stack (16 plates, numbered) on guide rods inside a 2-post tower. Returns static items + dyn(rise).
-  function stack(P, x, yb, w, n, lift, pulleyY) {
+  // drv = [side, yEnd]: the drive cable runs from the top pulley over a second pulley and down beside the stack (side: +1 = +x) to
+  // the height where the machine's linkage meets the tower. Results are cached (the items are immutable), dyn(rise) is per frame.
+  const stackCache = new Map();
+  function stack(P, x, yb, w, n, lift, pulleyY, drv) {
+    const key = [x, yb, w, n, lift, pulleyY, drv || ''].join();
+    let r = stackCache.get(key);
+    if (!r) stackCache.set(key, r = stack0(P, x, yb, w, n, lift, pulleyY, drv));
+    return r;
+  }
+  function stack0(P, x, yb, w, n, lift, pulleyY, drv) {
     const cx = x + w / 2, pt = 3, N = n * 2, Lf = lift * 2, hS = (N - Lf) * pt, top = yb - hS, st = [];
+    if (drv) {
+      const g = drv[0], xe = cx + g * (w / 2 + 1), x2 = xe - g * 3;
+      if (drv[1] < pulleyY) st.push(cable(P, [cx + g * 4.2, pulleyY, 0], [cx + g * 4.2, drv[1], 0]));
+      else st.push(pulley(P, [x2, pulleyY, 0], 3), cable(P, [cx, pulleyY - 4.2, 0], [x2, pulleyY - 3, 0]), cable(P, [xe, pulleyY, 0], [xe, drv[1], 0]));
+    }
     st.push(P.box([cx, yb - hS / 2, 0], [w, hS, 25], .5, P.col.plate, { tp: [pt, Lf + 1, 0, 0] }));
     st.push(P.box([cx, (yb + 172) / 2, 0], [w + 12, 172 - yb, 33], 1.4, P.col.frame2), P.box([cx, yb - .5, 0], [w - 4, 1.4, 20], .5, P.col.rubber));
     for (const z of [7.5, -7.5]) st.push(P.cap([cx, yb, z], [cx, pulleyY + 6, z], .85, P.col.chrome));
@@ -144,7 +158,7 @@
       poses: [{ elbow: 37, elbowD: [2, -3] }, { elbow: 27 }],
       st(P, c) {
         const h = c.J[0].hand, y = h[1] + 25;
-        return [tower(P, 18, 48, 40), st(P).st, railX(P, 16, 150),
+        return [tower(P, 18, 48, 40), stack(P, 22, 166, 22, 8, 3, 46, [1, y]).st, railX(P, 16, 150),
           rt(P, [48, y, -27], [48, y, 27], 4.4, 6), both(g => [P.cap([48, y, g * 27], [84, y, g * 27], 3.1, P.col.frame), P.disc([84.5, y, g * 27], [1, 0, 0], 3.5, 1.4, P.col.frame2, { bevel: .4 })]),
           seatBase(P, 100, 148, 48, 122), seatPad(P, 85, 121, 140.5), backPad(P, [84.7, 136], [80.7, 80]), rt(P, [79, 86, 0], [79, 150, 0], 4.4, 6.4), rt(P, [48, 120, 0], [79, 120, 0], 4, 6)];
       },
@@ -189,7 +203,7 @@
       poses: [{ elbow: 17 }, { elbow: 24 }],
       st(P, c) {
         const y = c.J[0].hand[1] - 13;
-        return [tower(P, 208, 238, 30), st(P).st, railX(P, 70, 240),
+        return [tower(P, 208, 238, 30), stack(P, 212, 166, 22, 8, 3, 36, [-1, y]).st, railX(P, 70, 240),
           rt(P, [208, y, -14], [208, y, 14], 4.4, 6), both(g => [P.cap([150, y, g * 14], [208, y, g * 14], 3.1, P.col.frame), P.disc([149.5, y, g * 14], [1, 0, 0], 3.5, 1.4, P.col.frame2, { bevel: .4 })]),
           rt(P, [112, 101, 0], [150, 101, 0], 4, 6), rt(P, [150, 99, 0], [150, FL, 0], 4.4, 6.4), seatBase(P, 90, 148, 78, 150, 78), rt(P, [78, 156, 0], [78, FL, 0], 4.4, 6.4),
           P.slab([126, 170.6, 0], [140.6, 151.5, 0], 2.2, 36, .8, P.col.tread), seatPad(P, 74, 106, 140.5), P.slab([108.6, 80, 0], [108.6, 116, 0], 7, 22, 3.2, P.col.pad), P.slab([112.6, 84, 0], [112.6, 112, 0], 1.5, 15, .6, P.col.frame2)];
@@ -214,7 +228,7 @@
       poses: [{ elbow: 36, elbowD: [-9, 2] }, { elbow: 31 }],
       st(P, c) {
         const cx = c.J[0].hand[0] + 14;
-        return [tower(P, 22, 52, 22), st(P).st, railX(P, 18, 150), rt(P, [52, 22, 0], [cx, 22, 0], 4.6, 6.4), rt(P, [cx, 22, -35], [cx, 22, 35], 4.6, 6.4),
+        return [tower(P, 22, 52, 22), stack(P, 26, 166, 22, 8, 3, 28, [1, 108]).st, railX(P, 18, 150), rt(P, [52, 22, 0], [cx, 22, 0], 4.6, 6.4), rt(P, [cx, 22, -35], [cx, 22, 35], 4.6, 6.4),
           both(g => [P.cap([cx, 22, g * 35], [cx, 124, g * 35], 1.9, P.col.chrome), rt(P, [cx, 124, g * 35], [cx - 6, 153, g * 16], 4, 5)]),
           seatBase(P, 101, 148, 52, 122), seatPad(P, 85, 121, 140.5), backPad(P, [85.7, 136], [82.7, 70]), rt(P, [81, 76, 0], [81, 150, 0], 4.4, 6.4), rt(P, [52, 110, 0], [81, 110, 0], 4, 6)];
       },
@@ -240,7 +254,7 @@
       mus: curl ? { hams: 1, calves: .3 } : { quads: 1 }, grip: { ax: [4, 9, 0], pn: MED, r: 1.7 }, plant: false,
       all: { foot: 9, knee: 9, hand: 21, elbow: 22 },
       st(P, c) {
-        const it = [tower(P, 18, 48, 50), st(P).st, railX(P, 16, 128),
+        const it = [tower(P, 18, 48, 50), stack(P, 22, 166, 22, 8, 3, 56, [1, 143]).st, railX(P, 16, 128),
           rt(P, [82, 142, 0], [82, FL, 0], 4.6, 6.4), rt(P, [48, 145, 0], [124, 145, 0], 4.4, 6.4), rt(P, [122, 145, 0], [122, FL, 0], 4.6, 6.4), footZ(P, 122, 25), knob(P, [88, 150, 3.6], 1.5),
           seatPad(P, 78, curl ? 120 : 126, 131.5, 34), backPad(P, [82.7, 127], [75.7, 75]), rt(P, [74, 80, 0], [80.5, 136, 0], 4.2, 6),
           both(g => [rt(P, [K[0], K[1], g * 23], [K[0] - 9, FL, g * 23], 4, 5), P.disc([K[0], K[1], g * 23], [0, 0, 1], 5, 3.6, P.col.frame2, { bevel: 1 }), P.disc([K[0], K[1], g * 25], [0, 0, 1], 2, 1.2, P.col.chrome, { bevel: .4 }),
@@ -278,7 +292,7 @@
   A['treadmill-incline-walk'] = (() => {
     const tn = Math.tan(7 * R), belt = x => 158 - tn * (x - 110) + 5.2; // top of the running belt
     return {
-      all: { foot: 7, knee: 8, hand: 21.5, elbow: 22 },
+      all: { foot: 7, knee: 8, hand: 20.5, elbow: 20.5 }, grip: { pn: MED, curl: .55 },
       st(P) {
         const a = [38, belt(38) + 2.4], b = [194, belt(194) + 2.4], sl = (x, dy) => [x, belt(x) + dy];
         return [P.slab(v(a), v(b), 4.8, 42, 1, P.col.belt), P.slab(v(sl(40, 4.4)), v(sl(196, 4.4)), 5.4, 50, 1.6, P.col.frame2),
@@ -400,7 +414,7 @@
   A['lateral-raise'] = {
     mus: { delts: 1 }, grip: { ax: AX.x, pn: [0, 1, -1] },
     all: { foot: 9.5, knee: 10, toeOut: 10 },
-    poses: [{ elbow: [133.6, 79.3, 21.5], hand: [134.4, 104.2, 24.5] }, { elbow: [136.2, 71.4, 38], hand: [140, 87.9, 56.4] }, { elbow: [138.3, 55, 45.3], hand: [145.2, 58, 69.1] }],
+    poses: [{ elbow: [133.6, 79.3, 21.5], hand: [134.4, 104.2, 24.5] }, { elbow: [136.2, 71.4, 38], hand: [140, 87.9, 56.4] }, { elbow: [138.3, 55, 45.3], hand: [145.2, 59.5, 67.6] }],
     dyn: (P, J) => dbs(P, J, [1, 0, 0]),
   };
   A['bicep-curl'] = {

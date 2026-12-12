@@ -17,12 +17,12 @@ window.ANIMS = Object.assign(window.ANIMS || {}, {
     dur: 1400, thumb: 2,
     poses: [
       {hip:[126,98.2],knee:[127.9,133.1],foot:[125,166],neck:[127.6,52.2],head:[128.2,36.2],elbow:[129.5,79.1],hand:[130.4,104.1],cue:"Squeeze glutes, stand tall",hold:250,focus:[122.8,114.2]},
-      {hip:[112,102.3],knee:[128.4,133.2],foot:[125,166],neck:[133.6,61.7],head:[140.6,47.3],elbow:[134.6,88.6],hand:[135,113.6],cue:"Push hips back, back flat",focus:[114.6,116.6]},
-      {hip:[102.2,110.7],knee:[129,133.2],foot:[125,166],neck:[138.5,82.4],head:[150.7,72.1],elbow:[138.9,109.4],hand:[138.9,134.4],cue:"Feel the hamstring stretch",hold:250,focus:[108.9,121.7]},
+      {hip:[114.5,100.6],knee:[127.3,133.1],foot:[125,166],neck:[136.1,60],head:[143.4,45.8],elbow:[136.7,87],hand:[136.9,112],cue:"Push hips back, back flat",focus:[117,115]},
+      {hip:[106,104.5],knee:[126.1,133.2],foot:[125,166],neck:[143.7,78.1],head:[157.4,69.8],elbow:[144,105.1],hand:[144.1,130.1],cue:"Feel the hamstring stretch",hold:250,focus:[112,119]},
     ],
     props: {
       move: [
-        { svg: "<circle cx=\"130.4\" cy=\"104.1\" r=\"6.5\" class=\"p-weight\"/><circle cx=\"130.4\" cy=\"104.1\" r=\"2\" class=\"p-metal\"/>", to: [[0,0],[4.6,9.5],[8.5,30.3]], z: 'front' },
+        { svg: "<circle cx=\"130.4\" cy=\"104.1\" r=\"6.5\" class=\"p-weight\"/><circle cx=\"130.4\" cy=\"104.1\" r=\"2\" class=\"p-metal\"/>", to: [[0,0],[6.5,7.9],[13.7,26]], z: 'front' },
       ],
     },
   },

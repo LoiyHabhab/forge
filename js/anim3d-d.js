@@ -45,8 +45,22 @@
   }
   const barAt = (P, J, Rp, half) => barbell(P, mid(J.hand, J.handB), Rp, half);
   // selectorized weight stack (16 plates, numbered) on guide rods inside a 2-post tower. Returns static items + dyn(rise).
-  function stack(P, x, yb, w, n, lift, pulleyY) {
+  // drv = [side, yEnd]: the drive cable runs from the top pulley over a second pulley and down beside the stack (side: +1 = +x) to
+  // the height where the machine's linkage meets the tower. Results are cached (the items are immutable), dyn(rise) is per frame.
+  const stackCache = new Map();
+  function stack(P, x, yb, w, n, lift, pulleyY, drv) {
+    const key = [x, yb, w, n, lift, pulleyY, drv || ''].join();
+    let r = stackCache.get(key);
+    if (!r) stackCache.set(key, r = stack0(P, x, yb, w, n, lift, pulleyY, drv));
+    return r;
+  }
+  function stack0(P, x, yb, w, n, lift, pulleyY, drv) {
     const cx = x + w / 2, pt = 3, N = n * 2, Lf = lift * 2, hS = (N - Lf) * pt, top = yb - hS, st = [];
+    if (drv) {
+      const g = drv[0], xe = cx + g * (w / 2 + 1), x2 = xe - g * 3;
+      if (drv[1] < pulleyY) st.push(cable(P, [cx + g * 4.2, pulleyY, 0], [cx + g * 4.2, drv[1], 0]));
+      else st.push(pulley(P, [x2, pulleyY, 0], 3), cable(P, [cx, pulleyY - 4.2, 0], [x2, pulleyY - 3, 0]), cable(P, [xe, pulleyY, 0], [xe, drv[1], 0]));
+    }
     st.push(P.box([cx, yb - hS / 2, 0], [w, hS, 25], .5, P.col.plate, { tp: [pt, Lf + 1, 0, 0] }));
     st.push(P.box([cx, (yb + 172) / 2, 0], [w + 12, 172 - yb, 33], 1.4, P.col.frame2), P.box([cx, yb - .5, 0], [w - 4, 1.4, 20], .5, P.col.rubber));
     for (const z of [7.5, -7.5]) st.push(P.cap([cx, yb, z], [cx, pulleyY + 6, z], .85, P.col.chrome));
@@ -129,7 +143,7 @@
       all: { foot: lz, knee: lz }, poses: phis.map(a => ({ hand: hp(a), elbow: elb(a) })),
       grip: (J, x) => { const a = phi(J['hand' + x]); return { ax: AX.y, pn: [cos(a), 0, -sin(a)], r: 2 }; },
       st(P) {
-        const it = [tower(P, tx, tx + 30, 14), stk(P).st, rt(P, [rev ? tx : tx + 30, 14, 0], [PX + (rev ? -3 : 3), 14, 0], 4.6, 6.4), rt(P, [PX, 14, -PZ - 5], [PX, 14, PZ + 5], 4.6, 6.4),
+        const it = [tower(P, tx, tx + 30, 14), stack(P, tx + 4, 166, 22, 8, 3, 30, [rev ? -1 : 1, 16]).st, rt(P, [rev ? tx : tx + 30, 14, 0], [PX + (rev ? -3 : 3), 14, 0], 4.6, 6.4), rt(P, [PX, 14, -PZ - 5], [PX, 14, PZ + 5], 4.6, 6.4),
           both(g => [P.disc([PX, 20, g * PZ], AX.y, 5.4, 7, P.col.frame2, { bevel: 1.2 }), P.cap([PX, 22, g * PZ], [PX, PY, g * PZ], 1.7, P.col.chrome)])];
         if (rev) it.push(railX(P, 84, 190), footZ(P, 86, 17), P.cap([100, 148, 0], [100, 158, 0], 1.8, P.col.chrome), rt(P, [100, 156, 0], [100, FL, 0], 5, 6.4), knob(P, [96.4, 160, 0], 1.5),
           seatPad(P, 84, 117, 140.5, 28), P.slab(at(H, u, 19, f, 15.4), at(H, u, 42, f, 15.4), 7, 19, 3, P.col.pad), P.slab(at(H, u, 22, f, 19.3), at(H, u, 39, f, 19.3), 1.5, 12, .6, P.col.frame2),
@@ -166,7 +180,7 @@
       mus: out ? { glutes: 1 } : { adductors: 1 }, grip: { ax: AX.x, pn: DOWN, r: 1.8 },
       anim: { poses: cued(id, al.map(() => pose({ hip: H, ta, foot: [H[0] + FD[0], H[1] + FD[1]], knee: [H[0] + KD[0], H[1] + KD[1]], hand: HG })) ) },
       all: { hand: HG, elbow: [N[0] - 8, (N[1] + HG[1]) / 2, 27] }, poses: al.map(a => ({ knee: lp(a, KD), foot: lp(a, FD), toeOut: a })),
-      st: P => [tower(P, 22, 52, 56), stk(P).st, railX(P, 20, 120), footZ(P, 120, 22), rt(P, [H[0] + 2, H[1] + 15, 0], [H[0] + 2, FL, 0], 5, 6.4), rt(P, [52, 130, 0], [H[0] - 15, 130, 0], 4, 6),
+      st: P => [tower(P, 22, 52, 56), stack(P, 26, 166, 22, 8, 3, 62, [1, 128]).st, railX(P, 20, 120), footZ(P, 120, 22), rt(P, [H[0] + 2, H[1] + 15, 0], [H[0] + 2, FL, 0], 5, 6.4), rt(P, [52, 130, 0], [H[0] - 15, 130, 0], 4, 6),
         seatPad(P, H[0] - 17, H[0] + 20, H[1] + 7.6, 34), backPad(P, at(H, u, -2, f, -14.7), at(H, u, 52, f, -14.7), 30), rt(P, at(H, u, 2, f, -20.5), at(H, u, 44, f, -20.5), 4.2, 6),
         rt(P, [H[0], H[1] + AY - 4, -13], [H[0], H[1] + AY - 4, 13], 4, 6, P.col.frame2),
         both(g => [P.disc([H[0], H[1] + AY, g * HWD], AX.y, 5.2, 5.4, P.col.frame2, { bevel: 1 }), grip(P, [HG[0] - 7, HG[1], g * 26], [HG[0] + 7, HG[1], g * 26], 1.8),
@@ -196,7 +210,7 @@
       all: { hand: 6, foot: 10.5, knee: 11.5 }, poses: [{ elbow: 15 }, { elbow: 20 }, { elbow: 22.5 }],
       st(P, c) {
         const F = c.J[0].foot, pc = (k, b) => [F[0] + n[0] * (b || 7.5) + s[0] * k, F[1] + n[1] * (b || 7.5) + s[1] * k];
-        return [tower(P, 202, 232, 34), stk(P).st, railX(P, 58, 234), footZ(P, 62, 20),
+        return [tower(P, 202, 232, 34), stack(P, 206, 166, 22, 8, 3, 40, [-1, PU[1] + 4.4]).st, cable(P, [PU[0], PU[1] + 4.2, 0], [206, PU[1] + 4.4, 0]), railX(P, 58, 234), footZ(P, 62, 20),
           P.slab([56, 156.1, 0], [116, 156.1, 0], 7, 30, 2.8, P.col.pad), P.slab([60, 160, 0], [112, 160, 0], 1.5, 22, .6, P.col.frame2), rt(P, [62, 162, 0], [110, 162, 0], 4, 5.4), rt(P, [66, 162, 0], [66, FL, 0]), rt(P, [106, 162, 0], [106, FL, 0]),
           both(g => [P.slab(v(pc(-8), g * 10.5), v(pc(19), g * 10.5), 2.4, 13.5, .9, P.col.tread), tube(P, v(pc(3, 9), g * 10.5), [176, 160, g * 10.5], 1.8)]),
           rt(P, [176, 160, -14], [176, 160, 14], 4, 5), rt(P, [176, 160, 0], [176, FL, 0]),
@@ -217,7 +231,7 @@
     const pad = J => { const k = mid(J.knee, J.kneeB); return [k[0] - 8, k[1] - 9.3]; };
     return {
       mus: { calves: 1 }, footY: SY, grip: FLAT(2.1),
-      all: { foot: 9, knee: 9, elbow: 22 }, poses: K.map(k => ({ hand: [k[0] - 9, k[1] - 9.3 - 6.8, 11.5] })),
+      all: { foot: 9, knee: 9, elbow: 22 }, poses: K.map((k, i) => ({ hand: [k[0] - 9, k[1] - 9.3 - 6.8, 11.5], footD: [[-1.4, 0], [0, 0], [2.5, 0]][i] })),
       st: P => [railX(P, 62, 194), footZ(P, 66, 20), footZ(P, 190, 26), P.slab([75, 133.1, 0], [107, 133.1, 0], 7, 30, 2.8, P.col.pad), P.slab([79, 137, 0], [103, 137, 0], 1.5, 22, .6, P.col.frame2),
         rt(P, [91, 138, 0], [91, FL, 0], 5, 6.4), P.slab([144.6, SY + 1.4, 0], [161, SY + 1.4, 0], 2.8, 46, 1.3, P.col.tread), rt(P, [153, SY + 4, -18], [153, SY + 4, 18], 3.4, 5),
         both(g => [rt(P, [153, SY + 4, g * 18], [153, FL, g * 18], 4, 5), rt(P, [PV[0], FL, g * 23], [PV[0], PV[1] - 2, g * 23], 4.4, 5.6), P.disc([PV[0], PV[1], g * 23], AX.z, 4.8, 6.4, P.col.frame2, { bevel: 1 })]),
@@ -240,8 +254,8 @@
     return {
       mus: { calves: 1 }, footY: SY, grip: { ax: AX.x, pn: DOWN, r: 1.9 }, gripB: {},
       all: { foot: 8.5, knee: 8.5, toeOut: 4 },
-      poses: N.map(n => ({ hand: RH, elbow: [n[0] + 10, n[1] + 25, 31], handB: [n[0] + 3, n[1] + 50.5, 22.5], elbowB: [n[0] - 4, n[1] + 26, 23.5] })),
-      st: P => [P.slab([112, SY + 1, 0], [172, SY + 1, 0], 2, 52, .9, P.col.tread), P.box([142, (SY + 2 + 172) / 2, 0], [57, 170 - SY, 48], 2.4, P.col.plastic), both(g => P.box([142, 170.6, g * 22], [60, 3, 5], 1.2, P.col.rubber)),
+      poses: N.map((n, i) => ({ footD: [[-1, 0], [0, 0], [3.7, 0]][i], hand: RH, elbow: [n[0] + 10, n[1] + 25, 31], handB: [n[0] + 3, n[1] + 50.5, 22.5], elbowB: [n[0] - 4, n[1] + 26, 23.5] })),
+      st: P => [P.slab([110, SY + 1, 0], [172, SY + 1, 0], 2, 52, .9, P.col.tread), P.box([141, (SY + 2 + 172) / 2, 0], [59, 170 - SY, 48], 2.4, P.col.plastic), both(g => P.box([141, 170.6, g * 22], [62, 3, 5], 1.2, P.col.rubber)),
         P.cap([114, RH[1], RH[2]], [168, RH[1], RH[2]], 1.9, P.col.chrome), grip(P, [117, RH[1], RH[2]], [139, RH[1], RH[2]], 2.1),
         [126, 162].map(x => [rt(P, [x, RH[1] + 2, RH[2]], [x, FL, RH[2]], 4, 4), P.box([x, 170.8, RH[2]], [15, 2.4, 15], .9, P.col.frame2)]),
         P.sph([113.6, RH[1], RH[2]], 2.3, P.col.rubber), P.sph([168.4, RH[1], RH[2]], 2.3, P.col.rubber)],
@@ -254,14 +268,14 @@
     return {
       mus: { lats: 1, biceps: .5, midback: .4 }, grip: { ax: AX.z, pn: FWD, r: 1.6 }, plant: false,
       all: { hand: HB, knee: 9, foot: 9 }, poses: [{ elbow: [131, 44, 26] }, { elbow: [129, 58, 44] }, { elbow: [129, 62, 42] }],
-      st: P => [tower(P, 172, 202, 8), stk(P).st, both(g => [railX(P, 96, 204, g * 31), P.cap([136, 18, g * 14], [136, 18, g * 41], 1.6, P.col.chrome), P.cap([136, 18, g * 41], [136, 25, g * 50], 1.6, P.col.chrome),
+      st: P => [tower(P, 172, 202, 8), stk(P).st, pulley(P, [167.2, 19, 0], 3.2), cable(P, [187, 11.8, 0], [167.2, 15.8, 0]), rt(P, [172, 19, 0], [168, 19, 0], 3, 4, P.col.frame2), both(g => [railX(P, 96, 204, g * 31), P.cap([136, 18, g * 14], [136, 18, g * 41], 1.6, P.col.chrome), P.cap([136, 18, g * 41], [136, 25, g * 50], 1.6, P.col.chrome),
         grip(P, [136, 18, g * 17], [136, 18, g * 34.5], 1.9), grip(P, [136, 19.2, g * 42.5], [136, 24.6, g * 49.5], 1.9), rt(P, [172, 10, g * 13], [139, 11, g * 37.8], 4, 5), tube(P, [139, 11, g * 37.8], [136, 18, g * 37.8], 1.8),
         P.slab([99, 141, g * 34], [121, 141, g * 34], 2.4, 13, .9, P.col.tread), rt(P, [110, 143, g * 33], [110, FL, g * 31], 4, 5), P.cap([164, 54, g * 9], [164, 167, g * 9], 1.2, P.col.chrome)]),
         rt(P, [98, FL, -31], [98, FL, 31], 4, 6), rt(P, [164, 54, -11], [164, 54, 11], 3.4, 4.6, P.col.frame2), rt(P, [164, 54, 0], [172, 54, 0], 3.4, 4.6, P.col.frame2)],
       dyn(P, J) {
         const y = (J.knee[1] + J.kneeB[1]) / 2 + 5.3 + 3.6;
         return [stk(P).dyn((J.neck[1] - 29) * .8), P.slab([97, y, 0], [133, y, 0], 7.2, 42, 3, P.col.pad), P.slab([101, y + 4, 0], [129, y + 4, 0], 1.5, 34, .6, P.col.frame2),
-          rt(P, [116, y + 6.8, 0], [164, y + 6.8, 0], 4.4, 6), P.box([164, y + 4.8, 0], [7, 14, 24], 1.6, P.col.frame2)];
+          rt(P, [116, y + 6.8, 0], [164, y + 6.8, 0], 4.4, 6), P.box([164, y + 4.8, 0], [7, 14, 24], 1.6, P.col.frame2), cable(P, [164, 19, 0], [164, y - 2, 0])];
       },
     };
   })();
@@ -332,7 +346,7 @@
     return {
       mus: { biceps: 1 }, grip: { ax: AX.z, pn: 'flex', r: 1.5 },
       all: { hand: 12, elbow: 15, foot: 12, knee: 12.5 },
-      st: P => [tower(P, 172, 202, 44), stk(P).st, railX(P, 74, 204), footZ(P, 78, 18), seatPad(P, 76, 109, 139.5, 30), P.cap([92, 147, 0], [92, 157, 0], 1.8, P.col.chrome), rt(P, [92, 155, 0], [92, FL, 0], 5, 6.4), knob(P, [88.4, 159, 0], 1.5),
+      st: P => [tower(P, 172, 202, 44), stack(P, 176, 166, 22, 8, 3, 50, [-1, 165]).st, railX(P, 74, 204), footZ(P, 78, 18), seatPad(P, 76, 109, 139.5, 30), P.cap([92, 147, 0], [92, 157, 0], 1.8, P.col.chrome), rt(P, [92, 155, 0], [92, FL, 0], 5, 6.4), knob(P, [88.4, 159, 0], 1.5),
         P.slab(pp(19, 8.4), pp(38.5, 8.4), 6.4, 58, 2.8, P.col.pad), P.slab(pp(21.5, 12), pp(36, 12), 1.5, 50, .6, P.col.frame2), rt(P, pp(30, 13), [119, 150, 0], 4.4, 5.4), rt(P, [119, 148, 0], [119, FL, 0], 4.4, 5.4),
         both(g => [rt(P, [EL[0] + 1, EL[1] + 2, g * LZ], [EL[0] + 7, FL, g * LZ], 4, 5), P.disc(v(EL, g * LZ), AX.z, 5, 5.6, P.col.frame2, { bevel: 1 }), P.disc(v(EL, g * (LZ + 3)), AX.z, 2, 1.2, P.col.acc, { bevel: .4 }),
           P.box([EL[0] + 7.5, FL, g * LZ], [16, 4.4, 6], 1.3, P.col.frame)]), rt(P, [EL[0] + 7, 160, -LZ], [EL[0] + 7, 160, LZ], 4, 5)],
@@ -356,7 +370,7 @@
       grip: (J, x) => { const w = P_unit([J.neck[0] - J.hip[0], J.neck[1] - J.hip[1]]); return { flat: 1, pn: [w[1], -w[0], 0], dir: [w[0] * .55, w[1] * .55, -.83], d: 1.4, curl: .25 }; },
       anim: { poses: cued('back-extension', TA.map(t => { const a = arms(t); return pose({ hip: HP, ta: t, ht: 8, foot: AK, knee: pol(AK, -45, 33), toe: [5.6, 9.9], hand: a.hand, elbow: a.elbow, handB: a.handB, elbowB: a.elbowB }); }), [0, 1, 1, 2, 2]) },
       all: { foot: 9, knee: 9 }, poses: TA.map(arms),
-      st: P => [railX(P, 54, 160), footZ(P, 58, 22), footZ(P, 156, 22), P.slab(LL(43, 13.2), LL(60, 13.2), 7.6, 42, 3.2, P.col.pad), P.slab(LL(45.5, 17.5), LL(57.5, 17.5), 1.5, 34, .6, P.col.frame2),
+      st: P => [railX(P, 54, 160), footZ(P, 58, 22), footZ(P, 156, 22), P.slab(LL(39, 13.9), LL(56, 13.9), 7.6, 42, 3.2, P.col.pad), P.slab(LL(41.5, 18.2), LL(53.5, 18.2), 1.5, 34, .6, P.col.frame2),
         P.slab(LL(-7.5, -7), LL(-7.5, 19), 2.4, 44, .9, P.col.tread), roller(P, LL(5, -8.3), 15), both(g => tube(P, LL(5, -8.3, g * 19.6), LL(-8, 4, g * 19.6), 1.7, P.col.frame2)),
         rt(P, LL(-9.4, 6), LL(53, 19.4), 4.6, 6.4), rt(P, LL(-9.4, 4), [LL(-9.4, 4)[0] - 2, FL, 0], 4.4, 6), rt(P, LL(50, 20), [136, FL, 0], 4.6, 6.4), knob(P, [126, 138, 3.8], 1.6),
         P.cap(LL(-9.4, 3, -20), LL(-9.4, 3, 20), 1.7, P.col.frame2)],
@@ -376,7 +390,7 @@
       grip: J => ({ ax: gax(dl(J)), pn: MED, r: 1.8 }),
       anim: { poses: cued('ab-crunch-machine', [0, 1, 2].map(i => { const a = arms(i); return pose({ hip: H, ta: TA[i], ht: 6 + i * 17, foot: FT, toe: [11, 2], hand: a.hand, elbow: a.elbow }); })) },
       all: { foot: 10, knee: 11 }, poses: [0, 1, 2].map(arms),
-      st: P => [tower(P, 18, 48, 40), stk(P).st, railX(P, 16, 152), seatBase(P, 99, 147.5, 48, 151), seatPad(P, 83, 119, 139.6, 30), backPad(P, at(H, f0.u, -1, f0.f, -14.7), at(H, f0.u, 33, f0.f, -14.7), 27),
+      st: P => [tower(P, 18, 48, 40), stack(P, 22, 166, 22, 8, 3, 46, [1, 122]).st, railX(P, 16, 152), seatBase(P, 99, 147.5, 48, 151), seatPad(P, 83, 119, 139.6, 30), backPad(P, at(H, f0.u, -1, f0.f, -14.7), at(H, f0.u, 33, f0.f, -14.7), 27),
         rt(P, [80, 100, 0], [81, 150, 0], 4.4, 6.4), rt(P, [48, 124, 0], [80.5, 124, 0], 4, 6), roller(P, [144.8, 156.4], 15), tube(P, [146, 156.4, 0], [151, 158, 0], 1.7, P.col.frame2),
         rt(P, [PV[0] - 3, PV[1] + 22, -LZ], [PV[0] - 3, PV[1] + 22, LZ], 4, 5),
         both(g => [rt(P, [PV[0] - 1, PV[1], g * LZ], [PV[0] - 3, PV[1] + 22, g * LZ], 4, 5), P.disc(v(PV, g * LZ), AX.z, 5, 5.6, P.col.frame2, { bevel: 1 }), P.disc(v(PV, g * (LZ + 3)), AX.z, 2, 1.2, P.col.acc, { bevel: .4 })])],
