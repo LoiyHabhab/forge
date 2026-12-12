@@ -1,5 +1,6 @@
 import { EX } from './exercises.js';
 import { addDays, dayKey, diffDays, dow, roundTo, e1rm } from './calc.js';
+import { suggest, calorieReview, trendSeries } from './engine.js';
 
 // ---------- slot libraries (ranked candidates; first one that fits equipment/injury/level wins) ----------
 const S = {
@@ -140,66 +141,13 @@ export function lastLog(logs, id, n = 1) {
   for (let i = logs.length - 1; i >= 0 && out.length < n; i--) { const e = (logs[i].exercises || []).find(x => x.id === id && x.sets.some(s => !s.warm && s.r > 0)); if (e) out.push({ ...e, d: logs[i].d }); }
   return out;
 }
-export function suggestLoad(state, id, rx) {
-  const ex = EX[id], p = state.profile;
-  if (ex.kind !== 'reps') return { w: 0, note: '' };
-  if (ex.equip === 'bodyweight' || ex.bw) return { w: 0, note: 'Bodyweight' };
-  const hist = lastLog(state.logs, id, 2);
-  if (!hist.length) {
-    const sexF = p.sex === 'female' ? 0.7 : 1;
-    const expF = p.experience === 'beginner' ? 0.85 : 1.0;
-    if (ex.assist) { // starter assistance: more help for beginners and (on average) for women
-      const w = roundTo(p.weightKg * Math.min(0.85, ex.start + (p.sex === 'female' ? 0.1 : 0) + (p.experience === 'beginner' ? 0.1 : 0)), ex.inc);
-      return { w, first: true, note: 'Starter assistance — more weight = more help. Pick an amount where the last rep still feels easy, adjust freely.' };
-    }
-    const raw = ex.start * p.weightKg * sexF * expF;
-    const w = Math.max(ex.inc, roundTo(raw, ex.inc));
-    return { w, first: true, note: 'Starter estimate — pick a weight where the last rep still feels easy (4+ reps left). Adjust up or down freely.' };
-  }
-  const h = hist[0]; const work = h.sets.filter(s => !s.warm && s.r > 0);
-  if (ex.assist) return assistLoad(ex, h, work, rx);
-  const w = Math.max(...work.map(s => s.w));
-  const allTop = work.length >= rx.sets && work.every(s => s.r >= rx.hi);
-  const anyLow = work.some(s => s.r < rx.lo);
-  if (h.feel === 'hard' && !allTop) return { w: Math.max(ex.inc, w - ex.inc), note: 'You said it felt hard — dropping slightly so form stays crisp.' };
-  if (allTop || h.feel === 'easy' && work.every(s => s.r >= rx.lo)) return { w: w + ex.inc, up: true, note: allTop ? 'You hit the top of the rep range on every set — time to go heavier!' : 'You said it felt easy — nudging the weight up.' };
-  if (anyLow && hist[1] && hist[1].sets.some(s => !s.warm && s.r < rx.lo) && Math.max(...hist[1].sets.map(s => s.w)) >= w) return { w: Math.max(ex.inc, w - ex.inc), note: 'Two tough sessions in a row at this weight — a small drop will rebuild momentum.' };
-  return { w, note: 'Same weight — beat last time\'s reps (' + work.map(s => s.r).join(', ') + ').' };
-}
-function assistLoad(ex, h, work, rx) {
-  const w = Math.min(...work.map(s => s.w));
-  const allTop = work.length >= rx.sets && work.every(s => s.r >= rx.hi);
-  if (h.feel === 'hard' && !allTop) return { w: w + ex.inc, note: 'You said it felt hard — adding a little assistance so form stays crisp.' };
-  if (allTop || h.feel === 'easy' && work.every(s => s.r >= rx.lo)) return { w: Math.max(0, w - ex.inc), up: true, note: allTop ? 'You hit the top of the rep range on every set — use a little less assistance!' : 'You said it felt easy — taking away a little assistance.' };
-  return { w, note: 'Same assistance — beat last time\'s reps (' + work.map(s => s.r).join(', ') + ').' };
-}
+// Adaptive load suggestion (see engine.js): equipment-aware increments, feel/RPE history, gap re-entry, deloads, resets.
+// ctx: { today, units, deload } — all optional, so older callers keep working.
+export function suggestLoad(state, id, rx, ctx = {}) { return suggest(state, id, rx, ctx); }
 export const warmupFor = (w, ex) => (!ex.assist && w >= ex.inc * 3 ? { w: Math.max(ex.inc, roundTo(w * 0.5, ex.inc)), r: 8 } : null);
 
 // ---------- adaptive weekly review ----------
-export function trendSeries(weights) {
-  const s = [...weights].sort((a, b) => a.d.localeCompare(b.d)); const out = []; let t = null;
-  s.forEach(x => { t = t == null ? x.kg : t + 0.25 * (x.kg - t); out.push({ d: x.d, kg: x.kg, trend: t }); });
-  return out;
-}
-export function weeklyReview(state, today = dayKey()) {
-  const p = state.profile; const ts = trendSeries(state.weights);
-  if (ts.length < 3) return null;
-  const at = k => { let r = null; ts.forEach(x => { if (x.d <= k) r = x; }); return r; };
-  const now = at(today), prev = at(addDays(today, -7));
-  if (!now || !prev || prev.d === now.d || diffDays(now.d, prev.d) < 5) return null;
-  const rate = (now.trend - prev.trend) / (diffDays(now.d, prev.d) / 7); // kg/week
-  const pct = rate / prev.trend * 100;
-  const phase = state.plan?.phase || 'cut';
-  let status, msg, adj = 0;
-  if (phase === 'cut') {
-    const tgt = (p.weightKg >= 0 ? 0.6 : 0.6);
-    if (pct > -0.15) { status = 'slow'; adj = -100; msg = 'Weight trend is flat. If you\'ve been consistent for 2+ weeks, trim ~100 kcal or add 1,500 daily steps.'; }
-    else if (pct < -1.1) { status = 'fast'; adj = +120; msg = 'Losing faster than recommended. Add ~120 kcal/day to protect muscle and energy.'; }
-    else { status = 'good'; msg = 'On track — a steady, sustainable rate. Keep going.'; }
-  } else {
-    if (pct < 0.05) { status = 'slow'; adj = +120; msg = 'Weight isn\'t rising. Add ~120 kcal/day to fuel muscle growth.'; }
-    else if (pct > 0.5) { status = 'fast'; adj = -120; msg = 'Gaining quickly — trim ~120 kcal/day to limit fat gain.'; }
-    else { status = 'good'; msg = 'Lean-gain pace looks right.'; }
-  }
-  return { rate, pct, status, msg, adj, trend: now.trend };
-}
+export { trendSeries };
+// Calorie feedback loop (engine.calorieReview): 14-day regression on raw weigh-ins, water-noise aware, waits 2 weeks
+// before judging, needs 2 flat weeks before trimming, never goes below the safe floor, suggests diet breaks on long cuts.
+export function weeklyReview(state, today = dayKey()) { return calorieReview(state, today); }

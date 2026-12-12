@@ -28,6 +28,8 @@ export function targets(p, kg, phase, adjust = 0) {
   let kcal, rate = 0;
   if (phase === 'build') {
     kcal = tdee * 1.08;
+  } else if (phase === 'maint') { // diet break / post-diet bridge: maintenance calories, no running adjustment
+    kcal = tdee; adjust = 0;
   } else {
     const pct = b >= 30 ? 0.008 : b >= 25 ? 0.006 : 0.005;
     rate = pct * kg;
@@ -48,6 +50,10 @@ export function targets(p, kg, phase, adjust = 0) {
     ratePerWeekKg: rate,
   };
 }
+
+// Targets for the app state: honours an active diet break / maintenance bridge (s.maint = { from, until, why }).
+export const curPhase = (s, today = dayKey()) => (s.maint && s.maint.until >= today ? 'maint' : s.plan?.phase || 'cut');
+export const stateTargets = (s, kg, today = dayKey()) => targets(s.profile, kg, curPhase(s, today), s.calAdjust || 0);
 
 export const e1rm = (w, r) => r <= 1 ? w : w * (1 + r / 30);
 export const fmtDate = (d, o = { month: 'short', day: 'numeric' }) => new Date(d).toLocaleDateString(undefined, o);
