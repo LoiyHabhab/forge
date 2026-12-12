@@ -285,8 +285,9 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
     if (x === 'close') return sh.close();
     if (x === 'back') { st.view = 'search'; st.food = null; st.editFood = null; return draw(); }
     if (x === 'meal') { st.m = b.dataset.m; $$('.fd-mseg button', box).forEach(y => y.classList.toggle('on', y.dataset.m === st.m)); const h2 = $('.fd-head h2', box); if (st.view === 'search' && h2) h2.textContent = 'Add to ' + MEAL[st.m]; const sv = $('[data-x=save]', box); if (sv && !st.entry) sv.textContent = 'Add to ' + MEAL[st.m]; return; }
-    if (x === 'tab') { st.tab = b.dataset.t; st.cat = null; return refreshList(); }
-    if (x === 'cat') { st.cat = b.dataset.c || null; refreshList(); $('.fd-list', box)?.scrollIntoView?.({ block: 'start' }); return; }
+    // new list content starts at its top (tabs, "‹ All categories" and the heading must not stay scrolled away)
+    if (x === 'tab') { st.tab = b.dataset.t; st.cat = null; refreshList(); const l = $('.fd-list', box); if (l) l.scrollTop = 0; return; }
+    if (x === 'cat') { st.cat = b.dataset.c || null; refreshList(); const l = $('.fd-list', box); if (l) l.scrollTop = 0; l?.scrollIntoView?.({ block: 'nearest' }); return; }
     if (x === 'pick') return pick(b.dataset.id);
     if (x === 'star') { const id = b.dataset.id; let on; mutate(T => { const f = F(T); on = !f.fav.includes(id); f.fav = on ? [id, ...f.fav].slice(0, LIM.fav) : f.fav.filter(y => y !== id); }); haptic(8); toast(on ? 'Added to favourites ★' : 'Removed from favourites'); if (st.view === 'amount') { b.textContent = on ? '★ In favourites' : '☆ Add to favourites'; } else refreshList(); return; }
     if (x === 'unit') { st.u = b.dataset.u; st.g = +b.dataset.g; st.qty = st.u === 'g' ? Math.round(st.food.s[0][1]) : 1; return draw(); }
