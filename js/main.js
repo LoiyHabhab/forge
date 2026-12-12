@@ -73,3 +73,14 @@ const resync = async () => { if (!getState().profile) return; await syncWeight()
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resync(); });
 setTimeout(resync, 600); setTimeout(() => { if (getState().profile && getState().settings.reminders) syncReminders(); }, 1500);
 const act = getState().active; if (act && getState().profile) { /* show resume banner via today view */ }
+
+// Android hardware/gesture Back: the native shell calls window.__forgeBack() and exits/minimises only when it returns 'exit'.
+window.__forgeBack = () => {
+  if (document.querySelector('.sheet')) { document.querySelector('.scrim')?.click(); return 'handled'; }
+  if (document.querySelector('.wk')) { document.querySelector('[data-w=menu]')?.click(); return 'handled'; }
+  const ob = document.querySelector('[data-act=obBack]'); if (ob) { ob.click(); return 'handled'; }
+  const h = location.hash.replace(/^#\/?/, '').split('/')[0] || 'today';
+  if (['plan', 'progress', 'library', 'settings'].includes(h)) { location.hash = '#/today'; return 'handled'; }
+  if (h !== 'today') { if (history.length > 1) history.back(); else location.hash = '#/today'; return 'handled'; }
+  return 'exit';
+};
