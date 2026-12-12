@@ -6,6 +6,8 @@ import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
+import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AlertDialog;
@@ -28,6 +30,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ForgeNativePlugin.class);
         super.onCreate(savedInstanceState);
         setUpSystemBars();
+        setUpBackHandling();
         // No explicit rationale check here: BridgeActivity.load() already routes the launch intent
         // through onNewIntent() during super.onCreate().
     }
@@ -72,6 +75,46 @@ public class MainActivity extends BridgeActivity {
                 .build();
         });
         ViewCompat.requestApplyInsets(decor);
+    }
+
+    private static final String BACK_JS = "(window.__forgeBack?window.__forgeBack():'exit')";
+    private static final long BACK_TIMEOUT_MS = 1500;
+    private long backPendingSince = 0;
+
+    /**
+     * Back button / gesture: ask the web app first. window.__forgeBack() returns 'handled' when it
+     * navigated or closed something, or 'exit' at the root screen; then (or if the page doesn't
+     * answer) the task is moved to the background instead of finishing, so state and timers survive.
+     * This callback is always enabled, so the default "finish activity" never runs (Capacitor core
+     * has no back handling of its own without @capacitor/app).
+     */
+    private void setUpBackHandling() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+                if (webView == null) {
+                    moveTaskToBack(true);
+                    return;
+                }
+                long now = System.currentTimeMillis();
+                if (backPendingSince != 0 && now - backPendingSince < BACK_TIMEOUT_MS) {
+                    return; // still waiting for the page to answer the previous press
+                }
+                backPendingSince = now;
+                try {
+                    webView.evaluateJavascript(BACK_JS, result -> {
+                        backPendingSince = 0;
+                        if (result == null || "null".equals(result) || "\"exit\"".equals(result)) {
+                            moveTaskToBack(true);
+                        }
+                    });
+                } catch (Exception e) {
+                    backPendingSince = 0;
+                    moveTaskToBack(true);
+                }
+            }
+        });
     }
 
     @Override
