@@ -11,7 +11,7 @@ import { mascotSVG } from './mascot.js';
 
 const pctTxt = v => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
 const kgTxt = (kg, u, dp = 1) => C.dispW(kg, u, dp) + ' ' + C.uW(u);
-const signed = (kg, u, dp = 1) => (kg > 0 ? '+' : kg < 0 ? '−' : '±') + C.dispW(Math.abs(kg), u, dp) + ' ' + C.uW(u);
+const signed = (kg, u, dp = 1) => { const t = C.dispW(Math.abs(kg), u, dp); return (+t === 0 ? '±' : kg > 0 ? '+' : '−') + t + ' ' + C.uW(u); };
 
 // ---------- phase transition ----------
 export function phaseCard(s, today = C.dayKey()) {
@@ -86,10 +86,11 @@ function stallsFor(s, today) {
 }
 export function coachCards(s, today = C.dayKey()) {
   const u = s.settings.units;
-  return stallsFor(s, today).slice(0, 2).map(({ st, fixes }) => `<div class="card ins-card warn"><h3>Plateau · ${EX[st.id].name} <span class="chip warn">${st.sessions} sessions</span></h3>
+  const all = stallsFor(s, today);
+  return all.slice(0, 1).map(({ st, fixes }) => `<div class="card ins-card warn"><h3>Plateau · ${EX[st.id].name} <span class="chip warn">${st.sessions} sessions</span></h3>
   <p class="small" style="margin-bottom:10px">No new best since ${C.fmtDate(st.since)}${st.bw ? '' : ` (top weight ${kgTxt(st.topW, u)})`}. Totally normal — a small change restarts progress. Pick one:</p>
   ${fixes.map((f, i) => `<button class="ins-fix" data-act="stallFix" data-id="${st.id}" data-i="${i}"><b>${C.esc(f.label)}${f.w && f.kind !== 'swap' ? ` → ${kgTxt(f.w, u)}` : ''}</b><span>${C.esc(f.why)}</span></button>`).join('')}
-  <button class="btn sm ghost" data-act="stallSnooze" data-id="${st.id}">Keep going as is</button></div>`).join('');
+  <div class="row sp"><button class="btn sm ghost" data-act="stallSnooze" data-id="${st.id}">Keep going as is</button>${all.length > 1 ? `<a class="link small" data-go="/progress">+${all.length - 1} more in Progress</a>` : ''}</div></div>`).join('');
 }
 A.stallFix = t => {
   const s = getState(), id = t.dataset.id, f = stallsFor(s, C.dayKey()).find(x => x.st.id === id)?.fixes[+t.dataset.i]; if (!f) return render();
@@ -109,7 +110,7 @@ function scorecardHTML(s, sc, title, dismiss) {
   const u = s.settings.units, w = sc.weight;
   const wTxt = w.delta == null ? '–' : signed(w.delta, u);
   const wSub = w.delta == null ? 'need 2+ weigh-ins' : sc.phase === 'cut' ? `plan ${signed(-Math.abs(w.expected), u)}` : sc.phase === 'build' ? `plan ${signed(w.expected, u)}` : 'maintenance';
-  const lifts = sc.lifts.filter(l => l.delta != null && !l.adj).slice(0, 3);
+  const lifts = sc.lifts.filter(l => l.delta != null && !l.adj && (l.pr || Math.abs(l.delta) >= 0.005)).slice(0, 3);
   return `<div class="card sc-card"><h3>${title}${dismiss ? `<button class="link" data-act="scDone" data-m="${sc.monday}">Got it</button>` : ''}</h3>
   <div class="row" style="gap:14px;margin-bottom:12px">${ring({ pct: sc.score / 100, size: 78, stroke: 9, color: sc.score >= 80 ? 'var(--good)' : sc.score >= 55 ? 'var(--acc)' : 'var(--warn)', center: String(sc.score), sub: 'score' })}
   <div class="grow sc-grid"><div><b>${sc.done.lift}/${sc.planned.lift}</b><span>workouts</span></div><div><b>${sc.done.cardio}${sc.planned.cardio ? '/' + sc.planned.cardio : ''}</b><span>cardio</span></div><div><b class="${w.verdict === 'good' ? 'g' : w.verdict ? 'w' : ''}">${wTxt}</b><span>${wSub}</span></div><div><b>${sc.streak}</b><span>wk streak 🔥</span></div></div></div>
