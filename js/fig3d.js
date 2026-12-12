@@ -418,7 +418,9 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     const sg = x ? -1 : 1;
     return { ax: sv(g.ax, sg), pn: sv(g.pn, sg), dir: sv(g.dir, sg), r: g.r, flat: g.flat, d: g.d, curl: g.curl };
   };
-  const bodyOpts = J => ({ hands: { '': handOf(J, ''), B: handOf(J, 'B') }, breath: .012 * Math.sin(clock * .0021), floorY: FLOOR_Y, plant: a3.plant });
+  // a3.footY = S-space y of a raised surface the feet stand on (step, calf block); a3.spine = spinal flexion (number or J => number)
+  const footY = a3.footY != null ? 170 - a3.footY : FLOOR_Y;
+  const bodyOpts = J => ({ hands: { '': handOf(J, ''), B: handOf(J, 'B') }, breath: .012 * Math.sin(clock * .0021), floorY: footY, plant: a3.plant, spine: typeof a3.spine === 'function' ? a3.spine(J) : a3.spine || 0 });
   const toW = J => { const o = {}; for (const k of JK) o[k] = W(J[k]); return o; };
 
   // scene bounds over the whole movement -> camera framing

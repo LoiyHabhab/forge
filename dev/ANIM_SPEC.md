@@ -76,6 +76,10 @@ back ~10 behind the spine line, a gripped bar passes through the hand joint.
 Materials are `P.col.*` (frame, frame2, chrome, steel, pad, padR, rubber, grip, plate, weight, plastic, tread, belt, mat,
 screen, cable, rack, acc); the equipment kit at the top of `anim3d.js` has frame tubes, feet, stitched pads, numbered weight
 stacks, pulleys, barbell, hex dumbbells, benches and consoles.
+Extra entry fields (used by `js/anim3d-d.js`, the set-D machines): `anim: { poses }` = a side-view pose timeline for 3D only
+(needed when the 2D drawing is a front/back view, e.g. pec deck, hip abduction); `spine: n | J => n` = rounded (flexed) spine,
+n = how far the mid-back bows out in units (ab crunch ~6.5; `J.t` = pose time); `footY: y` = height of a raised surface the
+feet stand on (step, calf block) so the forefoot plants on it; `plant: false` = no forefoot planting; muscle `adductors`.
 An exercise that draws equipment in 2D needs an `ANIMS3D` entry, otherwise it stays 2D.
 Verify with `node dev/anim3d-check.js <outDir> [ids]` (contact sheets of every pose from side/front/back, console errors,
 reach check, frame cost; env `CW` = tile width, `Q='&v=yaw:pitch:zoom:ox:oy:oz,...&p=0,1'` = custom cameras / poses for

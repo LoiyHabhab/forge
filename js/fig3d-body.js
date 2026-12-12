@@ -276,7 +276,7 @@ const FL = [2.9, 2.0, 1.7], TL = [3.0, 2.5, 2.1], FOFF = [2.55, .85, -.85, -2.55
 const MUS = {
   quads: [['L', 0, 2, 35, 180, 100]], hams: [['L', 0, 5, 34, 0, 85]], glutes: [['T', 0, -10, 10, 180, 95], ['L', 0, -9, 9, 0, 100]], calves: [['L', 1, 1, 21, 0, 95]],
   chest: [['T', 0, 28.5, 44.5, 0, 80]], abs: [['T', 0, 8, 31, 0, 55]], lats: [['T', 0, 18, 43, 122, 52], ['T', 0, 18, 43, -122, 52]], midback: [['T', 0, 27, 48, 180, 78]],
-  lowback: [['T', 0, 7, 26, 180, 58]], delts: [['A', 0, -7, 11, 0, 400]], biceps: [['A', 0, 8, 27, 0, 82]], triceps: [['A', 0, 7, 27, 180, 88]], traps: [['T', 0, 40, 51, 180, 85]],
+  adductors: [['L', 0, 3, 31, 90, 62, 1], ['L', 0, 3, 31, -90, 62, -1]], lowback: [['T', 0, 7, 26, 180, 58]], delts: [['A', 0, -7, 11, 0, 400]], biceps: [['A', 0, 8, 27, 0, 82]], triceps: [['A', 0, 7, 27, 180, 88]], traps: [['T', 0, 40, 51, 180, 85]],
 };
 
 let BODY = null;
@@ -315,8 +315,8 @@ export function glowWeights(mus, side) {
   for (const name in B.inst) {
     const I = B.inst[name], T = I.T;
     if (side && I.side && I.side !== side) continue;
-    for (const m in mus || {}) for (const [ty, b, t0, t1, ac, aw] of MUS[m] || []) {
-      if (ty !== T.type) continue;
+    for (const m in mus || {}) for (const [ty, b, t0, t1, ac, aw, sd] of MUS[m] || []) {
+      if (ty !== T.type || (sd && sd !== I.side)) continue;
       const e = (t1 - t0) * .36;
       for (let v = 0; v < T.nv; v++) {
         if (T.meta[v * 3] !== b) continue;
@@ -342,6 +342,17 @@ export function poseBody(J, O, out) {
   const u = unit(sub(J.neck, J.hip)), f = [u[1], -u[0], 0], br = O.breath || 0;
   // torso + head
   ev('torso', [J.hip, mad(J.hip, u, 46)], [0, 0, -1], null, null, br ? R => 1 + br * sm(17, 30, R.t) * (1 - sm(43, 50, R.t)) : null);
+  if (O.spine) { // rounded (flexed) spine: bow the straight torso backward between hip and neck, rings stay perpendicular to the curve
+    const bnd = O.spine, kk = PI / 46, T = I.torso.T;
+    for (let i = 0, o = I.torso.v * 6; i < T.nv; i++, o += 6) {
+      const px = out[o] - J.hip[0], py = out[o + 1] - J.hip[1], t = px * u[0] + py * u[1], x = px * f[0] + py * f[1], tc = clamp(t, 0, 46);
+      const gp = bnd * kk * Math.cos(kk * tc), g = bnd * Math.sin(kk * tc) + gp * (t - tc), n = 1 / Math.hypot(1, gp);
+      const tu = t + x * gp * n, tf = x * n - g;
+      out[o] = J.hip[0] + u[0] * tu + f[0] * tf; out[o + 1] = J.hip[1] + u[1] * tu + f[1] * tf;
+      const nu = out[o + 3] * u[0] + out[o + 4] * u[1], nf = out[o + 3] * f[0] + out[o + 4] * f[1], mu = (nu + nf * gp) * n, mf = (nf - nu * gp) * n;
+      out[o + 3] = u[0] * mu + f[0] * mf; out[o + 4] = u[1] * mu + f[1] * mf;
+    }
+  }
   const uh = unit(sub(J.head, J.neck)), fh = [uh[1], -uh[0], 0], nb = mad(J.neck, u, .5);
   ev('head', [nb, mad(nb, uh, 26)], [0, 0, -1]);
   for (const s of [1, -1]) {
