@@ -295,9 +295,11 @@
     const B0 = pose({ hip: [110, 87], ta, foot: ank(110), toe: [11, 1.6], footB: ank(113, 9), toeB: [11, 2], hand, cue: 'Stand tall, light grip on rails' });
     const C0 = pose({ hip: [110, 89], ta, foot: back, toe: [8, 5], footB: front, toeB: [10, -5], hand, cue: 'Push off through the toes', focus: [100, 104] });
     B0.hold = 0;
+    // swing phase mirrored for the other leg, so the loop is a true gait cycle (ping-pong made the near foot slide forward on the belt)
+    const B1 = pose({ hip: [110, 87], ta, foot: ank(113, 9), toe: [11, 2], footB: ank(110), toeB: [11, 1.6], hand, cue: 'Stand tall, light grip on rails' });
     const deckA = [40, belt(40) + 2], deckB = [192, belt(192) + 2];
     A['treadmill-incline-walk'] = {
-      dur: 650, thumb: 0, poses: [A0, B0, C0],
+      cycle: true, dur: 560, thumb: 0, poses: [A0, B0, C0, B1, A0],
       props: {
         back: ln([34, 168], [212, 168]) + rr(deckA, deckB, 6, 'p-pad') + circ(deckA, 4, 'p-metal') + circ(deckB, 4, 'p-metal')
           + ln([46, 168], [46, belt(46) + 6]) + ln([186, 168], [186, belt(186) + 6]) + box(186, belt(200) - 4, 22, 168 - belt(200) + 4, 'p-weight', 3)

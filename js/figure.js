@@ -5,6 +5,7 @@
 //    thumb?: poseIndex }
 // All joints are [x,y] in a 260x190 viewBox; floor is y=170; figure faces right.
 // Segment lengths are enforced by the renderer so poses only need approximate directions.
+import { mount3D, supports3D } from './fig3d.js';
 const NS = 'http://www.w3.org/2000/svg';
 export const FLOOR = 170;
 export const LEN = { torso: 46, thigh: 35, shin: 33, uarm: 27, farm: 25, head: 16 };
@@ -33,7 +34,7 @@ export function solve(p) {
   return { hip, neck, head, knee, foot, kneeB, footB, elbow, hand, elbowB, handB, toe, toeB, focus: p.focus };
 }
 
-function mix(a, b, t) {
+export function mix(a, b, t) {
   const out = {};
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
     if (['cue', 'hold'].includes(k)) continue;
@@ -123,18 +124,14 @@ function tick(now) {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && active.size && !ticking) { ticking = true; requestAnimationFrame(tick); } });
 
-export function mountFigure(container, id, opts = {}) {
-  const anim = (window.ANIMS || {})[id];
-  container.innerHTML = '';
-  if (!anim) { container.innerHTML = '<div class="fig-missing">Animation coming soon</div>'; return { destroy() {} }; }
+function mount2D(container, anim, opts) {
   const svg = el('svg', { class: 'fig-svg', role: 'img', 'aria-label': 'Exercise animation' });
   container.appendChild(svg);
   const g = build(svg, anim);
   const order = anim.cycle ? Array.from({ length: anim.poses.length - 1 }, (_, i) => i) : seq(anim.poses.length);
   const dur = anim.dur || 1300;
-  let k = 0, t0 = null, paused = false, pausedAt = 0;
-  const cueEl = opts.cueEl;
-  const showCue = i => { if (cueEl && anim.poses[i].cue) cueEl.textContent = anim.poses[i].cue; };
+  let k = 0, t0 = null, paused = false;
+  const showCue = i => { if (opts.cue && anim.poses[i].cue) opts.cue(anim.poses[i].cue); };
   draw(g, anim, anim.poses[0], 0); showCue(0);
   const f = {
     svg,
@@ -147,14 +144,62 @@ export function mountFigure(container, id, opts = {}) {
       if (el_ < hold) { draw(g, anim, anim.poses[a], a); return; }
       const tt = Math.min(1, (el_ - hold) / dur);
       if (f._cuedK !== k) { f._cuedK = k; showCue(b); }
-      const e = ease(tt);
+      const e = anim.cycle ? tt : ease(tt); // continuous cycles (bike, walking) must not pulse
       draw(g, anim, mix(anim.poses[a], anim.poses[b], e), a + (b - a) * e);
       if (tt >= 1) { k++; t0 = now; }
     },
   };
   active.add(f);
   if (!ticking) { ticking = true; requestAnimationFrame(tick); }
-  return { destroy() { active.delete(f); }, pause() { paused = true; }, play() { paused = false; t0 = null; }, svg };
+  return { destroy() { active.delete(f); svg.remove(); }, pause() { paused = true; }, play() { paused = false; t0 = null; }, svg };
+}
+
+const LS_KEY = 'forge.fig3d';
+const pref3D = () => { try { return localStorage.getItem(LS_KEY) !== '0'; } catch (e) { return true; } };
+// A 3D scene exists when the exercise has an ANIMS3D entry, or needs none (no equipment drawn in 2D).
+const has3D = (id, anim) => !!(window.ANIMS3D || {})[id] || !(anim.props && (anim.props.back || anim.props.front || (anim.props.move || []).length));
+
+// mountFigure(container, id, { cueEl, mode:'2d'|'3d', toggle:false }) -> { destroy, pause, play, svg, mode, viewer }
+// Default: interactive 3D viewer (js/fig3d.js) when WebGL works, with a small 2D/3D switch remembered in localStorage.
+// Falls back to the 2D SVG renderer when WebGL is missing, fails to initialise, or the context is lost.
+export function mountFigure(container, id, opts = {}) {
+  const anim = (window.ANIMS || {})[id];
+  const cueEl = opts.cueEl;
+  for (const c of [...container.childNodes]) if (c !== cueEl) c.remove();
+  if (!anim) { container.insertAdjacentHTML('afterbegin', '<div class="fig-missing">Animation coming soon</div>'); return { destroy() {} }; }
+  container.classList.add('fig-host');
+  const cue = t => { if (cueEl) cueEl.textContent = t; };
+  let can3D = has3D(id, anim) && supports3D();
+  let mode = opts.mode || (can3D && pref3D() ? '3d' : '2d');
+  if (!can3D) mode = '2d';
+  let cur = null, paused = false, dead = false, btn = null;
+  const start = () => {
+    cur?.destroy(); cur = null;
+    if (mode === '3d') {
+      try {
+        cur = mount3D(container, anim, (window.ANIMS3D || {})[id], { solve, mix }, { cue, onLost() { if (!dead) { can3D = false; mode = '2d'; start(); } } });
+      } catch (e) { console.warn('3D viewer unavailable, using 2D', e); can3D = false; mode = '2d'; }
+    }
+    if (!cur) cur = mount2D(container, anim, { cue });
+    if (paused) cur.pause();
+    container.classList.toggle('fig-3d', mode === '3d');
+    if (btn) { btn.hidden = !can3D; btn.textContent = mode === '3d' ? '2D' : '3D'; btn.setAttribute('aria-label', mode === '3d' ? 'Switch to 2D view' : 'Switch to 3D view'); container.appendChild(btn); }
+  };
+  if (opts.toggle !== false && can3D) {
+    btn = document.createElement('button'); btn.type = 'button'; btn.className = 'fig-mode';
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      mode = mode === '3d' ? '2d' : '3d';
+      try { localStorage.setItem(LS_KEY, mode === '3d' ? '1' : '0'); } catch (_) { }
+      start();
+    });
+  }
+  start();
+  return {
+    destroy() { dead = true; cur?.destroy(); cur = null; btn?.remove(); },
+    pause() { paused = true; cur?.pause(); }, play() { paused = false; cur?.play(); },
+    get svg() { return cur?.svg; }, get mode() { return mode; }, get viewer() { return mode === '3d' ? cur : null; },
+  };
 }
 
 // Static preview (inline svg markup) for lists

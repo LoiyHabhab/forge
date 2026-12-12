@@ -50,3 +50,24 @@ then LOOK at the PNG with the Read tool. Each row shows every pose as a static f
 exercise looks anatomically right, the equipment looks right, and nothing floats/clips. Check console errors. Kill your http server when done.
 Do not edit files other than your own anim file (you may use scratch files in the scratchpad dir). Do not commit. Quality over speed — a user
 who has never been to a gym will learn the machine from this drawing; incorrect form would be harmful.
+
+## 3D viewer
+`mountFigure` shows an orbitable 3D scene by default (`js/fig3d.js`, a small custom WebGL renderer; falls back to this 2D
+renderer without WebGL). The mannequin is derived from the 2D poses above: x,y are the sagittal plane, the near limb is the
+figure's right (+z), the far (`…B`) limb its left. Everything a side view cannot encode lives in `js/anim3d.js`
+(`window.ANIMS3D[id]`, same ids):
+```js
+'bench-press': {
+  all:   { hand: 31, foot: 18, knee: 15, toeOut: 16 },      // applied to every pose
+  poses: [{ elbow: 27 }, { elbow: 41, handD: [0, -3.2] }],  // per pose, interpolated like the poses
+  st:  P => [...],            // static equipment: P.cap / P.slab / P.box / P.disc / P.sph primitives, 2D coords + z
+  dyn: (P, J, ctx) => [...],  // moving equipment, attached to the solved 3D joints J (ctx.J[i] = joints at pose i)
+  fz: 21, fr: 11,             // optional: lateral position / radius of the working-muscle glow
+}
+```
+Joint values: number = lateral distance from the midline (mirrored for the far side), `[x,y,z]` = full position,
+`<joint>D:[dx,dy]` = nudge of the 2D target, `<joint>B` = far side only, `toeOut` in degrees. Hands and feet are solved with
+2-bone IK so segment lengths never change and contacts stay planted; keep targets within reach.
+An exercise that draws equipment in 2D needs an `ANIMS3D` entry, otherwise it stays 2D.
+Verify with `node dev/anim3d-check.js <outDir>` (contact sheets of every pose from side/front/back, console errors, reach
+check) and look at the PNGs; `dev/anim3d-test.html?ids=a,b` shows live viewers.

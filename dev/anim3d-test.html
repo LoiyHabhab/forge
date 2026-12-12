@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><title>anim 3D test</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../css/figure.css">
+<style>body{background:#0a0f1e;color:#fff;font:13px system-ui;margin:12px}
+.fig{background:radial-gradient(circle at 50% 30%,#1a2748,#0d1426);border-radius:20px;border:1px solid #223;aspect-ratio:260/190;width:358px;overflow:hidden;position:relative}
+.fig .cue{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:700;color:#b6ff3c;text-shadow:0 1px 6px #000}
+canvas.sheet{display:block;margin:8px 0;border-radius:8px}h4{margin:14px 0 4px}</style>
+<!-- ?ids=a,b  : live viewers (max 6).  ?sheet=a,b : contact sheets (poses x side/front/back/three-quarter), one canvas per id.
+     window.__ready is set when done, window.__report holds per-id contact errors. -->
+<div id="root"></div>
+<script src="../js/anim-a.js"></script><script src="../js/anim-b.js"></script><script src="../js/anim-c.js"></script><script src="../js/anim3d.js"></script>
+<script type="module">
+import {mountFigure} from '../js/figure.js';
+const q=new URLSearchParams(location.search), root=document.getElementById('root');
+const all=Object.keys(window.ANIMS||{});
+const list=s=>s==='all'?all:s.split(',').filter(Boolean);
+window.__report={};
+if(q.get('sheet')){
+  const CW=+(q.get('cw')||300), CH=Math.round(CW*190/260);
+  const views=[['side',12,9],['front',90,9],['back',-90,9],['3/4',-140,24]];
+  const host=document.createElement('div');host.className='fig';host.style.cssText=`width:${CW}px;position:absolute;left:-9999px`;document.body.appendChild(host);
+  for(const id of list(q.get('sheet'))){
+    const f=mountFigure(host,id,{mode:'3d',toggle:false}), v=f.viewer;
+    if(!v){root.insertAdjacentHTML('beforeend',`<h4>${id}: NO 3D</h4>`);f.destroy();continue;}
+    const np=v.np, cyc=window.ANIMS[id].cycle;
+    let idx=np<=3?[...Array(np).keys()]:cyc?[0,(np-1)/4,(np-1)/2]:[0,1,np-1];
+    if(q.get('mid'))idx=idx.flatMap((x,i)=>i<idx.length-1?[x,(x+idx[i+1])/2]:[x]);
+    const sh=document.createElement('canvas');sh.className='sheet';sh.id='sheet-'+id;sh.width=CW*views.length;sh.height=CH*idx.length;
+    const c=sh.getContext('2d');
+    idx.forEach((pi,r)=>views.forEach(([n,yaw,pitch],col)=>{
+      const g=c.createRadialGradient(col*CW+CW/2,r*CH+CH*.3,0,col*CW+CW/2,r*CH+CH*.3,CW*.7);g.addColorStop(0,'#1a2748');g.addColorStop(1,'#0d1426');
+      c.fillStyle=g;c.fillRect(col*CW,r*CH,CW,CH);
+      c.drawImage(v.snap(pi,yaw,pitch),col*CW,r*CH,CW,CH);
+      c.fillStyle='#b6ff3c';c.font='11px system-ui';c.fillText(`${id} p${pi} ${n}`,col*CW+6,r*CH+CH-6);
+      c.strokeStyle='#223';c.strokeRect(col*CW+.5,r*CH+.5,CW-1,CH-1);
+    }));
+    // contact report: how far each solved hand/foot is from its requested target (clamped IK = stretched reach)
+    window.__report[id]=v.check?v.check():null;
+    root.insertAdjacentHTML('beforeend',`<h4>${id}</h4>`);root.appendChild(sh);f.destroy();
+  }
+  host.remove();
+}else{
+  for(const id of list(q.get('ids')||'goblet-squat').slice(0,6)){
+    const d=document.createElement('div');d.innerHTML=`<h4>${id}</h4><div class="fig"><div class="cue"></div></div>`;root.appendChild(d);
+    (window.__figs=window.__figs||[]).push(mountFigure(d.querySelector('.fig'),id,{cueEl:d.querySelector('.cue')}));
+  }
+}
+window.__ready=true;
+</script>
