@@ -33,5 +33,7 @@
 .f3d-ctl svg{width:13px;height:13px;fill:currentColor;display:block}
 .fig-mode{position:absolute;right:8px;top:8px;z-index:4;color:var(--fig-acc)}
 .fig-mode[hidden]{display:none}
-.f3d-hint{position:absolute;left:0;right:0;bottom:34px;text-align:center;font:600 11px system-ui,sans-serif;color:#aab6cf;opacity:.85;pointer-events:none;transition:opacity .6s;text-shadow:0 1px 4px #000}
+.f3d-hint{position:absolute;left:0;right:0;bottom:50px;text-align:center;font:600 11px system-ui,sans-serif;color:#aab6cf;opacity:.85;pointer-events:none;transition:opacity .6s;text-shadow:0 1px 4px #000}
 .f3d-hint.off{opacity:0}
+/* the form cue sits at the bottom of the figure: at most 2 lines (line-height 18px) so it never runs into the drag hint above it */
+.fig .cue{line-height:18px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
