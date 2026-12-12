@@ -62,3 +62,4 @@ h1:focus,h1:focus-visible,.sheet:focus,.sheet:focus-visible{outline:none}
 .seg.wd button{min-width:0}
 .card h3 a,.link{min-width:44px;justify-content:center}
 .back{white-space:nowrap}.back svg{width:20px;height:20px;flex:none}
+.fd-dl{min-height:44px}.ph-priv a[data-act]{display:inline-block;padding:14px 8px;margin:-14px -8px}
