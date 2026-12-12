@@ -200,7 +200,7 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
   }
   function searchHTML() {
     const tot = totals(st.added);
-    return head(`Add to ${MEAL[st.m]}`) + mealSeg() + `<div class="search fd-search">${I.search}<input class="inp" id="fq" type="search" autocomplete="off" placeholder="Search foods — e.g. 2 eggs, hummus" value="${C.esc(st.q)}"></div>
+    return head(`Add to ${MEAL[st.m]}`) + mealSeg() + `<div class="search fd-search has-scan">${I.search}<input class="inp" id="fq" type="search" autocomplete="off" placeholder="Search foods — e.g. 2 eggs, hummus" value="${C.esc(st.q)}"><button class="fd-scanb" data-x="scan" aria-label="Scan a barcode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10 8v8M13.5 8v8M17 8v8"/></svg>Scan</button></div>
     <div id="fres" class="fd-list">${listHTML()}</div>
     <div class="fd-foot">${st.added.length ? `<div class="fd-added"><span><b>${st.added.length}</b> added · ${fmtK(tot.k)} kcal · ${Math.round(tot.p)} g protein</span><button class="btn sm" data-x="close">Done</button></div>` : `<div class="row"><button class="btn sm sec grow" data-x="quick">⚡ Quick add</button><button class="btn sm sec grow" data-x="new">＋ Create food</button></div>`}${s().settings.aiKey ? '<button class="btn sm sec sn-open" data-x="snap">📷 Snap your meal <span class="chip">AI</span></button>' : ''}</div>`;
   }
@@ -298,6 +298,7 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
       const f = st.food, v = calc(f, q, st.g);
       return commitEntry({ m: st.m, fid: f.gone ? st.entry.fid : f.id, n: f.n, q: r1(q), u: st.u === 'g' ? (f.ml ? 'ml' : 'g') : st.u, g: st.g, ...v });
     }
+    if (x === 'scan') { import('./barcode.js').then(M => M.openScanner({ d: st.d, m: st.m, onAdded: () => sh.close() })); return; } // packaged food barcode
     if (x === 'snap') { import('./snap.js').then(M => M.openSnap({ d: st.d, m: st.m, onAdded: () => { render(); sh.close(); } })); return; } // optional AI photo estimate
     if (x === 'quick') { st.view = 'quick'; st.entry = null; return draw(); }
     if (x === 'qsave') {
