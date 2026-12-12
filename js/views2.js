@@ -1,0 +1,118 @@
+import { $, $$, I, toast, sheet, confirmSheet, haptic } from './ui.js';
+import { getState, mutate, latestWeight, replaceAll, reset, exportJSON, addWeight } from './store.js';
+import * as C from './calc.js';
+import { EX, EXERCISES, EQUIP_LABEL } from './exercises.js';
+import { generatePlan, trendSeries, lastLog } from './plan.js';
+import { lineChart, bars, ring } from './charts.js';
+import { mountFigure } from './figure.js';
+import { exRow, animOf, streak } from './views1.js';
+import { A, go, render } from './core.js';
+
+export function switchPhase(phase) {
+  mutate(s => { s.profile.phase = phase; s.plan = generatePlan(s.profile, phase, C.dayKey()); s.calAdjust = 0; s.active = null; });
+  toast(phase === 'build' ? 'Muscle-building plan ready 💪' : 'Fat-loss plan ready'); go('/today'); render();
+}
+
+export function progressView(host) {
+  const s = getState(), u = s.settings.units, p = s.profile, today = C.dayKey();
+  const range = +(sessionStorage.getItem('rng') || 90);
+  const ts = trendSeries(s.weights).filter(x => range === 0 || C.diffDays(today, x.d) <= range);
+  const cur = latestWeight(s), start = s.weights[0].kg, lw = C.dispW;
+  const change = cur - start;
+  const pts = ts.map(x => ({ d: x.d, y: +lw(x.kg, u, 1), y2: +lw(x.trend, u, 1) }));
+  // heatmap 13 weeks
+  const mon = C.addDays(today, -C.dow(today) - 12 * 7); let heat = '';
+  for (let w = 0; w < 13; w++) for (let d = 0; d < 7; d++) { const k = C.addDays(mon, w * 7 + d); const ls = s.logs.filter(l => l.d === k); heat += `<i class="${k > today ? '' : ls.some(l => l.type === 'lift') ? 'l2' : ls.length ? 'c' : ''}" style="${k > today ? 'opacity:.3' : ''}"></i>`; }
+  // heat grid: columns are weeks -> use grid-auto-flow column
+  const wkVol = []; const labels = [];
+  for (let i = 7; i >= 0; i--) { const m = C.addDays(C.addDays(today, -C.dow(today)), -i * 7), e = C.addDays(m, 6); wkVol.push(s.logs.filter(l => l.d >= m && l.d <= e && l.type === 'lift').length); labels.push(C.fmtDate(m, { month: 'numeric', day: 'numeric' })); }
+  // PRs
+  const best = {};
+  s.logs.forEach(l => (l.exercises || []).forEach(e => { const ex = EX[e.id]; if (!ex || ex.kind !== 'reps') return; e.sets.filter(x => !x.warm && x.w > 0).forEach(x => { const v = C.e1rm(x.w, x.r); if (!best[e.id] || v > best[e.id].v) best[e.id] = { v, w: x.w, r: x.r, d: l.d }; }); }));
+  const prs = Object.entries(best).sort((a, b) => b[1].d.localeCompare(a[1].d));
+  const b = C.bmi(cur, p.heightCm);
+  host.innerHTML = `<div class="stagger"><div class="top"><div><h1>Progress</h1><div class="sub">${s.logs.length} workouts logged · ${streak(s)} day streak</div></div><button class="iconbtn" data-act="logWeight" aria-label="Log weight">${I.scale}</button></div>
+  <div class="grid3" style="margin-bottom:14px"><div class="stat"><b>${lw(cur, u)}</b><span>Now (${C.uW(u)})</span></div><div class="stat"><b style="color:${change <= 0 ? 'var(--good)' : 'var(--warn)'}">${change > 0 ? '+' : ''}${lw(change, u)}</b><span>Since start</span></div><div class="stat"><b>${b.toFixed(1)}</b><span>BMI</span></div></div>
+  <div class="card"><h3>Weight trend<span class="seg" style="width:auto;padding:2px" id="rng">${[[30, '1M'], [90, '3M'], [0, 'All']].map(([v, l]) => `<button style="padding:5px 10px;font-size:12px" class="${range === v ? 'on' : ''}" data-act="rng" data-v="${v}">${l}</button>`).join('')}</span></h3>${lineChart({ pts, goal: s.plan.phase === 'cut' ? +lw(p.goalKg, u, 1) : undefined, fmt: v => v.toFixed(0), unit: ' ' + C.uW(u) })}<p class="tiny" style="margin-top:6px">Dots = daily weigh-ins. Line = smoothed trend (ignores water-weight noise).</p></div>
+  <div class="card"><h3>Consistency <span class="muted small">13 weeks</span></h3><div class="heat" style="grid-auto-flow:column;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(13,1fr)">${heat}</div><div class="row small muted" style="margin-top:10px"><span class="chip acc">Strength</span><span class="chip good" style="background:rgba(56,225,196,.15);color:var(--acc2)">Cardio</span></div></div>
+  <div class="card"><h3>Workouts per week</h3>${bars({ vals: wkVol, labels, max: Math.max(4, ...wkVol) })}</div>
+  <div class="card"><h3>Waist & measurements <a data-act="logMeasure">Add</a></h3>${s.measures.length ? lineChart({ pts: s.measures.filter(m => m.waist).map(m => ({ d: m.d, y: +(u === 'lb' ? m.waist / 2.54 : m.waist).toFixed(1) })), fmt: v => v.toFixed(0), unit: u === 'lb' ? ' in' : ' cm', h: 140 }) : '<p class="muted small">Waist often drops even when the scale stalls. Log it every 2–4 weeks.</p>'}</div>
+  <div class="card"><h3>Personal records</h3>${prs.length ? prs.map(([id, v]) => `<button class="ex-row" data-go="/ex/${id}"><div class="grow"><b>${EX[id].name}</b><span>${C.dispW(v.w, u)} ${C.uW(u)} × ${v.r} · est. 1RM ${C.dispW(v.v, u, 0)}</span></div><span class="muted small">${C.fmtDate(v.d)}</span></button>`).join('') : '<p class="muted small">Complete a workout to start tracking records.</p>'}</div>
+  <div class="card"><h3>History</h3>${[...s.logs].reverse().slice(0, 30).map(l => `<button class="ex-row" data-go="/log/${l.id}"><div class="grow"><b>${C.esc(l.name)}</b><span>${C.fmtDate(l.d, { weekday: 'short', month: 'short', day: 'numeric' })} · ${l.type === 'cardio' ? l.mins + ' min' : Math.round((l.durationSec || 0) / 60) + ' min · ' + (l.exercises || []).reduce((a, e) => a + e.sets.filter(x => !x.warm).length, 0) + ' sets'}</span></div>${l.prs?.length ? '<span class="chip warn">PR</span>' : ''}</button>`).join('') || '<p class="muted small">No workouts yet — your first one is waiting on the Today tab.</p>'}</div></div>`;
+}
+A.rng = t => { sessionStorage.setItem('rng', t.dataset.v); render(); };
+A.logMeasure = () => {
+  const u = getState().settings.units, sh = sheet(`<h2 style="margin-bottom:12px">Measurements</h2><div class="field"><label>Waist at navel (${u === 'lb' ? 'inches' : 'cm'})</label><input class="inp" id="m-w" type="number" inputmode="decimal" step="0.1"></div><button class="btn" id="m-ok">Save</button>`);
+  $('#m-ok', sh.el).onclick = () => { let v = +$('#m-w').value; if (!(v > 15 && v < 250)) return toast('Enter a valid measurement'); if (u === 'lb') v *= 2.54; mutate(s => { s.measures.push({ d: C.dayKey(), waist: +v.toFixed(1) }); }); sh.close(); render(); };
+};
+
+export function logView(host, id) {
+  const s = getState(), l = s.logs.find(x => x.id === id), u = s.settings.units;
+  if (!l) return go('/progress');
+  host.innerHTML = `<button class="back" data-go="/progress">${I.back} Progress</button><div class="top"><div><h1>${C.esc(l.name)}</h1><div class="sub">${C.fmtDate(l.d, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div></div>
+  ${l.type === 'cardio' ? `<div class="card"><b style="font-size:22px">${l.mins} min</b><p class="muted small">Effort: ${l.feel || '–'}</p></div>` : (l.exercises || []).map(e => `<div class="card"><h3>${EX[e.id]?.name || e.id}</h3>${e.sets.map((x, i) => `<div class="row sp small" style="padding:3px 0"><span class="muted">${x.warm ? 'Warm-up' : 'Set ' + (i + 1 - e.sets.slice(0, i).filter(y => y.warm).length)}</span><b>${EX[e.id]?.kind === 'time' ? x.r + ' s' : (x.w ? C.dispW(x.w, u) + ' ' + C.uW(u) + ' × ' : '') + x.r}</b></div>`).join('')}</div>`).join('')}
+  <button class="btn danger" data-act="delLog" data-id="${l.id}">Delete this workout</button>`;
+}
+A.delLog = async t => { if (await confirmSheet({ title: 'Delete workout?', body: 'This removes it from your history and progression.', ok: 'Delete', danger: true })) { mutate(s => { s.logs = s.logs.filter(l => l.id !== t.dataset.id); }); go('/progress'); } };
+
+export function libraryView(host) {
+  const f = { q: '', eq: 'all' };
+  host.innerHTML = `<div class="top"><div><h1>Exercises</h1><div class="sub">Tap any exercise for an animated how-to</div></div></div><div class="search">${I.search}<input class="inp" id="q" placeholder="Search exercises or muscles"></div><div class="pill-row" style="margin-bottom:14px" id="eqs">${[['all', 'All'], ['machine', 'Machines'], ['dumbbell', 'Dumbbells'], ['bodyweight', 'Bodyweight'], ['cable', 'Cable'], ['barbell', 'Barbell'], ['cardio', 'Cardio']].map(([k, l]) => `<button class="pill ${k === 'all' ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div><div id="list"></div>`;
+  const list = $('#list', host);
+  const draw = () => { const q = f.q.toLowerCase(); list.innerHTML = EXERCISES.filter(e => (f.eq === 'all' || e.equip === f.eq) && (!q || (e.name + e.muscle + e.sec.join(' ')).toLowerCase().includes(q))).map(e => exRow(e.id, e.muscle + ' · ' + EQUIP_LABEL[e.equip], `data-go="/ex/${e.id}"`)).join('') || '<p class="muted">No matches.</p>'; };
+  $('#q', host).oninput = e => { f.q = e.target.value; draw(); };
+  $('#eqs', host).onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; f.eq = b.dataset.k; $$('#eqs .pill', host).forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  draw();
+}
+
+export function exerciseView(host, id) {
+  const s = getState(), ex = EX[id], u = s.settings.units; if (!ex) return go('/library');
+  const hist = lastLog(s.logs, id, 5);
+  host.innerHTML = `<button class="back" onclick="history.back()">${I.back} Back</button><h1 style="font-size:26px;letter-spacing:-.02em">${ex.name}</h1><div class="row wrap" style="gap:6px;margin:8px 0 14px"><span class="chip acc">${ex.muscle}</span>${ex.sec.map(x => `<span class="chip">${x}</span>`).join('')}<span class="chip">${EQUIP_LABEL[ex.equip]}</span></div>
+  <div class="fig" id="fig"><div class="cue" id="cue"></div></div>
+  <div class="card" style="margin-top:14px"><h3>Set up</h3><ol class="steps">${ex.setup.map(x => `<li>${x}</li>`).join('')}</ol></div>
+  <div class="card"><h3>Form cues</h3><ul class="dots">${ex.cues.map(x => `<li>${x}</li>`).join('')}</ul></div>
+  <div class="card"><h3>Common mistakes</h3><ul class="dots bad">${ex.mistakes.map(x => `<li>${x}</li>`).join('')}</ul></div>
+  ${ex.avoid.length ? `<div class="tip warn" style="margin-bottom:14px">Be cautious if you have ${ex.avoid.join(' / ')} issues.</div>` : ''}
+  ${hist.length ? `<div class="card"><h3>Your recent sessions</h3>${hist.map(h => `<div class="row sp small" style="padding:4px 0"><span class="muted">${C.fmtDate(h.d)}</span><b>${h.sets.filter(x => !x.warm).map(x => (ex.kind === 'time' ? x.r + 's' : (x.w ? C.dispW(x.w, u) + '×' : '') + x.r)).join(' · ')}</b></div>`).join('')}</div>` : ''}`;
+  const f = mountFigure($('#fig', host), animOf(id), { cueEl: $('#cue', host) });
+  return () => f.destroy();
+}
+
+export function settingsView(host) {
+  const s = getState(), p = s.profile, u = s.settings.units;
+  const seg = (k, opts, cur) => `<div class="seg" data-pseg="${k}">${opts.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  host.innerHTML = `<div class="top"><div><h1>Settings</h1><div class="sub">Everything is stored on this device</div></div></div><div class="stagger">
+  <div class="card"><h3>Profile & plan</h3>
+  <div class="field"><label>Name</label><input class="inp" id="s-name" value="${C.esc(p.name || '')}"></div>
+  <div class="field"><label>Goal weight (${C.uW(u)})</label><input class="inp" id="s-goal" type="number" step="0.1" inputmode="decimal" value="${C.dispW(p.goalKg, u)}"></div>
+  <div class="field"><label>Workouts per week</label>${seg('days', [2, 3, 4, 5].map(n => [n, n]), p.days)}</div>
+  <div class="field"><label>Equipment</label>${seg('equip', [['gym', 'Gym'], ['dumbbells', 'Dumbbells'], ['bodyweight', 'No gear']], p.equip)}</div>
+  <div class="field"><label>Experience</label>${seg('experience', [['beginner', 'Beginner'], ['intermediate', 'Intermediate']], p.experience)}</div>
+  <div class="field"><label>Daily activity</label>${seg('activity', [['low', 'Low'], ['light', 'Light'], ['moderate', 'Active']], p.activity)}</div>
+  <div class="field"><label>Joint issues</label><div class="pill-row">${[['knee', 'Knees'], ['back', 'Lower back'], ['shoulder', 'Shoulders'], ['wrist', 'Wrists']].map(([k, l]) => `<button class="pill ${p.injuries.includes(k) ? 'on' : ''}" data-pinj="${k}">${l}</button>`).join('')}</div></div>
+  <div class="field"><label>Barbell exercises (muscle phase)</label>${seg('barbell', [['false', 'Off'], ['true', 'I can use a barbell']], p.barbell)}</div>
+  <button class="btn" data-act="rebuild">Save & rebuild my plan</button><p class="tiny" style="margin-top:8px">Rebuilding keeps all history. Your current week schedule is regenerated.</p></div>
+  <div class="card"><h3>Phase</h3><p class="small muted" style="margin-bottom:10px">Current: <b style="color:var(--tx)">${s.plan.phase === 'cut' ? 'Fat loss' : 'Muscle building'}</b></p><button class="btn sec" data-act="phase">${s.plan.phase === 'cut' ? 'Switch to muscle building' : 'Switch to fat loss'}</button></div>
+  <div class="card"><h3>App</h3><div class="field"><label>Units</label><div class="seg" data-useg>${[['kg', 'kg'], ['lb', 'lb']].map(([v, l]) => `<button class="${u === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div></div>
+  <div class="row sp" style="margin-bottom:10px"><span>Sounds</span><button class="pill ${s.settings.sound ? 'on' : ''}" data-act="tog" data-k="sound">${s.settings.sound ? 'On' : 'Off'}</button></div>
+  <div class="row sp"><span>Vibration</span><button class="pill ${s.settings.vibrate ? 'on' : ''}" data-act="tog" data-k="vibrate">${s.settings.vibrate ? 'On' : 'Off'}</button></div></div>
+  <div class="card"><h3>Your data</h3><button class="btn sec" data-act="export" style="margin-bottom:10px">Export backup (JSON)</button><label class="btn sec" style="margin-bottom:10px">Import backup<input type="file" accept="application/json" id="imp" hidden></label><button class="btn danger" data-act="wipe">Erase everything</button><p class="tiny" style="margin-top:8px">Back up regularly — clearing browser data deletes your history.</p></div>
+  <div class="card"><h3>Install on Android</h3><p class="small muted">Open this page in Chrome → ⋮ menu → <b>Install app</b> (or "Add to Home screen"). It then runs full screen and works offline.</p></div>
+  <p class="tiny" style="text-align:center;padding:8px 20px">Forge provides general fitness guidance, not medical advice. Stop if you feel sharp pain, dizziness or chest discomfort, and consult a doctor before starting if you have health conditions.</p></div>`;
+  host.onclick = e => {
+    const sg = e.target.closest('[data-pseg] button'); if (sg) { let v = sg.dataset.v; const k = sg.parentElement.dataset.pseg; mutate(st => { st.profile[k] = k === 'days' ? +v : k === 'barbell' ? v === 'true' : v; }); $$('button', sg.parentElement).forEach(b => b.classList.toggle('on', b === sg)); return; }
+    const inj = e.target.closest('[data-pinj]'); if (inj) { const k = inj.dataset.pinj; mutate(st => { const a = st.profile.injuries; st.profile.injuries = a.includes(k) ? a.filter(x => x !== k) : [...a, k]; }); inj.classList.toggle('on'); return; }
+    const us = e.target.closest('[data-useg] button'); if (us) { mutate(st => { st.settings.units = us.dataset.v; st.profile.units = us.dataset.v; }); render(); }
+  };
+  $('#imp', host).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.profile || !j.plan) throw 0; replaceAll(j); toast('Backup restored ✓'); go('/today'); render(); } catch { toast('That file is not a valid backup'); } };
+}
+A.tog = t => { const k = t.dataset.k; mutate(s => { s.settings[k] = !s.settings[k]; }); render(); };
+A.rebuild = () => {
+  const v = parseFloat($('#s-goal').value), u = getState().settings.units;
+  mutate(s => { s.profile.name = $('#s-name').value.trim(); if (v > 0) s.profile.goalKg = C.parseW(v, u); s.plan = generatePlan(s.profile, s.plan.phase, C.dayKey()); s.active = null; });
+  toast('Plan rebuilt ✓'); go('/plan');
+};
+A.phase = async () => { const to = getState().plan.phase === 'cut' ? 'build' : 'cut'; if (await confirmSheet({ title: 'Switch phase?', body: 'A new plan and calorie targets are generated. History is kept.', ok: 'Switch' })) switchPhase(to); };
+A.export = () => { const b = new Blob([exportJSON()], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'forge-backup-' + C.dayKey() + '.json'; a.click(); toast('Backup downloaded'); };
+A.wipe = async () => { if (await confirmSheet({ title: 'Erase everything?', body: 'All workouts, weights and your plan will be deleted from this device.', ok: 'Erase', danger: true })) { reset(); location.hash = '#/today'; render(); } };

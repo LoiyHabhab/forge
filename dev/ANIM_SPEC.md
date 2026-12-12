@@ -1,0 +1,52 @@
+# Exercise animation authoring spec
+
+Renderer: `js/figure.js` (read it first, ~170 lines). Test page: `dev/anim-test.html?ids=a,b,c` (serve repo root with
+`python3 -m http.server <port>`; ES modules don't work over file://). Styles: `css/figure.css` (prop classes).
+
+Your file is a classic script: `window.ANIMS = Object.assign(window.ANIMS || {}, { 'exercise-id': {...}, ... });`
+
+## One animation
+```js
+'goblet-squat': {
+  dur: 1400,            // ms per pose-to-pose transition (match real tempo: slow lowering, controlled)
+  thumb: 1,             // index of the pose used for the static list thumbnail (the most recognisable one)
+  poses: [              // played 0→1→…→n-1→…→1→0 forever (ping-pong). Pose 0 = START position.
+    { hip:[120,98], neck:[120,52], head:[121,36], knee:[121,132], foot:[119,166], elbow:[124,78], hand:[128,60],
+      kneeB, footB, elbowB, handB,   // optional far-side limbs (default = same as near side). Use for walking, lunges, cycling.
+      toe:[11,3],                    // optional ankle→toe vector (default [11,3] = flat foot facing right). e.g. [9,-6] heel-up
+      focus:[x,y],                   // optional glowing dot over the main working muscle (move it with the muscle)
+      cue:'Lower slowly', hold:300 } // cue = text shown while moving TOWARD this pose; hold = ms to pause at this pose first
+  ],
+  props:{
+    back:'<svg fragments drawn behind figure>', front:'<fragments in front>',
+    move:[{ svg:'<fragments that translate>', to:[[0,0],[0,40],…one [dx,dy] per pose…], z:'back'|'front' }],  // weights, bars, handles, sled, dumbbells, seat pads that move
+    cables:[{ from:[x,y], to:'hand' }]  // thin line from fixed point (or add fromMove:<index of move item> to follow it) to hand/handB/[x,y]
+  }
+}
+```
+## Geometry
+- ViewBox is 260×190, y grows downward, **floor is y=170**, figure faces RIGHT (toes point +x). Centre the action around x≈90-170.
+- Joints are positions; renderer enforces segment lengths from the hip outward: torso hip→neck 46, thigh 35, shin 33,
+  upper arm 27, forearm 25, neck→head-centre 16. So give correct DIRECTIONS; lengths get fixed for you. Total leg 68, so a
+  standing hip is at y≈98 with ankle y≈166 (toe tip then touches y≈169-170). When the feet are planted keep ankle y≈166 (feet on floor)
+  or on the platform you draw. Hip is the root: you must compute hip position yourself so the feet don't float or sink
+  (hip = ankle + legs). Verify visually every pose and verify the planted foot does not slide between poses unless it should.
+- Anatomy must be plausible: knees bend the right way (forward for squat), spine neutral (no hunched/rounded torso unless a cat-cow),
+  head in line with spine, elbows bend naturally, wrists neutral. Machine geometry must be correct: the machine seat/pad/handles/pivots
+  placed so the body actually fits and the moving part follows the hands/feet along a believable path (use `move` offsets that match
+  hand/foot displacement exactly: if hands go dx,dy then the handle moves dx,dy).
+- Prop classes (css/figure.css): `p-frame` (stroke structure), `p-frame-thin`, `p-pad` (cushions), `p-weight` (plates/stack), `p-metal`, `p-bar`.
+  Use simple clean shapes (rect rx, lines, circles, paths). Keep props visually quiet; the figure is the star. No fixed colours except via these classes.
+- Props must not overlap the figure ugly: draw seat/bench/pads in `back`, grips/dumbbells in `move` with z:'front' where held.
+- Use 2–4 poses typically (start, mid, end; more for gait/cycling cycles — cycling/walking loops should use enough poses to look smooth,
+  and since playback is ping-pong, design the cycle so ping-pong still reads naturally or use poses that make a smooth back-and-forth).
+- dur 1100–1800 for lifts (slow, controlled); cardio ~500–700.
+- Write `cue` on every pose after pose 0 (e.g. 'Press up, exhale') and on pose 0 (e.g. 'Lower under control, inhale').
+
+## Verify
+Serve + screenshot with Playwright (preinstalled: `require('playwright')`, `chromium.launch()`), e.g. open
+`http://localhost:PORT/dev/anim-test.html?ids=your,ids`, wait for `window.__ready`, `page.screenshot({fullPage:true})` (deviceScaleFactor 1),
+then LOOK at the PNG with the Read tool. Each row shows every pose as a static frame and a live loop. Iterate until every pose of every
+exercise looks anatomically right, the equipment looks right, and nothing floats/clips. Check console errors. Kill your http server when done.
+Do not edit files other than your own anim file (you may use scratch files in the scratchpad dir). Do not commit. Quality over speed — a user
+who has never been to a gym will learn the machine from this drawing; incorrect form would be harmful.

@@ -1,0 +1,18 @@
+:root{--fig:#e9edf5;--fig-dim:#7d8aa3;--fig-acc:#b6ff3c;--prop:#56627d;--prop-pad:#2a3550;--prop-w:#3d4a68}
+.fig-svg{width:100%;height:100%;display:block;overflow:visible}
+.fig-floor{fill:var(--prop-pad)}
+.fig-body,.fig-limb{stroke:var(--fig);fill:none}
+.fig-far .fig-limb{stroke:var(--fig-dim)}
+.fig-head{fill:var(--fig);stroke:none}
+.fig-hand{fill:var(--fig)}
+.fig-focus{fill:var(--fig-acc);opacity:.55;animation:figPulse 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes figPulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:.7;transform:scale(1.25)}}
+.fig-cable{stroke:#9fb0d1;stroke-width:1.4;stroke-dasharray:none}
+/* prop classes for animation authors */
+.p-frame{stroke:var(--prop);fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.p-frame-thin{stroke:var(--prop);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.p-pad{fill:var(--prop-pad);stroke:var(--prop);stroke-width:1.5}
+.p-weight{fill:var(--prop-w);stroke:var(--prop);stroke-width:1.5}
+.p-metal{fill:#aab6cf;stroke:none}
+.p-bar{stroke:#aab6cf;stroke-width:3;stroke-linecap:round}
+.fig-missing{display:grid;place-items:center;height:100%;color:var(--fig-dim);font-size:13px}
