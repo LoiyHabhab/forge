@@ -7,6 +7,7 @@ import { lineChart, bars, ring } from './charts.js';
 import { mountFigure } from './figure.js';
 import { exRow, animOf, streak } from './views1.js';
 import { A, go, render } from './core.js';
+import * as H from './health.js';
 
 export function switchPhase(phase) {
   mutate(s => { s.profile.phase = phase; s.plan = generatePlan(s.profile, phase, C.dayKey()); s.calAdjust = 0; s.active = null; });
@@ -36,6 +37,7 @@ export function progressView(host) {
   <div class="card"><h3>Weight trend<span class="seg" style="width:auto;padding:2px" id="rng">${[[30, '1M'], [90, '3M'], [0, 'All']].map(([v, l]) => `<button style="padding:5px 10px;font-size:12px" class="${range === v ? 'on' : ''}" data-act="rng" data-v="${v}">${l}</button>`).join('')}</span></h3>${lineChart({ pts, goal: s.plan.phase === 'cut' ? +lw(p.goalKg, u, 1) : undefined, fmt: v => v.toFixed(0), unit: ' ' + C.uW(u) })}<p class="tiny" style="margin-top:6px">Dots = daily weigh-ins. Line = smoothed trend (ignores water-weight noise).</p></div>
   <div class="card"><h3>Consistency <span class="muted small">13 weeks</span></h3><div class="heat" style="grid-auto-flow:column;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(13,1fr)">${heat}</div><div class="row small muted" style="margin-top:10px"><span class="chip acc">Strength</span><span class="chip good" style="background:rgba(56,225,196,.15);color:var(--acc2)">Cardio</span></div></div>
   <div class="card"><h3>Workouts per week</h3>${bars({ vals: wkVol, labels, max: Math.max(4, ...wkVol) })}</div>
+  ${(() => { const st = []; const lb = []; for (let i = 13; i >= 0; i--) { const k = C.addDays(today, -i); st.push((s.daily[k] || {}).steps || 0); lb.push(C.parseKey(k).getDate()); } return st.some(x => x) ? `<div class="card"><h3>Daily steps <span class="muted small">14 days · avg ${Math.round(st.filter(x => x).reduce((a, b) => a + b, 0) / Math.max(1, st.filter(x => x).length)).toLocaleString()}</span></h3>${bars({ vals: st, labels: lb, h: 120, max: Math.max(...st, 1), fmt: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v })}</div>` : ''; })()}
   <div class="card"><h3>Waist & measurements <a data-act="logMeasure">Add</a></h3>${s.measures.length ? lineChart({ pts: s.measures.filter(m => m.waist).map(m => ({ d: m.d, y: +(u === 'lb' ? m.waist / 2.54 : m.waist).toFixed(1) })), fmt: v => v.toFixed(0), unit: u === 'lb' ? ' in' : ' cm', h: 140 }) : '<p class="muted small">Waist often drops even when the scale stalls. Log it every 2–4 weeks.</p>'}</div>
   <div class="card"><h3>Personal records</h3>${prs.length ? prs.map(([id, v]) => `<button class="ex-row" data-go="/ex/${id}"><div class="grow"><b>${EX[id].name}</b><span>${C.dispW(v.w, u)} ${C.uW(u)} × ${v.r} · est. 1RM ${C.dispW(v.v, u, 0)}</span></div><span class="muted small">${C.fmtDate(v.d)}</span></button>`).join('') : '<p class="muted small">Complete a workout to start tracking records.</p>'}</div>
   <div class="card"><h3>History</h3>${[...s.logs].reverse().slice(0, 30).map(l => `<button class="ex-row" data-go="/log/${l.id}"><div class="grow"><b>${C.esc(l.name)}</b><span>${C.fmtDate(l.d, { weekday: 'short', month: 'short', day: 'numeric' })} · ${l.type === 'cardio' ? l.mins + ' min' : Math.round((l.durationSec || 0) / 60) + ' min · ' + (l.exercises || []).reduce((a, e) => a + e.sets.filter(x => !x.warm).length, 0) + ' sets'}</span></div>${l.prs?.length ? '<span class="chip warn">PR</span>' : ''}</button>`).join('') || '<p class="muted small">No workouts yet — your first one is waiting on the Today tab.</p>'}</div></div>`;
@@ -97,6 +99,7 @@ export function settingsView(host) {
   <div class="card"><h3>App</h3><div class="field"><label>Units</label><div class="seg" data-useg>${[['kg', 'kg'], ['lb', 'lb']].map(([v, l]) => `<button class="${u === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div></div>
   <div class="row sp" style="margin-bottom:10px"><span>Sounds</span><button class="pill ${s.settings.sound ? 'on' : ''}" data-act="tog" data-k="sound">${s.settings.sound ? 'On' : 'Off'}</button></div>
   <div class="row sp"><span>Vibration</span><button class="pill ${s.settings.vibrate ? 'on' : ''}" data-act="tog" data-k="vibrate">${s.settings.vibrate ? 'On' : 'Off'}</button></div></div>
+  <div class="card" id="stepcard"><h3>Automatic steps</h3><p class="small muted">Checking…</p></div>
   <div class="card"><h3>Your data</h3><button class="btn sec" data-act="export" style="margin-bottom:10px">Export backup (JSON)</button><label class="btn sec" style="margin-bottom:10px">Import backup<input type="file" accept="application/json" id="imp" hidden></label><button class="btn danger" data-act="wipe">Erase everything</button><p class="tiny" style="margin-top:8px">Back up regularly — clearing browser data deletes your history.</p></div>
   <div class="card"><h3>Install on Android</h3><p class="small muted">Open this page in Chrome → ⋮ menu → <b>Install app</b> (or "Add to Home screen"). It then runs full screen and works offline.</p></div>
   <p class="tiny" style="text-align:center;padding:8px 20px">Forge provides general fitness guidance, not medical advice. Stop if you feel sharp pain, dizziness or chest discomfort, and consult a doctor before starting if you have health conditions.</p></div>`;
@@ -105,8 +108,21 @@ export function settingsView(host) {
     const inj = e.target.closest('[data-pinj]'); if (inj) { const k = inj.dataset.pinj; mutate(st => { const a = st.profile.injuries; st.profile.injuries = a.includes(k) ? a.filter(x => x !== k) : [...a, k]; }); inj.classList.toggle('on'); return; }
     const us = e.target.closest('[data-useg] button'); if (us) { mutate(st => { st.settings.units = us.dataset.v; st.profile.units = us.dataset.v; }); render(); }
   };
+  H.status().then(st => {
+    const c = $('#stepcard', host); if (!c) return;
+    const synced = s.settings.stepsSyncedAt ? new Date(s.settings.stepsSyncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null;
+    let body;
+    if (!st.native) body = `<p class="small muted" style="margin-bottom:12px">Pull steps automatically from your Galaxy Watch / Samsung Health. This needs the Forge Android app (a small wrapper around this site) — web browsers can't read step data.</p><a class="btn" href="${H.APK_URL}" download>Download Forge for Android</a><p class="tiny" style="margin-top:8px">After installing: allow "install unknown apps" for your browser, open Forge, then come back here and tap Connect. Your data is stored per app, so use Export → Import to move your history over.</p>`;
+    else if (!st.available) body = `<p class="small muted" style="margin-bottom:12px">Health Connect isn't ready (${st.status}). Install or update it from Google Play, then tap Connect.</p><button class="btn" data-act="hcConnect">Connect</button>`;
+    else if (!st.granted || !s.settings.stepsAuto) body = `<p class="small muted" style="margin-bottom:12px">Your watch syncs to Samsung Health, which shares with Health Connect. Allow Forge to read <b>steps</b> and your daily total fills in automatically.</p><button class="btn" data-act="hcConnect">Connect Health Connect</button><p class="tiny" style="margin-top:8px">In Samsung Health: Settings → Health Connect → allow Samsung Health to write Steps.</p>`;
+    else body = `<div class="row sp" style="margin-bottom:10px"><span class="chip good">Connected</span><span class="muted small">${synced ? 'Last sync ' + synced : ''}</span></div><div class="row"><button class="btn sec sm" data-act="hcSync">Sync now</button><button class="btn sec sm" data-act="hcOff">Disconnect</button></div>`;
+    c.innerHTML = '<h3>Automatic steps</h3>' + body;
+  });
   $('#imp', host).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.profile || !j.plan) throw 0; replaceAll(j); toast('Backup restored ✓'); go('/today'); render(); } catch { toast('That file is not a valid backup'); } };
 }
+A.hcConnect = async () => { const r = await H.connect(); toast(r.ok ? 'Steps connected ✓' : 'Not connected — allow Steps in Health Connect'); render(); };
+A.hcSync = async () => { const ok = await H.syncSteps(true); toast(ok ? 'Steps synced ✓' : 'Sync failed'); render(); };
+A.hcOff = () => { mutate(s => { s.settings.stepsAuto = false; }); render(); };
 A.tog = t => { const k = t.dataset.k; mutate(s => { s.settings[k] = !s.settings[k]; }); render(); };
 A.rebuild = () => {
   const v = parseFloat($('#s-goal').value), u = getState().settings.units;
