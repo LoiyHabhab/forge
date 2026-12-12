@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // Custom plugins must be registered before the bridge is created in super.onCreate.
         registerPlugin(ForgeHealthPlugin.class);
+        registerPlugin(ForgeNativePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // No explicit rationale check here: BridgeActivity.load() already routes the launch intent

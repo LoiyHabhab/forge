@@ -1,8 +1,9 @@
 # Forge for Android
 
 A [Capacitor](https://capacitorjs.com) app that bundles the complete Forge web app (works fully
-offline) plus one native plugin, `ForgeHealth`, that reads your daily step count from
-**Health Connect** (Samsung Health and a Galaxy Watch sync into it).
+offline) plus two native plugins: `ForgeHealth` reads steps, weight and heart rate from
+**Health Connect** (Samsung Health and a Galaxy Watch sync into it), and `ForgeNative` handles
+file export/share, reminders, rest-timer notifications and vibration.
 
 ## How it works
 
@@ -31,20 +32,41 @@ offline) plus one native plugin, `ForgeHealth`, that reads your daily step count
 
 ## JS contract
 
-Available only inside the app: `const H = window.Capacitor?.Plugins?.ForgeHealth`.
-All methods return promises.
+Available only inside the app. All methods return promises.
+
+### `ForgeHealth` (`window.Capacitor?.Plugins?.ForgeHealth`)
 
 | Call | Resolves to |
 | --- | --- |
 | `isAvailable()` | `{available: boolean, status: 'available' \| 'not_installed' \| 'update_required' \| 'unsupported'}` |
-| `hasPermission()` | `{granted: boolean}` (READ_STEPS) |
-| `requestPermission()` | `{granted: boolean}`; if Health Connect is missing/outdated: `{granted: false, status}` and the Play Store page opens |
-| `getSteps({start: 'YYYY-MM-DD', end: 'YYYY-MM-DD'})` | `{days: [{d: 'YYYY-MM-DD', steps: number}]}` — one entry per local day, inclusive, `0` when no data (max 400 days) |
+| `hasPermission()` | `{granted: boolean /* steps */, weight: boolean, heart: boolean}` |
+| `requestPermission({weight?: boolean, heart?: boolean})` | `{granted, weight, heart}`; always asks for steps, plus weight / heart rate when `true`. If Health Connect is missing/outdated: `{granted: false, weight: false, heart: false, status}` and the Play Store page opens |
+| `getSteps({start: 'YYYY-MM-DD', end: 'YYYY-MM-DD'})` | `{days: [{d: 'YYYY-MM-DD', steps: number}]}`: one entry per local day, inclusive, `0` when no data |
+| `getWeight({start, end})` | `{records: [{d: 'YYYY-MM-DD', kg: number}]}`: latest weigh-in per local day, days with data only, ascending |
+| `getHeartRate({start, end})` | `{days: [{d, avg, min, max}]}` (bpm): days with data only, ascending |
 | `openSettings()` | `{}` after opening Health Connect settings |
 
-`getSteps` rejects with code `PERMISSION_DENIED`, `UNAVAILABLE`, `BAD_ARGS` or `HEALTH_ERROR`.
-Health Connect only returns data from 30 days before the permission was first granted onwards,
-and only while the app is in the foreground.
+Ranges are capped at 400 days. Reads reject with code `PERMISSION_DENIED`, `UNAVAILABLE`,
+`BAD_ARGS` or `HEALTH_ERROR`. Health Connect only returns data from 30 days before a
+permission was first granted onwards, and only while the app is in the foreground.
+
+### `ForgeNative` (`window.Capacitor?.Plugins?.ForgeNative`)
+
+| Call | Resolves to |
+| --- | --- |
+| `saveFile({name, mime, text})` | `{saved: true, path}`: Android 10+ writes to the public Downloads folder (`path` = `Download/<name>`, MediaStore may add ` (1)`); Android 8-9 writes to the app's external files dir (absolute path) |
+| `shareFile({name, mime, text})` | `{shared: true}` once the share sheet is open |
+| `requestNotificationPermission()` | `{granted}` (asks POST_NOTIFICATIONS on Android 13+) |
+| `hasNotificationPermission()` | `{granted}` (notifications enabled for the app) |
+| `scheduleReminders({reminders: [{id, hour, minute, days, title, body}]})` | `{scheduled: n}`; replaces all reminders. `days` = ISO weekdays 1 (Mon)..7 (Sun), empty = daily. Survive reboot |
+| `cancelReminders()` | `{}` |
+| `notifyAt({id, atEpochMs, title, body})` | `{}`; one-off notification (e.g. rest timer done), same `id` replaces |
+| `cancelNotify({id})` | `{}`; cancels the alarm and removes the notification if shown |
+| `vibrate({pattern: [ms, ...]})` | `{vibrated: boolean}`; same meaning as `navigator.vibrate` (on, off, on, ...) |
+
+Notifications use the `reminders` channel and open the app when tapped. Alarms are inexact
+(`setAndAllowWhileIdle`, no exact-alarm permission) on Android 12+, so a reminder or rest-timer
+alert can arrive a little late while the phone is idle; Android 8-11 fire exactly.
 
 ## Local build
 

@@ -1,0 +1,265 @@
+package app.forge.gym
+
+import android.Manifest
+import android.content.ClipData
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Environment
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.provider.MediaStore
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.FileProvider
+import com.getcapacitor.JSObject
+import com.getcapacitor.PermissionState
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * Native helpers for the Forge web app: file export/share, notifications, vibration.
+ *
+ * JS: window.Capacitor.Plugins.ForgeNative (see android-app/README.md for the contract).
+ */
+@CapacitorPlugin(
+    name = "ForgeNative",
+    permissions = [
+        Permission(alias = ForgeNativePlugin.NOTIFICATIONS, strings = [Manifest.permission.POST_NOTIFICATIONS])
+    ]
+)
+class ForgeNativePlugin : Plugin() {
+
+    override fun load() {
+        ForgeAlarms.ensureChannel(context)
+    }
+
+    // ---- files ---------------------------------------------------------------------------
+
+    private fun safeName(raw: String?): String {
+        val cleaned = (raw ?: "").replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").trim().trimStart('.')
+        return cleaned.ifEmpty { "forge-export.txt" }.take(120)
+    }
+
+    @PluginMethod
+    fun saveFile(call: PluginCall) {
+        val name = safeName(call.getString("name"))
+        val mime = call.getString("mime") ?: "text/plain"
+        val text = call.getString("text")
+        if (text == null) {
+            call.reject("text is required", "BAD_ARGS")
+            return
+        }
+        try {
+            val bytes = text.toByteArray(Charsets.UTF_8)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = context.contentResolver
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                    put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("MediaStore insert failed")
+                try {
+                    resolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        ?: throw IllegalStateException("Could not open output stream")
+                    values.clear()
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                } catch (e: Exception) {
+                    resolver.delete(uri, null, null)
+                    throw e
+                }
+                // MediaStore may rename on conflict ("name (1).csv"); report the real name.
+                var finalName = name
+                resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) finalName = c.getString(0) ?: name
+                }
+                val ret = JSObject()
+                ret.put("saved", true)
+                ret.put("path", "${Environment.DIRECTORY_DOWNLOADS}/$finalName")
+                call.resolve(ret)
+            } else {
+                val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                    ?: File(context.filesDir, "exports")
+                dir.mkdirs()
+                val file = File(dir, name)
+                file.writeBytes(bytes)
+                val ret = JSObject()
+                ret.put("saved", true)
+                ret.put("path", file.absolutePath)
+                call.resolve(ret)
+            }
+        } catch (e: Exception) {
+            call.reject(e.message ?: "Could not save file", "IO_ERROR", e)
+        }
+    }
+
+    @PluginMethod
+    fun shareFile(call: PluginCall) {
+        val name = safeName(call.getString("name"))
+        val mime = call.getString("mime") ?: "text/plain"
+        val text = call.getString("text")
+        if (text == null) {
+            call.reject("text is required", "BAD_ARGS")
+            return
+        }
+        try {
+            val dir = File(context.cacheDir, "shared")
+            dir.mkdirs()
+            val file = File(dir, name)
+            file.writeText(text, Charsets.UTF_8)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = mime
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, name)
+                clipData = ClipData.newRawUri(name, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(send, null)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            activity.runOnUiThread {
+                try {
+                    activity.startActivity(chooser)
+                    call.resolve(JSObject().put("shared", true))
+                } catch (e: Exception) {
+                    call.reject(e.message ?: "Could not open share sheet", "SHARE_ERROR", e)
+                }
+            }
+        } catch (e: Exception) {
+            call.reject(e.message ?: "Could not share file", "IO_ERROR", e)
+        }
+    }
+
+    // ---- notifications -------------------------------------------------------------------
+
+    private fun notificationsEnabled(): Boolean =
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    private fun granted(value: Boolean): JSObject = JSObject().put("granted", value)
+
+    @PluginMethod
+    fun hasNotificationPermission(call: PluginCall) {
+        call.resolve(granted(notificationsEnabled()))
+    }
+
+    @PluginMethod
+    fun requestNotificationPermission(call: PluginCall) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            getPermissionState(NOTIFICATIONS) == PermissionState.GRANTED
+        ) {
+            call.resolve(granted(notificationsEnabled()))
+            return
+        }
+        requestPermissionForAlias(NOTIFICATIONS, call, "onNotificationPermission")
+    }
+
+    @PermissionCallback
+    fun onNotificationPermission(call: PluginCall?) {
+        if (call == null) return
+        call.resolve(granted(getPermissionState(NOTIFICATIONS) == PermissionState.GRANTED && notificationsEnabled()))
+    }
+
+    @PluginMethod
+    fun scheduleReminders(call: PluginCall) {
+        val arr = call.getArray("reminders")
+        if (arr == null) {
+            call.reject("reminders array is required", "BAD_ARGS")
+            return
+        }
+        try {
+            val list = ArrayList<ForgeAlarms.Reminder>()
+            for (i in 0 until arr.length()) {
+                val o: JSONObject = arr.getJSONObject(i)
+                if (!o.has("id") || !o.has("hour")) {
+                    call.reject("each reminder needs id and hour", "BAD_ARGS")
+                    return
+                }
+                list.add(ForgeAlarms.Reminder.fromJson(o))
+            }
+            if (list.map { it.id }.toSet().size != list.size) {
+                call.reject("reminder ids must be unique", "BAD_ARGS")
+                return
+            }
+            ForgeAlarms.replaceReminders(context, list)
+            val ret = JSObject()
+            ret.put("scheduled", list.size)
+            call.resolve(ret)
+        } catch (e: Exception) {
+            call.reject(e.message ?: "Could not schedule reminders", "BAD_ARGS", e)
+        }
+    }
+
+    @PluginMethod
+    fun cancelReminders(call: PluginCall) {
+        ForgeAlarms.cancelReminders(context)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun notifyAt(call: PluginCall) {
+        val id = (call.data.opt("id") as? Number)?.toInt()
+        val at = (call.data.opt("atEpochMs") as? Number)?.toLong()
+        if (id == null || at == null) {
+            call.reject("id and atEpochMs are required", "BAD_ARGS")
+            return
+        }
+        ForgeAlarms.scheduleOneOff(
+            context,
+            ForgeAlarms.OneOff(id, at, call.getString("title") ?: "Forge", call.getString("body") ?: "")
+        )
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun cancelNotify(call: PluginCall) {
+        val id = (call.data.opt("id") as? Number)?.toInt()
+        if (id == null) {
+            call.reject("id is required", "BAD_ARGS")
+            return
+        }
+        ForgeAlarms.cancelOneOff(context, id)
+        call.resolve()
+    }
+
+    // ---- vibration -----------------------------------------------------------------------
+
+    @PluginMethod
+    fun vibrate(call: PluginCall) {
+        val arr = call.getArray("pattern")
+        val ms = ArrayList<Long>()
+        if (arr != null) {
+            for (i in 0 until arr.length()) ms.add(arr.optLong(i, 0L).coerceIn(0L, 10_000L))
+        }
+        if (ms.isEmpty()) ms.add(200L)
+        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            call.resolve(JSObject().put("vibrated", false))
+            return
+        }
+        // Same meaning as navigator.vibrate: [on, off, on, ...]; Android's waveform starts with "off".
+        val timings = LongArray(ms.size + 1)
+        for (i in ms.indices) timings[i + 1] = ms[i]
+        vibrator.vibrate(VibrationEffect.createWaveform(timings, -1))
+        call.resolve(JSObject().put("vibrated", true))
+    }
+
+    companion object {
+        const val NOTIFICATIONS = "notifications"
+    }
+}

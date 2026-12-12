@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome dumbbell for the status bar -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2,9.5h2v5H2z M5,7h2.5v10H5z M7.5,11h9v2h-9z M16.5,7H19v10h-2.5z M20,9.5h2v5h-2z" />
+</vector>

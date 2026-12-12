@@ -3,8 +3,14 @@
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Health Connect: daily step count only -->
+    <!-- Health Connect: read-only steps, weight and heart rate -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <!-- ForgeNative: reminders, rest-timer alerts, vibration -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Needed to talk to the Health Connect app on Android 9-13 -->
     <queries>
@@ -51,6 +57,23 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
+
+        <!-- Reminder / rest-timer alarms (explicit intents from ForgeAlarms only) -->
+        <receiver
+            android:name=".ForgeAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Re-arm alarms after reboot, app update or clock/time-zone change -->
+        <receiver
+            android:name=".ForgeBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
