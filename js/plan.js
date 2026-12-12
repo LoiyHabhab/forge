@@ -109,7 +109,8 @@ export function generatePlan(prof, phase = prof.phase || 'cut', startKey = dayKe
   const free = [0, 1, 2, 3, 4, 5, 6].filter(d => !liftDows.includes(d));
   // spread cardio away from each other & prefer weekend + days after rest
   const order = [5, 6, 1, 3, 2, 4, 0].filter(d => free.includes(d));
-  order.slice(0, wantCardio).forEach(d => { sched[d] = { dow: d, type: 'cardio' }; });
+  const chosen = Array.isArray(prof.cardioDays) ? prof.cardioDays.map(Number).filter(d => free.includes(d)) : null; // user-picked cardio days (may be empty = none)
+  (chosen || order.slice(0, wantCardio)).forEach(d => { sched[d] = { dow: d, type: 'cardio' }; });
   const cardio = cardioChoices(prof);
   return { phase, start: startKey, version: 1, sessions, sched, cardio: cardio[0], cardioOptions: cardio, generatedAt: Date.now() };
 }

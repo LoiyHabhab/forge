@@ -47,7 +47,7 @@ function heroCard(s, today, e, wk, tg) {
   if (e.type === 'cardio') {
     const done = doneOn(s, today, 'cardio'), mins = cardioMinutes(wk, p);
     if (done) return `<div class="card hero done"><div class="row" style="align-items:center">${mascotSVG('cheer', { size: 64 })}<div class="grow"><span class="tag">Done today ✓</span><h2>Cardio complete</h2><p class="small">Nice and steady. ${nextUp() ? `Next: ${nextUp()}.` : ''}</p></div></div><div class="hero-sub"><button class="btn sm sec" data-act="startWorkout" data-key="cardio" data-type="cardio">Log another</button></div></div>`;
-    return `<div class="card hero"><span class="tag">Today · Cardio</span><h2>${mins} min easy cardio</h2><p>Zone 2 — a pace where you can still talk. Gentle on joints, great for fat loss.</p>
+    return `<div class="card hero"><span class="tag">Today · Cardio</span><h2>${mins} min easy cardio</h2><p>Zone 2 — a pace where you can still talk. Gentle on joints, great for fat loss. <b>Optional</b> — your strength days are what count.</p>
     <button class="btn hero-cta" data-act="startWorkout" data-key="cardio" data-type="cardio">${I.play}Start cardio</button><div class="hero-sub"></div></div>`;
   }
   return `<div class="card hero rest"><div class="row" style="align-items:center">${mascotSVG('sleepy', { size: 64 })}<div class="grow"><span class="tag">Rest day</span><h2>Recover &amp; move lightly</h2><p class="small">Aim for ${tg.steps.toLocaleString()} steps, stretch, hydrate and sleep 7–9 h.</p></div></div>
