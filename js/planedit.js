@@ -28,9 +28,9 @@ export function planEditView(host) {
     const k = C.addDays(monday, i);
     return `<div class="pe-day ${en.type}" role="listitem"><div class="pe-dn"><b>${DAYS[i]}</b><small>${C.parseKey(k).getDate()}</small></div>
     <div class="grow"><b>${C.esc(entryTitle(s, en))}</b><span>${en.type === 'lift' ? s.plan.sessions[en.session].items.length + ' exercises' : en.type === 'cardio' ? 'Easy pace' : 'Recover'}</span></div>
-    <button class="iconbtn pe-mv" data-act="peMoveDay" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move ${DAYS[i]}'s ${C.esc(entryTitle(s, en))} to ${DAYS[i - 1] || ''}">${I.up}</button>
+    <div class="pe-btns"><button class="iconbtn pe-mv" data-act="peMoveDay" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move ${DAYS[i]}'s ${C.esc(entryTitle(s, en))} to ${DAYS[i - 1] || ''}">${I.up}</button>
     <button class="iconbtn pe-mv" data-act="peMoveDay" data-i="${i}" data-d="1" ${i === 6 ? 'disabled' : ''} aria-label="Move ${DAYS[i]}'s ${C.esc(entryTitle(s, en))} to ${DAYS[i + 1] || ''}">${I.down}</button>
-    <button class="iconbtn pe-mv" data-act="peDayType" data-i="${i}" aria-label="Change what happens on ${DAYS[i]}">${I.dots}</button></div>`;
+    <button class="iconbtn pe-mv" data-act="peDayType" data-i="${i}" aria-label="Change what happens on ${DAYS[i]}">${I.dots}</button></div></div>`;
   }).join('')}</div>
   <p class="tiny" style="margin:4px 2px 14px">Arrows swap a day with its neighbour. Your chosen training days and reminders follow these changes.</p>
   ${over.length ? `<div class="card"><h3>One-off changes</h3>${over.map(([k, o]) => `<div class="row sp" style="padding:6px 0"><span class="small">${C.fmtDate(k, { weekday: 'short', month: 'short', day: 'numeric' })} · ${o.skipped ? 'Rest instead' : o.moved ? 'Moved: ' + C.esc(entryTitle(s, o)) : C.esc(entryTitle(s, o))}</span><button class="btn sm sec" data-act="peUndoOver" data-k="${k}">Undo</button></div>`).join('')}</div>` : ''}
