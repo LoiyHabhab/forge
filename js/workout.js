@@ -6,6 +6,7 @@ import { weekNumber, prescribe, suggestLoad, lastLog, warmupFor, rpeText, allowe
 import { mountFigure } from './figure.js';
 import { A, go, render } from './core.js';
 import { cardioMinutes, animOf } from './views1.js';
+import { restNotify, restCancel, buzz } from './native.js';
 
 let ov = null, fig = null, restT = null, holdT = null, cardioT = null;
 const ac = () => getState().active;
@@ -169,20 +170,20 @@ function swap(it) {
 }
 
 // ----- rest timer -----
-function clearRest() { clearInterval(restT); $('.restbar')?.remove(); }
+function clearRest() { clearInterval(restT); $('.restbar')?.remove(); restCancel(); }
 function startRest(secs) {
   clearRest();
   const el = document.createElement('div'); el.className = 'restbar';
   let end = Date.now() + secs * 1000, total = secs;
   el.innerHTML = `<div class="grow"><div class="tiny" style="color:var(--acc)">REST</div><div class="t" id="rt">${C.mmss(secs)}</div></div><button class="btn sec sm" data-r="-15">−15</button><button class="btn sec sm" data-r="15">+15</button><button class="btn sm" data-r="0">Skip</button>`;
-  document.body.appendChild(el);
+  document.body.appendChild(el); restNotify(secs);
   const tick = () => {
     const left = Math.ceil((end - Date.now()) / 1000);
-    if (left <= 0) { clearInterval(restT); const t = $('#rt'); if (t) { t.textContent = 'Go!'; } if (getState().settings.sound) beep(988, .18, 2); if (getState().settings.vibrate) haptic([200, 80, 200]); setTimeout(() => el.remove(), 1800); return; }
+    if (left <= 0) { clearInterval(restT); const t = $('#rt'); if (t) { t.textContent = 'Go!'; } if (getState().settings.sound) beep(988, .18, 2); if (getState().settings.vibrate) buzz([200, 80, 200]); restCancel(); setTimeout(() => el.remove(), 1800); return; }
     const t = $('#rt'); if (t) t.textContent = C.mmss(left);
     if (left <= 3 && left > 0 && getState().settings.sound) beep(660, .06);
   };
-  el.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const d = +b.dataset.r; if (d === 0) return clearRest(); end += d * 1000; tick(); };
+  el.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const d = +b.dataset.r; if (d === 0) return clearRest(); end += d * 1000; restNotify(Math.max(1, Math.ceil((end - Date.now()) / 1000))); tick(); };
   restT = setInterval(tick, 250);
 }
 // ----- timed hold -----

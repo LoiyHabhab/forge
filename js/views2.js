@@ -8,6 +8,7 @@ import { mountFigure } from './figure.js';
 import { exRow, animOf, streak } from './views1.js';
 import { A, go, render } from './core.js';
 import * as H from './health.js';
+import * as N from './native.js';
 
 export function switchPhase(phase) {
   mutate(s => { s.profile.phase = phase; s.plan = generatePlan(s.profile, phase, C.dayKey()); s.calAdjust = 0; s.active = null; });
@@ -99,10 +100,12 @@ export function settingsView(host) {
   <div class="card"><h3>App</h3><div class="field"><label>Units</label><div class="seg" data-useg>${[['kg', 'kg'], ['lb', 'lb']].map(([v, l]) => `<button class="${u === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div></div>
   <div class="row sp" style="margin-bottom:10px"><span>Sounds</span><button class="pill ${s.settings.sound ? 'on' : ''}" data-act="tog" data-k="sound">${s.settings.sound ? 'On' : 'Off'}</button></div>
   <div class="row sp"><span>Vibration</span><button class="pill ${s.settings.vibrate ? 'on' : ''}" data-act="tog" data-k="vibrate">${s.settings.vibrate ? 'On' : 'Off'}</button></div></div>
+  ${N.hasNative() ? (() => { const r = { ...N.DEFAULT_REMINDERS, ...(s.settings.reminders || {}) }; const row = (k, l) => `<div class="row sp" style="margin-bottom:10px"><div><b>${l}</b></div><div class="row" style="gap:8px"><input class="inp" type="time" data-rt="${k}" value="${r[k].time}" style="width:118px;padding:8px 10px;font-size:15px"><button class="pill ${r[k].on ? 'on' : ''}" data-act="remTog" data-k="${k}">${r[k].on ? 'On' : 'Off'}</button></div></div>`; return `<div class="card"><h3>Reminders</h3>${row('workout', 'Workout days')}${row('weigh', 'Weigh-in (Mon & Thu)')}${row('water', 'Daily hydration')}</div>`; })() : ''}
   <div class="card" id="stepcard"><h3>Automatic steps</h3><p class="small muted">Checking…</p></div>
-  <div class="card"><h3>Your data</h3><button class="btn sec" data-act="export" style="margin-bottom:10px">Export backup (JSON)</button><label class="btn sec" style="margin-bottom:10px">Import backup<input type="file" accept="application/json" id="imp" hidden></label><button class="btn danger" data-act="wipe">Erase everything</button><p class="tiny" style="margin-top:8px">Back up regularly — clearing browser data deletes your history.</p></div>
+  <div class="card"><h3>Your data</h3><button class="btn sec" data-act="export" style="margin-bottom:10px">${N.hasNative() ? 'Save backup to Downloads' : 'Export backup (JSON)'}</button>${N.hasNative() ? '<button class="btn sec" data-act="shareBk" style="margin-bottom:10px">Share backup…</button>' : ''}<label class="btn sec" style="margin-bottom:10px">Import backup<input type="file" accept="application/json" id="imp" hidden></label><button class="btn danger" data-act="wipe">Erase everything</button><p class="tiny" style="margin-top:8px">Back up regularly — clearing browser data deletes your history.</p></div>
   <div class="card"><h3>Install on Android</h3><p class="small muted">Open this page in Chrome → ⋮ menu → <b>Install app</b> (or "Add to Home screen"). It then runs full screen and works offline.</p></div>
   <p class="tiny" style="text-align:center;padding:8px 20px">Forge provides general fitness guidance, not medical advice. Stop if you feel sharp pain, dizziness or chest discomfort, and consult a doctor before starting if you have health conditions.</p></div>`;
+  host.onchange = e => { const t = e.target.closest('[data-rt]'); if (!t) return; mutate(st => { const r = (st.settings.reminders = { ...N.DEFAULT_REMINDERS, ...(st.settings.reminders || {}) }); r[t.dataset.rt] = { ...r[t.dataset.rt], time: t.value || r[t.dataset.rt].time }; }); N.syncReminders(); toast('Reminder updated'); };
   host.onclick = e => {
     const sg = e.target.closest('[data-pseg] button'); if (sg) { let v = sg.dataset.v; const k = sg.parentElement.dataset.pseg; mutate(st => { st.profile[k] = k === 'days' ? +v : k === 'barbell' ? v === 'true' : v; }); $$('button', sg.parentElement).forEach(b => b.classList.toggle('on', b === sg)); return; }
     const inj = e.target.closest('[data-pinj]'); if (inj) { const k = inj.dataset.pinj; mutate(st => { const a = st.profile.injuries; st.profile.injuries = a.includes(k) ? a.filter(x => x !== k) : [...a, k]; }); inj.classList.toggle('on'); return; }
@@ -115,14 +118,16 @@ export function settingsView(host) {
     if (!st.native) body = `<p class="small muted" style="margin-bottom:12px">Pull steps automatically from your Galaxy Watch / Samsung Health. This needs the Forge Android app (a small wrapper around this site) — web browsers can't read step data.</p><a class="btn" href="${H.APK_URL}" download>Download Forge for Android</a><p class="tiny" style="margin-top:8px">After installing: allow "install unknown apps" for your browser, open Forge, then come back here and tap Connect. Your data is stored per app, so use Export → Import to move your history over.</p>`;
     else if (!st.available) body = `<p class="small muted" style="margin-bottom:12px">Health Connect isn't ready (${st.status}). Install or update it from Google Play, then tap Connect.</p><button class="btn" data-act="hcConnect">Connect</button>`;
     else if (!st.granted || !s.settings.stepsAuto) body = `<p class="small muted" style="margin-bottom:12px">Your watch syncs to Samsung Health, which shares with Health Connect. Allow Forge to read <b>steps</b> and your daily total fills in automatically.</p><button class="btn" data-act="hcConnect">Connect Health Connect</button><p class="tiny" style="margin-top:8px">In Samsung Health: Settings → Health Connect → allow Samsung Health to write Steps.</p>`;
-    else body = `<div class="row sp" style="margin-bottom:10px"><span class="chip good">Connected</span><span class="muted small">${synced ? 'Last sync ' + synced : ''}</span></div><div class="row"><button class="btn sec sm" data-act="hcSync">Sync now</button><button class="btn sec sm" data-act="hcOff">Disconnect</button></div>`;
+    else body = `<div class="row sp" style="margin-bottom:10px"><span class="chip good">Connected</span><span class="muted small">${synced ? 'Last sync ' + synced : ''}</span></div><div class="row wrap"><button class="btn sec sm" data-act="hcSync">Sync now</button>${s.settings.weightAuto ? '<span class="chip good">Weight synced</span>' : '<button class="btn sec sm" data-act="hcWeight">Also sync weight</button>'}<button class="btn sec sm" data-act="hcOff">Disconnect</button></div>`;
     c.innerHTML = '<h3>Automatic steps</h3>' + body;
   });
   $('#imp', host).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.profile || !j.plan) throw 0; replaceAll(j); toast('Backup restored ✓'); go('/today'); render(); } catch { toast('That file is not a valid backup'); } };
 }
 A.hcConnect = async () => { const r = await H.connect(); toast(r.ok ? 'Steps connected ✓' : 'Not connected — allow Steps in Health Connect'); render(); };
 A.hcSync = async () => { const ok = await H.syncSteps(true); toast(ok ? 'Steps synced ✓' : 'Sync failed'); render(); };
+A.hcWeight = async () => { const ok = await H.enableWeight(); toast(ok ? 'Weight sync on ✓' : 'Weight permission not granted'); render(); };
 A.hcOff = () => { mutate(s => { s.settings.stepsAuto = false; }); render(); };
+A.remTog = async t => { const k = t.dataset.k; mutate(st => { const r = (st.settings.reminders = { ...N.DEFAULT_REMINDERS, ...(st.settings.reminders || {}) }); r[k] = { ...r[k], on: !r[k].on }; }); const ok = await N.syncReminders(); if (ok === false) { mutate(st => { st.settings.reminders[k].on = false; }); toast('Allow notifications for Forge in Android settings'); } render(); };
 A.tog = t => { const k = t.dataset.k; mutate(s => { s.settings[k] = !s.settings[k]; }); render(); };
 A.rebuild = () => {
   const v = parseFloat($('#s-goal').value), u = getState().settings.units;
@@ -130,5 +135,6 @@ A.rebuild = () => {
   toast('Plan rebuilt ✓'); go('/plan');
 };
 A.phase = async () => { const to = getState().plan.phase === 'cut' ? 'build' : 'cut'; if (await confirmSheet({ title: 'Switch phase?', body: 'A new plan and calorie targets are generated. History is kept.', ok: 'Switch' })) switchPhase(to); };
-A.export = () => { const b = new Blob([exportJSON()], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'forge-backup-' + C.dayKey() + '.json'; a.click(); toast('Backup downloaded'); };
+A.export = async () => { const r = await N.saveBackup(exportJSON(), 'forge-backup-' + C.dayKey() + '.json'); toast(r.ok ? (r.path ? 'Saved to ' + r.path : 'Backup saved') : 'Could not save backup'); };
+A.shareBk = async () => { await N.shareBackup(exportJSON(), 'forge-backup-' + C.dayKey() + '.json'); };
 A.wipe = async () => { if (await confirmSheet({ title: 'Erase everything?', body: 'All workouts, weights and your plan will be deleted from this device.', ok: 'Erase', danger: true })) { reset(); location.hash = '#/today'; render(); } };

@@ -8,7 +8,8 @@ import { todayView, planView, sessionView } from './views1.js';
 import { progressView, libraryView, exerciseView, settingsView, logView } from './views2.js';
 import { startWorkout, resumeWorkout } from './workout.js';
 import { A, go, render, setRender } from './core.js';
-import { syncSteps } from './health.js';
+import { syncSteps, syncWeight } from './health.js';
+import { syncReminders } from './native.js';
 setRender(renderImpl);
 
 const root = $('#app'), nav = $('#nav');
@@ -62,7 +63,7 @@ if (!location.hash) location.hash = '#/today';
 render();
 onChange(() => {});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
-const resync = async () => { if (!getState().profile) return; if (await syncSteps()) { const h = location.hash; if (!document.querySelector('.wk') && !document.querySelector('.sheet') && /^#\/(today|progress)?$/.test(h)) render(); } };
+const resync = async () => { if (!getState().profile) return; await syncWeight(); if (await syncSteps()) { const h = location.hash; if (!document.querySelector('.wk') && !document.querySelector('.sheet') && /^#\/(today|progress)?$/.test(h)) render(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resync(); });
-setTimeout(resync, 600);
+setTimeout(resync, 600); setTimeout(() => { if (getState().profile && getState().settings.reminders) syncReminders(); }, 1500);
 const act = getState().active; if (act && getState().profile) { /* show resume banner via today view */ }
