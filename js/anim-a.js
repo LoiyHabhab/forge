@@ -182,7 +182,7 @@
   {
     const H = [100, 133], ta = -93, neck = P(H, ta, 46);
     const foot = [134, 166];
-    const e0 = P(neck, 62, 27), h0 = P(e0, -100, 25);
+    const e0 = P(neck, 52, 27), h0 = P(e0, -100, 25);
     const h1 = add(neck, [9, -49]);
     const poses = [
       pose({ hip: H, ta, foot, hand: h0, elbow: e0, cue: 'Lower handles to shoulder height, inhale', hold: 200, focus: add(neck, [3, 3]) }),
@@ -290,10 +290,10 @@
     const ank = (x, lift = 0) => pt(x, belt(x) - 4 - lift);
     const hand = [138, 90];
     const ta = -84;
-    const front = ank(130), back = pt(90, belt(98) - 5);
-    const A0 = pose({ hip: [110, 91], ta, foot: front, toe: [10, -5], footB: back, toeB: [8, 5], hand, cue: 'Heel down, stride naturally', focus: [100, 104] });
-    const B0 = pose({ hip: [110, 88], ta, foot: ank(110), toe: [11, 1.6], footB: ank(113, 9), toeB: [11, 2], hand, cue: 'Stand tall, light grip on rails' });
-    const C0 = pose({ hip: [110, 91], ta, foot: back, toe: [8, 5], footB: front, toeB: [10, -5], hand, cue: 'Push off through the toes', focus: [100, 104] });
+    const front = ank(132), back = pt(92, belt(100) - 5);
+    const A0 = pose({ hip: [110, 89], ta, foot: front, toe: [10, -5], footB: back, toeB: [8, 5], hand, cue: 'Heel down, stride naturally', focus: [100, 104] });
+    const B0 = pose({ hip: [110, 87], ta, foot: ank(110), toe: [11, 1.6], footB: ank(113, 9), toeB: [11, 2], hand, cue: 'Stand tall, light grip on rails' });
+    const C0 = pose({ hip: [110, 89], ta, foot: back, toe: [8, 5], footB: front, toeB: [10, -5], hand, cue: 'Push off through the toes', focus: [100, 104] });
     B0.hold = 0;
     const deckA = [40, belt(40) + 2], deckB = [192, belt(192) + 2];
     A['treadmill-incline-walk'] = {
