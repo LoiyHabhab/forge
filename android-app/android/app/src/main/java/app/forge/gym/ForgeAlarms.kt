@@ -24,8 +24,10 @@ import java.time.ZonedDateTime
  * Shared alarm + notification logic for weekly reminders and one-off notifications (rest timer).
  * State lives in SharedPreferences so ForgeBootReceiver can re-arm everything after a reboot.
  *
- * Alarms use setAndAllowWhileIdle (no exact-alarm permission is declared). Where the OS lets
- * us schedule exact alarms without a permission (Android 8-11) setExactAndAllowWhileIdle is used.
+ * Alarms are exact (setExactAndAllowWhileIdle) whenever the OS allows it: always on Android 8-11,
+ * via SCHEDULE_EXACT_ALARM (pre-granted) on 12-12L and USE_EXACT_ALARM (granted at install) on 13+.
+ * If exact alarms are unavailable (permission revoked in Settings) they fall back to inexact
+ * setAndAllowWhileIdle, which Android may deliver a few minutes late while the phone is idle.
  */
 object ForgeAlarms {
     const val CHANNEL_ID = "reminders"
@@ -122,13 +124,31 @@ object ForgeAlarms {
     private fun arm(ctx: Context, action: String, id: Int, atMillis: Long) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pi = alarmIntent(ctx, action, id, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
-        val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        val exactAllowed = canExact(ctx)
         try {
             if (exactAllowed) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pi)
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pi)
         } catch (e: SecurityException) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pi)
         }
+    }
+
+    /** True when exact alarms can be scheduled (always below Android 12). */
+    fun canExact(ctx: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return try {
+            am.canScheduleExactAlarms()
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** True when the reminders channel exists and is not turned off (or not created yet). */
+    fun channelEnabled(ctx: Context): Boolean {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val ch = nm.getNotificationChannel(CHANNEL_ID) ?: return true
+        return ch.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     private fun disarm(ctx: Context, action: String, id: Int) {

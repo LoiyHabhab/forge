@@ -10,6 +10,13 @@
     <!-- ForgeNative: reminders, rest-timer alerts, vibration -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Exact alarms so reminders and the rest-timer alert fire on time in Doze. Android 12-12L:
+         SCHEDULE_EXACT_ALARM (pre-granted there); 13+: USE_EXACT_ALARM (granted at install). This is a
+         sideloaded personal app; Google Play restricts USE_EXACT_ALARM to alarm/calendar apps. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Lets Settings → "Reminders not arriving?" show the system "stop optimising battery" dialog -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Progress photos: in-app camera with pose guide (getUserMedia) and <input capture>.
          Photos stay in the app's own storage; no media-library read permission is needed
@@ -112,6 +119,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 

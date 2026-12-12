@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcut icon (Dumbbell): lime glyph on a navy disc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FF141C33"
+        android:pathData="M24,0a24,24 0 1 1 0,48a24,24 0 1 1 0,-48Z" />
+    <group
+        android:translateX="12"
+        android:translateY="12">
+        <path
+            android:fillColor="#FFB6FF3C"
+            android:fillType="nonZero"
+            android:pathData="M2,9.5h2v5H2z M5,7h2.5v10H5z M7.5,11h9v2h-9z M16.5,7H19v10h-2.5z M20,9.5h2v5h-2z" />
+    </group>
+</vector>

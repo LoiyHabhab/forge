@@ -7,6 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
+import android.provider.Settings
+import android.net.Uri
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -45,6 +48,16 @@ class ForgeNativePlugin : Plugin() {
         current = WeakReference(this)
         ForgeAlarms.ensureChannel(context)
         ForgeWorkout.ensureChannel(context)
+        // Samsung "force stop" / deep sleep and some updates clear alarms without a boot broadcast:
+        // re-arm stored reminders on every app start (idempotent, same request codes).
+        try {
+            ForgeAlarms.rearmAll(context)
+        } catch (_: Exception) {
+        }
+        try {
+            ForgeShortcuts.publish(context)
+        } catch (_: Exception) {
+        }
         // Re-render widgets on every app start (covers updates and a new day).
         try {
             ForgeWidgets.refreshAll(context)
@@ -78,9 +91,13 @@ class ForgeNativePlugin : Plugin() {
         super.handleOnNewIntent(intent)
         val first = !sawFirstIntent
         sawFirstIntent = true
-        val route = intent.getStringExtra(ForgeWidgets.EXTRA_ROUTE)
+        // Widgets and launcher shortcuts put the route in an extra; forge://route/<path> also works.
+        val uri = intent.data
+        val uriRoute = uri != null && uri.scheme == "forge" && uri.host == "route"
+        val route = intent.getStringExtra(ForgeWidgets.EXTRA_ROUTE) ?: if (uriRoute) uri?.path else null
         // Remove it so an activity re-creation with the same intent doesn't replay it.
         intent.removeExtra(ForgeWidgets.EXTRA_ROUTE)
+        if (uriRoute) intent.data = null
         if (route.isNullOrEmpty()) return
         if (!first && hasListeners("route")) {
             val data = JSObject()
@@ -371,6 +388,64 @@ class ForgeNativePlugin : Plugin() {
         }
         ForgeAlarms.cancelOneOff(context, id)
         call.resolve()
+    }
+
+    /**
+     * Everything that can silently stop reminders / rest-timer alerts on Android 12-14:
+     * notification permission, the reminders channel, exact alarms and battery optimisation.
+     */
+    @PluginMethod
+    fun getReminderHealth(call: PluginCall) {
+        val ret = JSObject()
+        ret.put("notifications", notificationsEnabled())
+        ret.put("channel", ForgeAlarms.channelEnabled(context))
+        ret.put("exactAlarms", ForgeAlarms.canExact(context))
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        ret.put("battery", pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true)
+        ret.put("samsung", Build.MANUFACTURER.equals("samsung", ignoreCase = true))
+        ret.put("sdk", Build.VERSION.SDK_INT)
+        call.resolve(ret)
+    }
+
+    /** Opens a system settings screen: notifications | channel | exactAlarm | battery | app. */
+    @PluginMethod
+    fun openSystemSettings(call: PluginCall) {
+        val pkg = context.packageName
+        val pkgUri = Uri.parse("package:$pkg")
+        val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
+        val tries = ArrayList<Intent>()
+        when (call.getString("target") ?: "app") {
+            "notifications" -> tries.add(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
+            )
+            "channel" -> {
+                tries.add(
+                    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
+                        .putExtra(Settings.EXTRA_CHANNEL_ID, ForgeAlarms.CHANNEL_ID)
+                )
+                tries.add(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg))
+            }
+            "exactAlarm" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                tries.add(Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM", pkgUri))
+            }
+            "battery" -> {
+                // Direct "Allow Forge to run in the background?" dialog (sideloaded app, permission declared).
+                tries.add(Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", pkgUri))
+                tries.add(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }
+        }
+        tries.add(appDetails)
+        for (i in tries) {
+            try {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                activity.startActivity(i)
+                call.resolve(JSObject().put("opened", true))
+                return
+            } catch (_: Exception) {
+            }
+        }
+        call.resolve(JSObject().put("opened", false))
     }
 
     // ---- vibration -----------------------------------------------------------------------

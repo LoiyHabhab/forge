@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcut icon (Fork and knife): lime glyph on a navy disc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FF141C33"
+        android:pathData="M24,0a24,24 0 1 1 0,48a24,24 0 1 1 0,-48Z" />
+    <group
+        android:translateX="12"
+        android:translateY="12">
+        <path
+            android:fillColor="#FFB6FF3C"
+            android:fillType="nonZero"
+            android:pathData="M6,3h1.2v5h1.1V3h1.2v5h1.1V3H12v6a2.5,2.5 0 0 1 -2,2.45V21H8V11.45A2.5,2.5 0 0 1 6,9Z M15,3c2.5,0 3,3 3,7h-2v11h-2V3.2C14.3,3.1 14.6,3 15,3Z" />
+    </group>
+</vector>

@@ -1,0 +1,10 @@
+/* Android-only extras (js/nativeui.js): reminder troubleshooting + Health Connect extras */
+.nfix-link{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-top:4px;padding:10px 0 0;border-top:1px solid var(--line);color:var(--tx2);font-size:14px;text-align:left}
+.nfix-link b{color:var(--acc);font-weight:700;white-space:nowrap}
+.nfix{display:flex;flex-direction:column;gap:8px}
+.nfix-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.nfix-tx{flex:1;min-width:0}.nfix-tx b{font-size:14px}
+.nfix-ic{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px}
+.nfix-ic.ok{background:rgba(75,227,143,.14);color:var(--good)}.nfix-ic.bad{background:rgba(255,179,71,.16);color:var(--warn)}
+.nfix-row .btn.sm{flex:none;width:auto;padding:8px 16px;min-height:40px}
+.rdy-sleep{margin-top:6px;color:var(--tx2)}.rdy-sleep b{color:var(--tx)}

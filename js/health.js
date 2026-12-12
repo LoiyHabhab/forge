@@ -36,12 +36,15 @@ export async function enableWeight() {
   try { const r = await p.requestPermission({ weight: true }); if (r.weight) { mutate(s => { s.settings.weightAuto = true; }); await syncWeight(true); return true; } } catch (e) {}
   return false;
 }
+// true while weights read from Health Connect are being added, so nativeui.js doesn't write them back
+export let importingWeights = false;
 export async function syncWeight(force = false) {
   const p = plugin(), s = getState(); if (!p || !s.settings.weightAuto) return false;
   try {
     if (!(await p.hasPermission()).weight) return false;
     const end = C.dayKey(), r = await p.getWeight({ start: C.addDays(end, -60), end });
-    (r.records || []).forEach(x => { if (x.kg > 25 && x.kg < 400) addWeight(x.kg, x.d); });
+    importingWeights = true;
+    try { (r.records || []).forEach(x => { if (x.kg > 25 && x.kg < 400) addWeight(x.kg, x.d); }); } finally { importingWeights = false; }
     return !!(r.records || []).length;
   } catch (e) { return false; }
 }

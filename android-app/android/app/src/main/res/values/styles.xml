@@ -21,7 +21,13 @@
     </style>
 
 
+    <!-- Launch theme. Android 12+ draws the system splash from windowSplashScreen* (navy background,
+         dumbbell icon) instead of the device default (white/black + generic icon); Android 8-11 show
+         the core-splashscreen layer list plus the full-screen splash.png. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/forge_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

@@ -57,12 +57,24 @@ export function widgetData(s) {
   const steps = (s.daily[today] || {}).steps || 0;
   return { name: s.profile.name || '', streak: streak(s), trainedToday: trained, todayType: e.type, todayDone: e.type === 'rest' ? false : trained,
     todayTitle: sess ? sess.name : e.type === 'cardio' ? 'Cardio · easy pace' : 'Rest & recover', todaySub: sess ? sess.items.length + ' exercises' : e.type === 'cardio' ? 'Zone 2 — you can talk' : 'Walk, stretch, sleep',
-    todayRoute: sess ? '/session/' + e.session : '/today', week, steps, stepsGoal: tg.steps, goalPct: Math.max(0, Math.min(1, steps / tg.steps)), weightText: C.dispW(latestWeight(s), s.settings.units) + ' ' + C.uW(s.settings.units) };
+    todayRoute: sess ? '/session/' + e.session : '/today', week, steps, stepsGoal: tg.steps, goalPct: Math.max(0, Math.min(1, steps / tg.steps)), weightText: C.dispW(latestWeight(s), s.settings.units) + ' ' + C.uW(s.settings.units),
+    water: +(+(s.daily[today] || {}).water || 0).toFixed(2), waterGoal: tg.waterL, activeWorkout: !!s.active };
 }
 let wt = null;
 export function pushWidgets() { const n = P(); if (!n) return; clearTimeout(wt); wt = setTimeout(() => { const d = widgetData(getState()); if (d) n.setWidgetData(d).catch(() => {}); }, 800); }
+// Routes under /do/ are actions (launcher shortcuts, Quick-log widget), handled by nativeui.js.
+let routeAction = null;
+export const onRouteAction = f => { routeAction = f; };
 export async function launchRoute(cb) {
   const n = P(); if (!n) return;
-  try { const r = await n.getLaunchRoute(); if (r.route) cb(r.route); } catch (e) {}
-  try { n.addListener?.('route', e => e.route && cb(e.route)); } catch (e) {}
+  const h = r => { if (!r) return; if (r.startsWith('/do/') && routeAction) routeAction(r); else cb(r.startsWith('/do/') ? '/today' : r); };
+  try { const r = await n.getLaunchRoute(); h(r.route); } catch (e) {}
+  try { n.addListener?.('route', e => h(e.route)); } catch (e) {}
+}
+// Readiness check-in: optional "your watch logged X h of sleep" hint (Settings → Health Connect extras).
+export function sleepHint() {
+  const s = getState(), n = s.settings.hcSleepLast;
+  if (!s.settings.hcSleep || !n || n.d !== C.dayKey() || !(n.mins > 0)) return '';
+  const h = n.mins / 60, sug = h < 6 ? 'Poor' : h < 7 ? 'OK' : 'Great';
+  return `<div class="tiny rdy-sleep">⌚ Health Connect: <b>${Math.floor(h)} h ${String(Math.round(n.mins % 60)).padStart(2, '0')} min</b> last night — by length alone that's about “${sug}”. You know how rested you feel.</div>`;
 }

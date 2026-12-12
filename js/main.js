@@ -14,6 +14,7 @@ import { startWorkout, resumeWorkout } from './workout.js';
 import { A, go, render, setRender } from './core.js';
 import { syncSteps, syncWeight } from './health.js';
 import { syncReminders, pushWidgets, launchRoute } from './native.js';
+import { initNative } from './nativeui.js';
 import { weeklyAuto } from './ai.js';
 import './aiui.js';
 import { loadError } from './store.js';
@@ -86,6 +87,7 @@ if (!loadError && getState().profile && !getState().plan) mutate(s => { s.plan =
 if (!location.hash) location.hash = '#/today';
 render();
 onChange(() => pushWidgets());
+initNative();
 launchRoute(r => { location.hash = '#' + r; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pushWidgets(); });
 setTimeout(pushWidgets, 1200);

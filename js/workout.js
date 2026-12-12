@@ -9,7 +9,7 @@ import { mountFigure } from './figure.js';
 import { A, go, render } from './core.js';
 import { mascotSVG } from './mascot.js';
 import { cardioMinutes, animOf } from './views1.js';
-import { restNotify, restCancel, buzz, wkShow, wkHide, wkActions } from './native.js';
+import { restNotify, restCancel, buzz, wkShow, wkHide, wkActions, sleepHint } from './native.js';
 
 let ov = null, fig = null, restT = null, holdT = null, cardioT = null;
 const ac = () => getState().active;
@@ -84,7 +84,7 @@ function drawIntro(a) {
   const r = a.rdy || {}, rd = readiness(r);
   ov.innerHTML = `<div class="wk-in">${topbar(a, '')}<h1 style="font-size:28px;margin-bottom:4px">${C.esc(a.name)}</h1><p class="muted" style="margin-bottom:16px">${a.items.length} exercises · Week ${a.week}${isDeload(a.week) ? ' (deload)' : ''}</p>
   <div class="card rdy"><h3>How are you today? <span class="tiny">30 sec · optional</span></h3>
-  ${RQ.map(([k, l, opts]) => `<div class="rdy-q"><div class="small muted">${l}</div><div class="seg">${opts.map((o, v) => `<button data-w="rdy" data-k="${k}" data-v="${v}" class="${r[k] === v ? 'on' : ''}">${o}</button>`).join('')}</div></div>`).join('')}
+  ${RQ.map(([k, l, opts]) => `<div class="rdy-q"><div class="small muted">${l}</div><div class="seg">${opts.map((o, v) => `<button data-w="rdy" data-k="${k}" data-v="${v}" class="${r[k] === v ? 'on' : ''}">${o}</button>`).join('')}</div>${k === 'sleep' ? sleepHint() : ''}</div>`).join('')}
   ${rd ? `<div class="rdy-res ${rd.mode}"><b>${rd.title}</b><p class="small">${rd.msg}</p>${rd.changes.length ? `<ul class="dots small">${rd.changes.map(c => `<li>${c}</li>`).join('')}</ul>` : ''}${rd.mode === 'recover' ? '<button class="btn sm sec" data-w="walk" style="margin-top:8px">Do an easy 20-min walk instead</button>' : ''}</div>` : '<p class="tiny" style="margin-top:4px">I\'ll adjust today\'s sets and weights if you\'re run down — never upwards.</p>'}</div>
   <div class="card"><h3>1 · Warm up (5 min)</h3><ul class="dots"><li>2–3 min easy walk or bike to raise your heart rate</li><li>10 arm circles each way, 10 bodyweight squats, 10 hip hinges</li><li>Heavier lifts get lighter warm-up sets automatically (marked <b>W</b>)</li></ul></div>
   <div class="card"><h3>2 · Today's exercises</h3>${a.items.map((it, i) => `<div class="row" style="padding:7px 0"><span class="chip">${i + 1}</span><div class="grow"><b>${EX[it.id].name}</b><div class="muted small">${it.rx.kind === 'time' ? `${it.sets.filter(x => !x.warm).length} × ${it.rx.secs}s` : `${it.sets.filter(x => !x.warm).length} × ${it.rx.lo}–${it.rx.hi}`}${loadTxt(it)}${it.sug?.up && !it.adj ? ' <span class="up-tag">▲ heavier</span>' : ''}</div></div></div>`).join('')}</div>

@@ -23,4 +23,12 @@
     <string name="widget_steps">steps</string>
     <string name="widget_steps_desc">Steps progress</string>
     <string name="workout_channel">Workout in progress</string>
+    <string name="shortcut_start_short">Workout</string>
+    <string name="shortcut_start_long">Start today\'s workout</string>
+    <string name="shortcut_weight_short">Weight</string>
+    <string name="shortcut_weight_long">Log weight</string>
+    <string name="shortcut_food_short">Food</string>
+    <string name="shortcut_food_long">Food diary</string>
+    <string name="shortcut_water_short">Water</string>
+    <string name="shortcut_water_long">Log water +250 ml</string>
 </resources>
