@@ -122,3 +122,6 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:100;width:100
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .hide{display:none!important}
 .btn.sm{white-space:nowrap}.btn svg{width:18px;height:18px;flex:none}
+/* onboarding fits one screen (no bottom nav there) */
+#app:has(.ob){padding-bottom:calc(14px + var(--safe-b))}
+.ob{min-height:calc(100vh - var(--safe-t) - 30px - var(--safe-b));min-height:calc(100dvh - var(--safe-t) - 30px - var(--safe-b))}
