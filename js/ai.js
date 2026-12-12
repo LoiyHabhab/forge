@@ -18,7 +18,7 @@ export const hasKey = () => !!getState().settings.aiKey;
 
 export function buildContext(s) {
   const p = s.profile, wk = weekNumber(s.plan), today = C.dayKey(), full = s.settings.aiFull !== false;
-  const tg = C.targets(p, latestWeight(s), s.plan.phase, s.calAdjust);
+  const tg = C.stateTargets(s, latestWeight(s));
   const allTs = trendSeries(s.weights).map(x => [x.d, +x.kg.toFixed(1), +x.trend.toFixed(1)]);
   // full history of weigh-ins (downsampled to ≤150 points if very long), otherwise the last 28
   let ts = full ? allTs : allTs.slice(-28);

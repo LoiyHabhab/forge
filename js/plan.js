@@ -66,7 +66,8 @@ export function allowed(ex, prof, phase) {
   if ((prof.injuries || []).some(i => ex.avoid.includes(i))) return false;
   return ex.level <= (LEVEL_CAP[prof.experience] || 2);
 }
-function pick(slot, prof, phase, used) {
+function pick(slot, prof, phase, used, avoid) {
+  if (avoid) for (const id of S[slot]) { const ex = EX[id]; if (!used.has(id) && !avoid.has(id) && allowed(ex, prof, phase)) return id; }
   for (const id of S[slot]) { const ex = EX[id]; if (!used.has(id) && allowed(ex, prof, phase)) return id; }
   return null; // nothing new fits (equipment/injury/level): skip the slot rather than repeat an exercise
 }
@@ -80,11 +81,24 @@ export function generatePlan(prof, phase = prof.phase || 'cut', startKey = dayKe
   const days = wd.length >= 2 ? wd.length : Math.max(2, Math.min(5, prof.days || 3));
   const tpl = phase === 'build' ? BUILD[Math.max(3, days)] : FAT[Math.min(days, 4)];
   const sessions = {};
-  tpl.forEach(([key, name, slots]) => {
+  const build = (slots, avoid) => {
     const used = new Set(); const items = [];
-    slots.forEach(sl => { const id = pick(sl, prof, phase, used); if (id) { used.add(id); items.push({ id, role: ROLE[sl] }); } });
+    slots.forEach(sl => { const id = pick(sl, prof, phase, used, avoid); if (id) { used.add(id); items.push({ id, role: ROLE[sl] }); } });
     // very limited setups (e.g. bodyweight + wrist issues) can leave a session almost empty: top it up with safe basics
-    for (const id of FILL) { if (items.length >= 3) break; if (!used.has(id) && allowed(EX[id], prof, phase)) { used.add(id); items.push({ id, role: EX[id].pattern === 'core' ? 'core' : 'i' }); } }
+    const fill = avoid ? [...FILL.filter(id => !avoid.has(id)), ...FILL.filter(id => avoid.has(id))] : FILL;
+    for (const id of fill) { if (items.length >= 3) break; if (!used.has(id) && allowed(EX[id], prof, phase)) { used.add(id); items.push({ id, role: EX[id].pattern === 'core' ? 'core' : 'i' }); } }
+    return items;
+  };
+  const sig = items => items.map(i => i.id).sort().join();
+  tpl.forEach(([key, name, slots]) => {
+    let items = build(slots);
+    // limited equipment/injuries can collapse two days into the same list: re-pick, preferring exercises other days don't use
+    const prev = Object.values(sessions);
+    if (prev.some(x => sig(x.items) === sig(items))) {
+      const alt = build(slots, new Set(prev.flatMap(x => x.items.map(i => i.id))));
+      if (!prev.some(x => sig(x.items) === sig(alt))) items = alt;
+      else { const order = [...items].reverse(); if (order.length > 1) items = order; } // same pool: at least vary the order
+    }
     sessions[key] = { key, name, items, type: 'lift' };
   });
   const liftDows = wd.length >= 2 && wd.length === tpl.length ? wd : LAYOUT[tpl.length];
@@ -121,7 +135,7 @@ function prescribeBase(item, week, phase, prof) {
   const learn = week <= 2 && prof.experience === 'beginner';
   if (ex.kind === 'time') {
     const secs = Math.min(60, 20 + 5 * Math.floor((week - 1) / 1.5));
-    return { sets: deload ? 2 : 3, kind: 'time', secs, rest: 45, note: 'Hold with perfect form. Stop when your hips sag.' };
+    return { sets: deload ? 2 : 3, kind: 'time', secs, rest: 45, note: ex.pattern === 'carry' ? 'Walk tall and slow, shoulders down. Stop when your grip or posture slips.' : 'Hold with perfect form. Stop when your hips sag.' };
   }
   if (ex.kind === 'cardio') return { kind: 'cardio' };
   if (ex.pattern === 'core') return { sets: deload ? 2 : learn ? 2 : 3, lo: 8, hi: 12, rest: 45, rpe: 6, note: ex.id === 'dead-bug' || ex.id === 'bird-dog' ? 'reps per side' : '' };

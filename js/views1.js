@@ -8,6 +8,7 @@ import { thumbSVG } from './figure.js';
 import { A, go, render } from './core.js';
 import { mascotSVG } from './mascot.js';
 import { foodTodayCard } from './food.js';
+import * as IN from './insights.js';
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const animOf = id => EX[id]?.anim || id;
@@ -30,12 +31,11 @@ export const rxText = rx => rx.kind === 'cardio' ? '' : rx.kind === 'time' ? `${
 export function todayView(host) {
   const s = getState(), p = s.profile, u = s.settings.units, today = C.dayKey();
   const wk = weekNumber(s.plan, today), e = entryFor(s, today), cur = latestWeight(s);
-  const tg = C.targets(p, cur, s.plan.phase, s.calAdjust), d = daily(s, today);
+  const tg = C.stateTargets(s, cur), d = daily(s, today);
   const hour = new Date().getHours(), greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const ts = trendSeries(s.weights), trend = ts.length ? ts[ts.length - 1].trend : cur;
   const startW = s.weights[0]?.kg ?? cur, goal = p.goalKg;
   const prog = s.plan.phase === 'cut' && startW > goal ? Math.max(0, Math.min(1, (startW - trend) / (startW - goal))) : 0;
-  const review = weeklyReview(s, today);
   const lastW = s.weights[s.weights.length - 1]?.d, daysSinceW = lastW ? C.diffDays(today, lastW) : 99;
   const st = streak(s);
   const monday = mondayOf(today);
@@ -59,16 +59,6 @@ export function todayView(host) {
     for (let i = 0; i < C.dow(today); i++) { const k = C.addDays(monday, i), en = s.plan.sched[i]; if (k < s.plan.start || en.type !== 'lift' || s.dismissed['miss' + k] || s.logs.some(l => l.d >= monday && l.sessionKey === en.session)) continue;
       catchup = `<div class="card" style="border-color:rgba(255,179,71,.4)"><h3>Missed ${DAYS[i]}'s workout</h3><p class="small muted" style="margin-bottom:12px">No stress — life happens. ${s.plan.sessions[en.session].name} is ready whenever you are; doing it today keeps your week on track.</p><div class="row"><button class="btn sm" data-act="startWorkout" data-key="${en.session}" data-type="lift">Do it today</button><button class="btn sm sec" data-act="skipMiss" data-k="${k}">Skip it</button></div></div>`; break; }
   }
-  let report = '';
-  if (C.dow(today) === 6 || C.dow(today) === 0) {
-    const m0 = C.dow(today) === 0 ? C.addDays(monday, -7) : monday, m1 = C.addDays(m0, 6);
-    const ls = s.logs.filter(l => l.d >= m0 && l.d <= m1), planned = s.plan.sched.filter(x => x.type !== 'rest').length;
-    const days = [...Array(7)].map((_, i) => daily(s, C.addDays(m0, i)));
-    const stepD = days.filter(x => x.steps), prD = days.filter(x => x.protein);
-    const wts = s.weights.filter(w => w.d >= m0 && w.d <= m1);
-    const wd = wts.length > 1 ? wts[wts.length - 1].kg - wts[0].kg : null;
-    if (ls.length || wts.length) report = `<div class="card"><h3>${C.dow(today) === 0 ? 'Last week' : 'This week'} in review</h3><div class="grid2" style="gap:10px"><div class="stat"><b>${ls.length}/${planned}</b><span>sessions done</span></div><div class="stat"><b>${Math.round(ls.reduce((a, l) => a + (l.durationSec || (l.mins || 0) * 60), 0) / 60)} min</b><span>training time</span></div><div class="stat"><b>${stepD.length ? Math.round(stepD.reduce((a, x) => a + x.steps, 0) / stepD.length).toLocaleString() : '–'}</b><span>avg steps</span></div><div class="stat"><b>${wd == null ? '–' : (wd > 0 ? '+' : '') + C.dispW(wd, u, 1) + ' ' + C.uW(u)}</b><span>weight change</span></div></div><p class="small muted" style="margin-top:10px">${ls.length >= planned ? '🔥 Perfect week — every session done!' : ls.length >= planned - 1 ? 'Great consistency. Keep the momentum.' : 'Every session counts. Aim for one more next week.'}${prD.length ? ` Protein target hit on ${prD.filter(x => x.protein >= tg.protein * .9).length}/${prD.length} logged days.` : ''}</p></div>`;
-  }
   const nextLift = (() => { for (let i = 1; i < 8; i++) { const k = C.addDays(today, i), en = entryFor(s, k); if (en.type !== 'rest') return { k, en }; } })();
   const weekStrip = DAYS.map((n, i) => { const k = C.addDays(monday, i), en = s.plan.sched[i], dn = en.type !== 'rest' && s.logs.some(l => l.d === k); return `<div class="day ${en.type} ${k === today ? 'today' : ''} ${dn ? 'done' : ''}"><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i></div>`; }).join('');
   host.innerHTML = `<div class="stagger">
@@ -76,11 +66,12 @@ export function todayView(host) {
   ${hero}
   ${(() => { const un = (s.aiLog || []).filter(x => !x.seen).slice(-1)[0]; return un ? `<div class="card" style="border-color:rgba(56,225,196,.4)"><h3>🤖 Your coach updated your plan</h3><p class="small" style="margin-bottom:${un.changes?.length ? 6 : 12}px">${C.esc(un.summary)}</p>${un.changes?.length ? `<ul class="dots" style="margin-bottom:12px">${un.changes.map(c => `<li>${C.esc(c)}</li>`).join('')}</ul>` : ''}<div class="row"><button class="btn sm" data-act="aiLogOk">Got it</button>${s.planBackup ? '<button class="btn sm sec" data-act="aiUndo">Undo</button>' : ''}</div></div>` : ''; })()}
   ${catchup}
-  ${s.plan.phase === 'cut' && trend <= goal && s.weights.length > 3 ? `<div class="card" style="border-color:rgba(75,227,143,.4)"><h3>🎉 Goal reached!</h3><p class="muted small" style="margin-bottom:12px">Your trend weight hit your goal. Ready to start building muscle? I'll switch you to a strength-focused plan with a small calorie surplus.</p><button class="btn" data-act="toBuild">Start muscle phase</button></div>` : ''}
-  ${report}
+  ${IN.phaseCard(s, today)}
+  ${IN.coachCards(s, today)}
+  ${IN.weekCard(s, today)}
   <button class="card" data-go="/coach" style="width:100%;text-align:left;display:flex;gap:14px;align-items:center">${mascotSVG('idle', { size: 46 })}<div class="grow"><b>Ask your AI coach</b><div class="muted small">Weekly review, plan tweaks, any question</div></div><span style="color:var(--tx3)">›</span></button>
   <div class="card"><h3>This week <a data-go="/plan">Full plan</a></h3><div class="week">${weekStrip}</div></div>
-  ${review ? `<div class="card" style="border-color:${review.status === 'good' ? 'rgba(75,227,143,.35)' : 'rgba(255,179,71,.4)'}"><h3>Weekly check-in <span class="chip ${review.status === 'good' ? 'good' : 'warn'}">${review.status === 'good' ? 'On track' : review.status === 'slow' ? 'Adjust' : 'Adjust'}</span></h3><p class="small">Trend: <b>${review.rate >= 0 ? '+' : ''}${C.dispW(review.rate, u, 2)} ${C.uW(u)}/week</b>. ${review.msg}</p>${review.adj && s.dismissed.rev !== today && Math.abs(s.calAdjust + review.adj) <= 400 ? `<div class="row" style="margin-top:12px"><button class="btn sm" data-act="applyAdj" data-adj="${review.adj}">Apply ${review.adj > 0 ? '+' : ''}${review.adj} kcal</button><button class="btn sm sec" data-act="dismissAdj">Not now</button></div>` : ''}</div>` : ''}
+  ${IN.calorieCard(s, today)}
   <div class="card"><h3>Weight ${daysSinceW >= 3 ? '<span class="chip warn">Weigh-in due</span>' : ''}</h3>
   <div class="row sp"><div><div class="big"><span id="wv">${C.dispW(cur, u)}</span> <small style="font-size:16px;color:var(--tx2)">${C.uW(u)}</small></div><div class="muted small">Trend ${C.dispW(trend, u)} · Goal ${C.dispW(goal, u)}</div></div>
   ${s.plan.phase === 'cut' ? ring({ pct: prog, size: 84, stroke: 9, center: Math.round(prog * 100) + '%', sub: 'to goal' }) : ''}</div>

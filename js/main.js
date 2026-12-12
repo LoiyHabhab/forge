@@ -55,7 +55,7 @@ A.logWeight = () => {
 };
 A.logDaily = () => {
   const s = getState(), d = daily(s), u = s.settings.units;
-  const tg = C.targets(s.profile, latestWeight(s), s.plan.phase, s.calAdjust);
+  const tg = C.stateTargets(s, latestWeight(s));
   const sh = sheet(`<h2 style="margin-bottom:4px">Today's log</h2><p class="muted small" style="margin-bottom:14px">Targets: ${tg.kcal} kcal · ${tg.protein} g protein · ${tg.waterL.toFixed(1)} L water · ${tg.steps.toLocaleString()} steps</p>
   <div class="grid2">${d.food ? `<div class="field" style="grid-column:1/-1"><label>Food (from your food diary)</label><button class="btn sec" id="d-fd">${d.kcal} kcal · ${d.protein} g protein — open diary ›</button></div>` : `<div class="field"><label>Calories eaten</label><input class="inp" id="d-k" type="number" inputmode="numeric" value="${d.kcal || ''}" placeholder="0"></div><div class="field"><label>Protein (g)</label><input class="inp" id="d-p" type="number" inputmode="numeric" value="${d.protein || ''}" placeholder="0"></div>`}
   <div class="field"><label>Water (litres)</label><input class="inp" id="d-w" type="number" step="0.25" inputmode="decimal" value="${d.water || ''}" placeholder="0"></div><div class="field"><label>Steps</label><input class="inp" id="d-s" type="number" inputmode="numeric" value="${d.steps || ''}" placeholder="0"></div></div>

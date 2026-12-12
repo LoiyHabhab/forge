@@ -15,7 +15,7 @@ let ov = null, fig = null, restT = null, holdT = null, cardioT = null;
 const ac = () => getState().active;
 const units = () => getState().settings.units;
 const prefs = () => getState().exPrefs || {};
-const isBWx = ex => ex.equip === 'bodyweight' || ex.bw || ex.kind === 'time';
+const isBWx = ex => ex.equip === 'bodyweight' || !!ex.bw; // timed holds with dumbbells (farmer's carry) still log weight
 const dW = kg => C.dispW(kg, units(), 1);
 
 export function startWorkout(key, type) {
@@ -79,7 +79,7 @@ function draw() {
 const topbar = (a, label) => `<div class="wk-top"><button class="iconbtn" data-w="menu" aria-label="Menu">${I.close}</button><div class="wk-prog"><i style="width:${a.type === 'lift' && a.items ? Math.round((a.idx + (a.step === 'ex' ? 0 : 0)) / a.items.length * 100) : 0}%"></i></div><span class="muted small" style="min-width:42px;text-align:right">${label}</span></div>`;
 
 const RQ = [['sleep', 'Sleep last night', ['Poor', 'OK', 'Great']], ['sore', 'Muscle soreness', ['Very sore', 'A little', 'Fresh']], ['energy', 'Energy', ['Low', 'OK', 'High']]];
-const loadTxt = it => { const ex = EX[it.id], w = it.sets.find(x => !x.warm)?.w; return ex.kind === 'reps' && !isBWx(ex) && w > 0 ? ` · ${dW(w)} ${C.uW(units())}${ex.equip === 'dumbbell' ? ' each' : ''}` : ''; };
+const loadTxt = it => { const ex = EX[it.id], w = it.sets.find(x => !x.warm)?.w; return !isBWx(ex) && w > 0 ? ` · ${dW(w)} ${C.uW(units())}${ex.equip === 'dumbbell' ? ' each' : ''}` : ''; };
 function drawIntro(a) {
   const r = a.rdy || {}, rd = readiness(r);
   ov.innerHTML = `<div class="wk-in">${topbar(a, '')}<h1 style="font-size:28px;margin-bottom:4px">${C.esc(a.name)}</h1><p class="muted" style="margin-bottom:16px">${a.items.length} exercises · Week ${a.week}${isDeload(a.week) ? ' (deload)' : ''}</p>
@@ -116,12 +116,13 @@ function drawEx(a) {
   <div class="card" style="margin:14px 0 12px;padding:14px"><div class="grid3" style="text-align:center"><div><b style="font-size:20px">${nWork}</b><div class="tiny">SETS</div></div><div><b style="font-size:20px">${timeEx ? it.rx.secs + 's' : it.rx.lo + '–' + it.rx.hi}</b><div class="tiny">${timeEx ? 'HOLD' : 'REPS'}</div></div><div><b style="font-size:20px">${pIt && a.idx < pi ? '0s' : it.rx.rest + 's'}</b><div class="tiny">REST</div></div></div>
   ${pv ? `<div class="small muted" style="margin-top:8px">Last time (${C.fmtDate(pv.d)}): <b style="color:var(--tx)">${pv.sets.filter(x => !x.warm).map(x => timeEx ? x.r + 's' : (x.w ? dW(x.w) + '×' : '') + x.r).join(' · ')}</b></div>${pv.note ? `<div class="small muted" style="margin-top:4px">📝 ${C.esc(pv.note)}</div>` : ''}` : ''}
   ${ex.tempo && !timeEx ? `<div class="hr"></div><div class="small muted">Tempo <b style="color:var(--tx)">${ex.tempo}</b> (lower · pause · lift, seconds)${it.rx.rpe ? ' · ' + rpeText(it.rmode === 'recover' ? 5 : it.rmode === 'easy' ? 7 : it.rx.rpe) : ''}</div>` : ''}</div>
+  ${ex.why || ex.feel || ex.breath ? `<div class="cue-line">${ex.feel ? `<div><b>Feel it:</b> ${C.esc(ex.feel)}</div>` : ''}${ex.breath ? `<div><b>Breathe:</b> ${C.esc(ex.breath)}</div>` : ''}${ex.why && !seen ? `<div class="muted">${C.esc(ex.why)}</div>` : ''}</div>` : ''}
   ${it.sug?.note && (!bw || it.sug.mastered) ? `<div class="tip ${it.sug.up || it.sug.mastered ? '' : 'warn'}" style="margin-bottom:12px">${it.sug.up ? '📈 ' : '💡 '}${C.esc(it.sug.note)}${upg ? `<div style="margin-top:8px"><button class="btn sm" data-w="upg">Switch to ${upg.name}</button></div>` : ''}</div>` : ''}
   <details class="card" ${seen ? '' : 'open'} style="padding:14px"><summary style="font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between">How to set up & do it <span class="link">▾</span></summary><div style="margin-top:12px"><ol class="steps">${ex.setup.map(x => `<li>${x}</li>`).join('')}</ol><div class="hr"></div><b class="small">Key cues</b><ul class="dots">${ex.cues.map(x => `<li>${x}</li>`).join('')}</ul><b class="small">Avoid</b><ul class="dots bad">${ex.mistakes.map(x => `<li>${x}</li>`).join('')}</ul>${ex.note ? `<div class="small muted" style="margin-top:8px">${ex.note}</div>` : ''}</div></details>
   <div class="card" style="padding:14px"><div class="setrow" style="margin-bottom:6px"><span></span>${bw ? '<div class="lbl"></div>' : `<button class="lbl unitbtn" data-w="incs" aria-label="Weight steps">${C.uW(units())}${ex.equip === 'dumbbell' ? ' each' : ''} ⚙</button>`}<div class="lbl">${timeEx ? 'sec' : 'reps'}</div><span></span></div><div id="sets">${setsHTML(it, ex, bw, timeEx, curSet)}</div>
   <div id="plates">${plateLine(it, ex)}</div>
   <div class="row" style="margin-top:8px"><button class="btn sm sec" data-w="addset">+ Set</button>${timeEx ? '<button class="btn sm" data-w="hold" style="margin-left:auto">▶ Start hold timer</button>' : ''}</div></div>
-  <div class="wk-tools"><button class="btn sec sm" data-w="swap">${I.swap} Swap</button><button class="btn sec sm" data-w="skip">${I.skip} Skip</button><button class="btn sec sm ${it.note ? 'on' : ''}" data-w="note">📝 Note</button>${pIt ? '<button class="btn sec sm" data-w="ss">⇄ Unlink</button>' : canSS ? '<button class="btn sec sm" data-w="ss">⇄ Superset</button>' : ''}</div>
+  <div class="wk-tools"><button class="btn sec sm" data-w="swap">${I.swap} Swap</button><button class="btn sec sm" data-w="skip">${I.skip} Skip</button><button class="btn sec sm ${it.note ? 'on' : ''}" data-w="note">📝 Note</button>${ex.hurt || ex.regress ? '<button class="btn sec sm" data-w="hurt">🩹 Hurts?</button>' : ''}${pIt ? '<button class="btn sec sm" data-w="ss">⇄ Unlink</button>' : canSS ? '<button class="btn sec sm" data-w="ss">⇄ Superset</button>' : ''}</div>
   <div class="row" style="margin-bottom:12px">${a.idx > 0 ? '<button class="btn sec sm" data-w="prev">‹ Back</button>' : ''}<button class="btn" data-w="next" style="flex:1">${last ? 'Finish workout' : pIt && pending(pIt) ? `Go to ${EX[pIt.id].name} ›` : 'Next exercise ›'}</button></div></div>`;
   fig = mountFigure($('#fig', ov), animOf(it.id), { cueEl: $('#cue', ov) });
 }
@@ -210,6 +211,7 @@ function onClick(e) {
   if (w === 'swap') return swap(it);
   if (w === 'upg') return upgrade(it);
   if (w === 'note') return noteSheet(it);
+  if (w === 'hurt') return hurtSheet(it);
   if (w === 'incs') return incSheet(it);
   if (w === 'ss') { const pi = partner(a, a.idx); mutate(() => { if (pi != null) { delete a.items[pi].ss; delete it.ss; } else { const g = 's' + Date.now().toString(36); it.ss = g; a.items[a.idx + 1].ss = g; } }); toast(pi != null ? 'Superset removed' : 'Superset on — alternate sets, rest after each pair'); return draw(); }
   if (w === 'hold') return holdTimer(it);
@@ -226,7 +228,7 @@ function finishEx() {
   clearRest();
   const pi = partner(a, a.idx), p = pi != null ? a.items[pi] : null;
   if (!worked) return nextEx();
-  if (ex.kind !== 'reps' || isBWx(ex)) { mutate(() => { setSeen(it.id); }); return nextEx(); }
+  if (ex.kind !== 'reps' || isBWx(ex)) { mutate(() => { setSeen(it.id); }); return nextEx(); } // feel only drives rep-based loads
   const sh = sheet(`<h2 style="margin-bottom:4px">How did ${p ? 'that superset' : 'that'} feel?</h2><p class="muted small" style="margin-bottom:14px">I'll use this to set your next weight.</p><div class="feel"><button data-f="easy"><span>😌</span>Too easy</button><button data-f="good"><span>💪</span>Just right</button><button data-f="hard"><span>🥵</span>Too hard</button></div><div class="row" style="margin-top:8px"><button class="btn ghost" data-f="more">+ One more set</button><button class="btn ghost" data-f="">Skip</button></div>`);
   sh.el.onclick = e => {
     const bt = e.target.closest('[data-f]'); if (!bt) return;
@@ -259,6 +261,11 @@ function upgrade(it) {
   replaceItem(a, it, to);
   mutate(st => { Object.values(st.plan.sessions).forEach(ss => { if (ss.items.some(x => x.id === to)) return; ss.items.forEach(x => { if (x.id === from) { x.id = to; delete x.rx; } }); }); });
   toast(`${EX[to].name} is now in your plan 💪`); haptic(20); draw();
+}
+function hurtSheet(it) {
+  const s = getState(), ex = EX[it.id], a = ac(), rg = ex.regress && EX[ex.regress] && !a.items.some(x => x.id === ex.regress) && allowed(EX[ex.regress], s.profile, s.plan.phase) ? EX[ex.regress] : null;
+  const sh = sheet(`<h2 style="margin-bottom:8px">If ${C.esc(ex.name)} hurts</h2><p class="small" style="margin-bottom:12px">${C.esc(ex.hurt || 'Stop the set. Mild muscle burn is normal; sharp, pinching or joint pain is not.')}</p><p class="tiny" style="margin-bottom:14px">Pain that persists or radiates needs a doctor or physio — don't train through it.</p>${rg ? `<button class="btn" data-x="rg">Switch to ${rg.name} (gentler)</button>` : ''}<button class="btn sec" data-x="skip" style="margin-top:8px">Skip this exercise today</button><button class="btn ghost" data-x="no" style="margin-top:4px">It's fine — continue</button>`);
+  sh.el.onclick = e => { const x = e.target.closest('[data-x]')?.dataset.x; if (!x) return; sh.close(); if (x === 'rg') { replaceItem(a, it, rg.id); toast('Switched to ' + rg.name); draw(); } if (x === 'skip') { mutate(() => { it.skipped = true; }); clearRest(); nextEx(); } };
 }
 function noteSheet(it) {
   const sh = sheet(`<h2 style="margin-bottom:6px">Note · ${EX[it.id].name}</h2><p class="muted small" style="margin-bottom:10px">Seat height, grip, how it felt — shown next time you do this exercise.</p><textarea class="inp" id="wn" rows="3" maxlength="200" placeholder="e.g. Seat on 4, felt it in my lower back">${C.esc(it.note || '')}</textarea><button class="btn" id="wn-ok" style="margin-top:12px">Save note</button>`);

@@ -49,7 +49,7 @@ import { weekNumber, mondayOf } from './plan.js';
 import { latestWeight } from './store.js';
 export function widgetData(s) {
   if (!s.profile || !s.plan) return null;
-  const today = C.dayKey(), mon = mondayOf(today), sched = s.plan.sched, tg = C.targets(s.profile, latestWeight(s), s.plan.phase, s.calAdjust);
+  const today = C.dayKey(), mon = mondayOf(today), sched = s.plan.sched, tg = C.stateTargets(s, latestWeight(s));
   const e = sched[C.dow(today)], names = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   const doneOn = k => s.logs.some(l => l.d === k);
   const week = names.map((l, i) => { const k = C.addDays(mon, i), en = sched[i]; let st = 'rest'; if (en.type !== 'rest') st = doneOn(k) ? 'done' : k === today ? 'today' : k < today && k >= s.plan.start ? 'missed' : 'planned'; else if (k === today) st = 'today'; return { l, s: st }; });
