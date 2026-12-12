@@ -58,9 +58,15 @@ function step(i) {
   target.classList.add('tour-hl');
   if (!tourEl) { tourEl = document.createElement('div'); tourEl.className = 'tour'; tourEl.setAttribute('role', 'dialog'); tourEl.setAttribute('aria-live', 'polite'); document.body.appendChild(tourEl); document.addEventListener('keydown', tourKey); }
   tourEl.setAttribute('aria-label', `Tip ${i + 1} of ${TOUR.length}: ${title}`);
-  tourEl.innerHTML = `<div class="tour-tip"><div class="tour-n">${i + 1} / ${TOUR.length}</div><b>${title}</b><p>${body}</p><div class="row sp"><button class="btn sm ghost" data-t="skip">Skip tour</button><button class="btn sm" data-t="next">${i === TOUR.length - 1 ? 'Got it' : 'Next'}</button></div></div>`;
+  tourEl.innerHTML = `<div class="tour-spot" aria-hidden="true"></div><div class="tour-tip"><div class="tour-n">${i + 1} / ${TOUR.length}</div><b>${title}</b><p>${body}</p><div class="row sp"><button class="btn sm ghost" data-t="skip">Skip tour</button><button class="btn sm" data-t="next">${i === TOUR.length - 1 ? 'Got it' : 'Next'}</button></div></div>`;
   tourEl.onclick = e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t === 'skip') endTour(); else if (t === 'next') step(i + 1); };
-  const place = () => { if (!tourEl) return; const r = target.getBoundingClientRect(), tip = tourEl.firstElementChild, h = tip.offsetHeight, vh = innerHeight; const below = r.bottom + 12 + h < vh - 80; tip.style.top = Math.max(12, Math.min(vh - h - 12, below ? r.bottom + 12 : r.top - h - 12)) + 'px'; tip.dataset.side = below ? 'below' : 'above'; };
+  // The dimmed backdrop with a hole is its own fixed layer above everything (nav included), following the target
+  // while it scrolls into view — a box-shadow on the target itself is clipped by overflow and stacking contexts.
+  const spotEl = tourEl.firstElementChild, hole = (sel === '#nav' && target.querySelector('.nav-in')) || target, my = tourEl;
+  spotEl.style.borderRadius = getComputedStyle(hole).borderRadius;
+  const follow = () => { if (tourEl !== my || !spotEl.isConnected) return; const r = hole.getBoundingClientRect(); Object.assign(spotEl.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' }); requestAnimationFrame(follow); };
+  follow();
+  const place = () => { if (!tourEl) return; const r = target.getBoundingClientRect(), tip = tourEl.querySelector('.tour-tip'), h = tip.offsetHeight, vh = innerHeight; const below = r.bottom + 12 + h < vh - 80; tip.style.top = Math.max(12, Math.min(vh - h - 12, below ? r.bottom + 12 : r.top - h - 12)) + 'px'; tip.dataset.side = below ? 'below' : 'above'; };
   place(); setTimeout(place, 420);
   setTimeout(() => tourEl?.querySelector('[data-t=next]')?.focus({ preventScroll: true }), 60);
 }
