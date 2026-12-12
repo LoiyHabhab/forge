@@ -1,0 +1,32 @@
+/* Cross-module visual QA pass (small phones, 130% text, sheets over overlays). Loaded last. */
+/* sheets must sit above the workout rest bar (60) so their buttons are never covered; still below full-screen overlays (79+) */
+.scrim{z-index:61}.sheet{z-index:62}
+/* while resting, the fixed rest bar must not hide the last controls of the workout screen */
+body:has(.restbar) .wk{padding-bottom:calc(120px + var(--safe-b))}
+/* grid cells may shrink: long button labels wrap instead of overflowing the card */
+.grid2>*,.grid3>*{min-width:0}
+.grid2>.btn,.grid3>.btn{width:100%}
+/* numbered steps: block flow so glossary-wrapped words stay inline with the sentence */
+.steps li{display:block;position:relative;padding-left:36px}
+.steps li::before{position:absolute;left:0;top:9px}
+/* 3D viewer hint: fade out after a few seconds so it doesn't sit on the coaching cue */
+.f3d-hint{animation:f3dHintOut .6s 4s forwards}
+@keyframes f3dHintOut{to{opacity:0}}
+/* barcode: when the camera is unavailable the message already says what to do — don't repeat it */
+.bcx:has(.bcx-msg:not([hidden])) .bcx-hint{display:none}
+/* link-styled buttons (<a class="btn">) look like every other button */
+a.btn{text-decoration:none}
+/* session preview: leave room for the absolute swap button so long names wrap instead of sliding under it */
+.ex-row:has(+ .iconbtn[data-act=swapEx]){padding-right:60px}
+/* coach: once a conversation exists, suggestions collapse to one swipeable row instead of a tall stack under every answer */
+.ai-chat:not(:has(.mz-row)) ~ .ai-sugg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+.ai-chat:not(:has(.mz-row)) ~ .ai-sugg::-webkit-scrollbar{display:none}
+.ai-chat:not(:has(.mz-row)) ~ .ai-sugg .pill{white-space:nowrap;flex:none}
+/* button rows inside cards wrap on narrow screens / large text instead of pushing the last button off the card */
+.bk-card>.row,.hero-sub{flex-wrap:wrap}
+.bk-card>.row .btn{flex:1 1 auto}
+/* meal tiles: let labels shrink/ellipsis rather than overflow the 4-up grid */
+.fd-mbtn>*{min-width:0}.fd-mbtn b,.fd-mbtn small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* food summary: on very narrow layouts (large text) the macro bars drop under the ring instead of squeezing to one word per line */
+.fd-sum>.row:first-child{flex-wrap:wrap;justify-content:center}
+.fd-sum>.row:first-child>.grow{flex:1 1 150px}

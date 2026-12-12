@@ -30,7 +30,7 @@ export function onboarding(host) {
       body = `<h1>Your goal</h1><p class="lead">Phase 1 is fat loss while keeping (and learning) muscle. Phase 2 is building muscle.</p>
       <div class="card"><div class="row sp"><div><div class="muted small">Your BMI</div><div class="big">${b.toFixed(1)}</div></div><span class="chip ${b < 25 ? 'good' : b < 30 ? 'warn' : 'bad'}">${C.bmiLabel(b)}</span></div></div>
       <div class="field"><label>Goal weight (${C.uW(D.units)})</label><input class="inp" id="o-g" type="number" inputmode="decimal" step="0.1" value="${D.goal}"></div>
-      ${lose > 0 ? `<div class="tip">Losing <b>${C.dispW(lose, D.units)} ${C.uW(D.units)}</b> at a safe ~${C.dispW(t.ratePerWeekKg * .85, D.units, 2)} ${C.uW(D.units)}/week takes roughly <b>${weeks} weeks</b>. I'll adjust the pace to your real results.</div>` : `<div class="tip warn">Goal is at/above your current weight — I'll start you in the muscle-building phase.</div>`}`;
+      ${lose > 0 ? `<div class="tip">Losing <b>${C.dispW(lose, D.units)} ${C.uW(D.units)}</b> at a safe ~${C.dispW(t.ratePerWeekKg * .85, D.units, 1)} ${C.uW(D.units)}/week takes roughly <b>${weeks} weeks</b>. I'll adjust the pace to your real results.</div>` : `<div class="tip warn">Goal is at/above your current weight — I'll start you in the muscle-building phase.</div>`}`;
     }
     if (s === 3) body = `<h1>Your routine</h1><p class="lead">Be realistic — consistency beats intensity. You can change this later.</p>
       <div class="field"><label>Gym experience</label>
@@ -51,7 +51,7 @@ export function onboarding(host) {
       const phase = g >= kg ? 'build' : 'cut'; const t = C.targets(p, kg, phase);
       body = `<h1>${D.name ? C.esc(D.name) + ', your' : 'Your'} plan is ready</h1><p class="lead">Built from your numbers. It adapts every week from your logged results.</p>
       <div class="card hero"><span class="tag">${phase === 'cut' ? 'Phase 1 · Fat loss' : 'Phase 2 · Build muscle'}</span><h2>${D.workDays.length} workouts + cardio / week</h2><p>${phase === 'cut' ? 'Full-body strength to protect muscle, plus easy low-impact cardio.' : 'Progressive strength training in a small calorie surplus.'}</p></div>
-      <div class="card"><h3>Daily targets</h3><div class="macro"><div><b>${t.kcal}</b><span>kcal</span></div><div><b>${t.protein} g</b><span>protein</span></div><div><b>${t.steps.toLocaleString()}</b><span>steps</span></div></div></div>
+      <div class="card"><h3>Daily targets</h3><div class="macro"><div><b>${t.kcal.toLocaleString()}</b><span>kcal</span></div><div><b>${t.protein} g</b><span>protein</span></div><div><b>${t.steps.toLocaleString()}</b><span>steps</span></div></div></div>
       <div class="tip">First 2 weeks are an "adaptation" block: light weights, 2 sets, learning form. Then it ramps up.</div>`;
       body += `<div class="card" style="margin-top:12px"><div class="row sp"><div><b>✨ Let AI build my plan <span class="chip">Optional</span></b><div class="tiny">Claude designs your week from scratch. Needs an Anthropic API key and internet. You can skip this and use the built-in plan.</div></div><button class="pill ${D.useAI ? 'on' : ''}" data-act="obAI">${D.useAI ? 'On' : 'Off'}</button></div>${D.useAI ? `<div class="field" style="margin:12px 0 0"><label>Anthropic API key</label><input class="inp" id="o-key" type="password" placeholder="sk-ant-…" value="${C.esc(D.aiKey)}" autocomplete="off"></div>` : ''}</div>`;
       next = 'Start my journey';

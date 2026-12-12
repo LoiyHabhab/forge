@@ -204,7 +204,7 @@ A.glossary = t => showTerm(t.dataset.k);
 // Wrap known terms in plain text with a tappable span. Runs on DOM mutations (debounced to one frame), so it covers
 // every view, the workout overlay and sheets without editing their strings. Never touches interactive elements,
 // headings, inputs, svg, timers or anything already wrapped. Each term appears at most once per screen.
-const SKIP = 'button,a,input,textarea,select,option,label,svg,canvas,h1,h2,script,style,[data-act],[data-go],[data-w],[contenteditable],.gls,.gl-sheet,.seg,.pill,.nav,.restbar,.fig,.cue,.toast,.tour,.no-gl,.timer-big,.wu,[aria-hidden="true"]';
+const SKIP = 'button,a,input,textarea,select,option,label,svg,canvas,h1,h2,h3,h4,script,style,[data-act],[data-go],[data-w],[contenteditable],.gls,.gl-sheet,.seg,.pill,.nav,.restbar,.fig,.cue,.toast,.tour,.no-gl,.timer-big,.wu,[aria-hidden="true"]';
 const SCOPE = '.view,.wk-in,.sheet';
 const ORDER = Object.keys(GLOSS).sort((a, b) => GLOSS[b].term.length - GLOSS[a].term.length);
 let pend = new Set(), raf = 0, obs = null;

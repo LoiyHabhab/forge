@@ -500,7 +500,7 @@ export function bodyView(host, arg) {
 export function bodyCard(s = getState()) {
   const u = s.settings.units, ch = measureChanges(s), w = ch.list.find(c => c.k === 'waist');
   const wpts = series(s, 'waist').map(x => ({ d: x.d, y: +dispL(x.v, u) }));
-  const chips = ch.list.filter(c => c.n > 1 && c.k !== 'neck').slice(0, 4).map(c => { const tiny = Math.abs(c.delta) < (c.k === 'bf' ? 1 : NOISE); return `<span class="chip ${tiny ? '' : Math.sign(c.delta) === c.good ? 'good' : c.good ? 'warn' : ''}">${c.name} ${tiny ? '≈' : (c.delta > 0 ? '+' : '−') + (c.k === 'bf' ? r1(Math.abs(c.delta)) + '%' : dispL(Math.abs(c.delta), u))}</span>`; }).join('');
+  const chips = ch.list.filter(c => c.n > 1 && c.k !== 'neck').slice(0, 4).map(c => { const tiny = Math.abs(c.delta) < (c.k === 'bf' ? 1 : NOISE); return `<span class="chip ${tiny ? '' : Math.sign(c.delta) === c.good ? 'good' : c.good ? 'warn' : ''}">${c.name} ${tiny ? '≈' : (c.delta > 0 ? '+' : '−') + (c.k === 'bf' ? r1(Math.abs(c.delta)) + '%' : dispL(Math.abs(c.delta), u) + ' ' + lenU(u))}</span>`; }).join('');
   setTimeout(async () => { const el = document.getElementById('bc-ph'); if (!el) return; const n = await PH.count(); if (el.isConnected) el.textContent = n ? `${n} photo${n > 1 ? 's' : ''}` : 'Start'; }, 0);
   return `<div class="card bc"><h3>Body &amp; photos <a data-go="/body">Open</a></h3>
   ${ch.sentence ? `<p class="small" style="margin-bottom:8px">${C.esc(ch.sentence)}</p>${chips ? `<div class="row wrap" style="gap:6px;margin-bottom:10px">${chips}</div>` : ''}` : `<p class="muted small" style="margin-bottom:10px">Waist often drops even when the scale stalls. Log measurements every 2–4 weeks and take progress photos — they show what the scale can't.</p>`}
