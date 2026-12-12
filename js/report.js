@@ -1,0 +1,38 @@
+// Plain-text (Markdown) export of the whole training history, meant to be pasted/attached into any other AI assistant.
+import { getState, latestWeight } from './store.js';
+import * as C from './calc.js';
+import { EX } from './exercises.js';
+import { weekNumber, trendSeries } from './plan.js';
+
+const nm = id => EX[id]?.name || id;
+export function buildReport(s = getState()) {
+  const p = s.profile, u = s.settings.units === 'lb' ? 'lb' : 'kg', k = u === 'lb' ? 2.20462 : 1, f = v => (v == null ? '' : +(v * k).toFixed(1));
+  const L = [];
+  L.push('# Training history export (Forge gym app)', '', `Exported: ${C.dayKey()}. All weights in ${u}.`, '',
+    '> Instructions for the AI assistant reading this: act as an experienced, careful strength & fat-loss coach. Use the data below (profile, weight trend, every logged set, personal bests, nutrition/steps) to review progress, spot stalls or imbalances, and recommend concrete changes to the plan, loads and calories. Keep progressions conservative for a beginner, never suggest crash diets, and flag anything that needs a doctor/physio.', '');
+  L.push('## Profile', `- Sex: ${p.sex}, age ${p.age}, height ${p.heightCm} cm`, `- Current weight: ${f(latestWeight(s))} ${u}; start ${f(s.weights[0]?.kg)} ${u}; goal ${f(p.goalKg)} ${u}`,
+    `- Experience: ${p.experience}; lifting days/week: ${p.days}; equipment: ${p.equip}; injuries/limits: ${(p.injuries || []).join(', ') || 'none'}; activity: ${p.activity}`,
+    `- Phase: ${s.plan.phase}; plan week ${weekNumber(s.plan)} (started ${s.plan.start}); calorie adjustment ${s.calAdjust} kcal`, '');
+  const dn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  L.push('## Current weekly plan');
+  s.plan.sched.forEach((d, i) => L.push(`- ${dn[i]}: ${d.type === 'lift' ? s.plan.sessions[d.session].name + ' → ' + s.plan.sessions[d.session].items.map(it => nm(it.id)).join(', ') : d.type}`));
+  L.push('');
+  const ts = trendSeries(s.weights);
+  L.push('## Body weight (date, weight, smoothed trend)');
+  ts.forEach(x => L.push(`- ${x.d}: ${f(x.kg)} (trend ${f(x.trend)})`));
+  if ((s.measures || []).length) { L.push('', '## Waist (cm)'); s.measures.forEach(m => L.push(`- ${m.d}: ${m.waist}`)); }
+  L.push('', '## Workouts (every working set: weight × reps; warm-ups excluded)');
+  s.logs.forEach(l => {
+    L.push(`### ${l.d} — ${l.name || l.type}${l.mins || l.durationSec ? ` (${l.mins || Math.round(l.durationSec / 60)} min)` : ''}${l.prs?.length ? ' — PRs: ' + l.prs.join(', ') : ''}`);
+    (l.exercises || []).forEach(e => { const w = e.sets.filter(x => !x.warm); L.push(`- ${nm(e.id)}: ${w.map(x => (x.w ? f(x.w) + '×' : 'bw×') + x.r).join(', ') || '—'}${e.feel ? ` (felt ${e.feel})` : ''}`); });
+    if (l.type === 'cardio' || l.cardio) L.push(`- cardio: ${JSON.stringify(l.cardio || {})}`);
+  });
+  const best = {};
+  s.logs.forEach(l => (l.exercises || []).forEach(e => e.sets.filter(x => !x.warm && x.w > 0).forEach(x => { const v = C.e1rm(x.w, x.r); if (!best[e.id] || v > best[e.id].v) best[e.id] = { v, t: f(x.w) + '×' + x.r, d: l.d }; })));
+  L.push('', '## Personal bests (estimated 1RM)');
+  Object.entries(best).forEach(([id, b]) => L.push(`- ${nm(id)}: ${b.t} on ${b.d} (e1RM ≈ ${f(b.v)} ${u})`));
+  const days = Object.keys(s.daily || {}).sort();
+  L.push('', '## Daily log (calories, protein g, steps, water L)');
+  days.forEach(d => { const x = s.daily[d]; if (x && (x.kcal || x.protein || x.steps || x.water)) L.push(`- ${d}: ${x.kcal || '–'} kcal, ${x.protein || '–'} g, ${x.steps || '–'} steps, ${x.water || '–'} L`); });
+  return L.join('\n') + '\n';
+}

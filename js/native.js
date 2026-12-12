@@ -4,12 +4,12 @@ import * as C from './calc.js';
 const P = () => window.Capacitor?.Plugins?.ForgeNative || null;
 export const hasNative = () => !!P();
 
-export async function saveBackup(text, name) {
+export async function saveBackup(text, name, mime = 'application/json') {
   const p = P();
-  if (p) { try { const r = await p.saveFile({ name, mime: 'application/json', text }); return { ok: true, path: r.path }; } catch (e) { try { await p.shareFile({ name, mime: 'application/json', text }); return { ok: true, shared: true }; } catch (e2) { return { ok: false }; } } }
-  const b = new Blob([text], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); return { ok: true };
+  if (p) { try { const r = await p.saveFile({ name, mime, text }); return { ok: true, path: r.path }; } catch (e) { try { await p.shareFile({ name, mime, text }); return { ok: true, shared: true }; } catch (e2) { return { ok: false }; } } }
+  const b = new Blob([text], { type: mime }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); return { ok: true };
 }
-export const shareBackup = async (text, name) => { const p = P(); if (!p) return saveBackup(text, name); try { await p.shareFile({ name, mime: 'application/json', text }); return { ok: true }; } catch (e) { return { ok: false }; } };
+export const shareBackup = async (text, name, mime = 'application/json') => { const p = P(); if (!p) return saveBackup(text, name, mime); try { await p.shareFile({ name, mime, text }); return { ok: true }; } catch (e) { return { ok: false }; } };
 
 export const DEFAULT_REMINDERS = { workout: { on: false, time: '17:30' }, weigh: { on: false, time: '07:30' }, water: { on: false, time: '14:00' } };
 export function reminderList(s) {
