@@ -1,0 +1,69 @@
+/* Gym 101 guide, glossary terms, guided warm-up / cool-down (js/guide.js, js/warmup.js) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* icon tiles */
+.gd-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(182,255,60,.12);color:var(--acc)}
+.gd-ic svg{width:22px;height:22px}
+.gd-ic.lg{width:52px;height:52px;border-radius:16px}.gd-ic.lg svg{width:28px;height:28px}
+.gd-ic.sm{width:26px;height:26px;border-radius:8px;background:none}.gd-ic.sm svg{width:18px;height:18px}
+/* list rows */
+.gd-list{padding-bottom:8px}
+.gd-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border-top:1px solid var(--line);min-height:56px}
+.gd-list h3+.gd-row,.gd-list>.gd-row:first-child{border-top:0}
+.gd-row b{display:block;font-size:15px;line-height:1.3}.gd-row small{font-size:12.5px;color:var(--tx2)}
+.gd-row.read .gd-ic{background:rgba(255,255,255,.06);color:var(--tx2)}
+.gd-ck{width:24px;height:24px;border-radius:50%;background:rgba(75,227,143,.16);display:grid;place-items:center;flex:none}.gd-ck svg{width:14px;height:14px;color:var(--good)}
+.gd-chev{color:var(--tx3);font-size:20px;flex:none;padding-right:4px}
+.gd-link{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-color:rgba(182,255,60,.22)}
+.gd-link b{display:block}.gd-link small{font-size:12.5px;color:var(--tx2)}
+.gd-nudge{border-color:rgba(182,255,60,.25)}
+.gd-hero{background:linear-gradient(135deg,#1c3a1a 0%,#12304a 60%,#161f3d 100%);border-color:rgba(182,255,60,.25)}
+.gd-hero .mascot{margin:-6px 0 -8px -4px}
+.gd-empty{text-align:center;display:grid;justify-items:center;gap:6px}
+/* article */
+.gd-head{display:flex;gap:14px;align-items:center;margin:2px 0 14px}
+.gd-head h1,.gd-head h2{font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.gd-kick{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.gd-body{font-size:15.5px;line-height:1.55;color:#d5dcf0}
+.gd-body p{margin:0 0 10px}.gd-body p:last-child{margin-bottom:0}
+.gd-body h4{margin:12px 0 2px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2)}
+.gd-body .dots{margin-bottom:10px}.gd-body .dots:last-child{margin-bottom:0}
+.gd-body .steps{margin-bottom:10px}
+.gd-body b{color:var(--tx)}
+.gd-pn{justify-content:space-between;margin-bottom:6px}
+.gd-term{min-height:40px;padding:8px 12px;font-size:13.5px}
+/* glossary terms in running text */
+.gls{text-decoration:underline dotted rgba(56,225,196,.85);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:help;border-radius:4px;color:inherit}
+.gls:hover,.gls:focus-visible{background:rgba(56,225,196,.12)}
+.gl-sheet .btn .gd-ic{color:var(--acc)}
+/* warm-up card on the workout intro */
+.wu-chips{display:flex;flex-wrap:wrap;gap:6px}
+.wu-card .pill{min-width:60px}
+/* timer overlay */
+.wu{position:fixed;inset:0;z-index:46;background:var(--bg);overflow:auto;padding:calc(var(--safe-t) + 12px) 16px calc(24px + var(--safe-b));animation:fade .25s both}
+.wu-in{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+.wu-kick{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);margin-top:6px}
+.wu-name{font-size:28px;letter-spacing:-.02em;margin:4px 0 2px;line-height:1.15}
+.wu-amt{color:var(--tx2);font-weight:600}
+#wu-side{color:var(--acc2)}
+.wu-stage{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;margin:16px 0 10px}
+.wu-icon{width:120px;height:120px;border-radius:30px;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#1a2748,#0d1426);border:1px solid var(--line);color:var(--acc);flex:none}
+.wu-icon svg{width:64px;height:64px;stroke-width:1.6}
+.wu-fig{flex:1;min-width:0;max-width:220px}
+.wu-ring{position:relative;width:140px;height:140px;flex:none}
+.wu-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.wu-trk{fill:none;stroke:var(--card2);stroke-width:9}
+.wu-arc{fill:none;stroke:var(--acc);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.wu.rm .wu-arc{transition:none}
+.wu-t{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.wu-t b{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1}
+.wu-t small{font-size:12px;color:var(--tx2);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.wu-cues{margin:6px 0 10px}
+.wu-next{font-size:13.5px;color:var(--tx2);padding:10px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);margin-bottom:14px}
+.wu-next b{color:var(--tx)}
+.wu-ctl{display:flex;align-items:center;gap:12px;margin-top:auto}
+.wu-ctl .iconbtn{width:56px;height:56px;border-radius:18px;flex:none}
+.wu-ctl .wu-play{flex:1}
+.wu-play svg{width:18px;height:18px}
+.wu-done{text-align:center;justify-content:center}
+.wu-done h1{font-size:30px}
+@media (max-width:360px){.wu-icon{width:96px;height:96px}.wu-ring{width:118px;height:118px}.wu-t b{font-size:36px}.wu-name{font-size:24px}}

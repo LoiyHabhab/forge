@@ -12,6 +12,7 @@ import { MEALS, dayEntries, totals } from './food.js';
 import { backupReminder } from './backup.js';
 import * as E from './engine.js';
 import * as IN from './insights.js';
+import { guideNudge } from './guide.js';
 import { DAYS, animOf, entryFor, doneOn, streak, sessionMinutes, cardioMinutes } from './views1.js';
 
 const FY_SHOW = 2;
@@ -69,6 +70,7 @@ function forYou(s, today, e) {
       add(2, `<div class="card fy-miss"><h3>Missed ${DAYS[i]}'s workout</h3><p class="small muted" style="margin-bottom:12px">No stress — life happens. ${C.esc(s.plan.sessions[en.session].name)} is ready whenever you are; doing it today keeps your week on track.</p><div class="row"><button class="btn sm" data-act="startWorkout" data-key="${en.session}" data-type="lift">Do it today</button><button class="btn sm sec" data-act="skipMiss" data-k="${k}">Skip it</button></div></div>`); break; }
   }
   add(3, IN.coachCards(s, today));
+  add(5, guideNudge(s));
   if (s.logs.length) add(4, IN.weekCard(s, today));
   // nutrition tip: afternoon, food is being logged, protein well behind
   const tg = C.stateTargets(s, latestWeight(s)), L = dayEntries(s, today), pr = totals(L).p, h = new Date().getHours();

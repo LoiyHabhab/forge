@@ -10,6 +10,7 @@ import { A, go, render } from './core.js';
 import { mascotSVG } from './mascot.js';
 import { cardioMinutes, animOf } from './views1.js';
 import { restNotify, restCancel, buzz, wkShow, wkHide, wkActions, sleepHint } from './native.js';
+import { warmupCard, beginGate, cooldownButton } from './warmup.js';
 
 let ov = null, fig = null, restT = null, holdT = null, cardioT = null;
 const ac = () => getState().active;
@@ -86,7 +87,7 @@ function drawIntro(a) {
   <div class="card rdy"><h3>How are you today? <span class="tiny">30 sec · optional</span></h3>
   ${RQ.map(([k, l, opts]) => `<div class="rdy-q"><div class="small muted">${l}</div><div class="seg">${opts.map((o, v) => `<button data-w="rdy" data-k="${k}" data-v="${v}" class="${r[k] === v ? 'on' : ''}">${o}</button>`).join('')}</div>${k === 'sleep' ? sleepHint() : ''}</div>`).join('')}
   ${rd ? `<div class="rdy-res ${rd.mode}"><b>${rd.title}</b><p class="small">${rd.msg}</p>${rd.changes.length ? `<ul class="dots small">${rd.changes.map(c => `<li>${c}</li>`).join('')}</ul>` : ''}${rd.mode === 'recover' ? '<button class="btn sm sec" data-w="walk" style="margin-top:8px">Do an easy 20-min walk instead</button>' : ''}</div>` : '<p class="tiny" style="margin-top:4px">I\'ll adjust today\'s sets and weights if you\'re run down — never upwards.</p>'}</div>
-  <div class="card"><h3>1 · Warm up (5 min)</h3><ul class="dots"><li>2–3 min easy walk or bike to raise your heart rate</li><li>10 arm circles each way, 10 bodyweight squats, 10 hip hinges</li><li>Heavier lifts get lighter warm-up sets automatically (marked <b>W</b>)</li></ul></div>
+  ${warmupCard(a)}
   <div class="card"><h3>2 · Today's exercises</h3>${a.items.map((it, i) => `<div class="row" style="padding:7px 0"><span class="chip">${i + 1}</span><div class="grow"><b>${EX[it.id].name}</b><div class="muted small">${it.rx.kind === 'time' ? `${it.sets.filter(x => !x.warm).length} × ${it.rx.secs}s` : `${it.sets.filter(x => !x.warm).length} × ${it.rx.lo}–${it.rx.hi}`}${loadTxt(it)}${it.sug?.up && !it.adj ? ' <span class="up-tag">▲ heavier</span>' : ''}</div></div></div>`).join('')}</div>
   <div class="tip" style="margin-bottom:16px">Tap an exercise's animation to see exactly how to do it. Stop any exercise that causes sharp or joint pain.</div>
   <button class="btn" data-w="begin">Let's begin</button></div>`;
@@ -174,7 +175,7 @@ function onClick(e) {
   const b = e.target.closest('[data-w]'); if (!b) return;
   const a = ac(), w = b.dataset.w, it = a.items?.[a.idx];
   if (w === 'menu') return menu();
-  if (w === 'begin') { mutate(() => { a.step = 'ex'; }); return draw(); }
+  if (w === 'begin') { const go = () => { if (ac() !== a) return; mutate(() => { a.step = 'ex'; }); draw(); }; if (beginGate(a, go)) return; return go(); }
   if (w === 'rdy') {
     const today = C.dayKey();
     mutate(st => { a.rdy = { ...(a.rdy || {}), [b.dataset.k]: +b.dataset.v }; if (readiness(a.rdy)) { st.readiness = st.readiness || {}; st.readiness[today] = { ...a.rdy }; const ks = Object.keys(st.readiness).sort(); ks.slice(0, Math.max(0, ks.length - 60)).forEach(k => delete st.readiness[k]); } });
@@ -361,7 +362,7 @@ function drawDone(a) {
   ${sm.prs.length ? `<div class="card pr-card"><h3>🏆 ${sm.prs.length} new personal record${sm.prs.length > 1 ? 's' : ''}</h3><ul class="dots">${sm.prd.map(p => `<li>${p}</li>`).join('')}</ul></div>` : ''}
   ${skipped ? `<p class="small muted" style="margin-bottom:10px">${skipped} exercise${skipped > 1 ? 's' : ''} skipped — no problem, your progression just waits for next time.</p>` : ''}
   <div class="tip" style="margin-bottom:14px">Eat protein within a few hours, drink water, and sleep well — that's when you grow stronger. Your next weights are already updated based on today.</div>
-  <button class="btn" data-w="finish">Save workout</button></div>`;
+  ${cooldownButton()}<button class="btn" data-w="finish">Save workout</button></div>`;
   confetti(); haptic([40, 60, 40]);
 }
 function saveLog() {

@@ -19,6 +19,7 @@ import { bodyCard, openMeasureSheet } from './body.js';
 import * as PH from './photos.js';
 import { guardRebuild, misfits } from './planedit.js';
 import { markBackedUp, backupStatus } from './backup.js';
+import { guideLink, learnCard } from './guide.js';
 
 export function switchPhase(phase) {
   mutate(s => { s.profile.phase = phase; s.plan = generatePlan(s.profile, phase, C.dayKey()); s.calAdjust = 0; s.active = null; s.maint = null; });
@@ -93,7 +94,7 @@ A.delLog = async t => { if (await confirmSheet({ title: 'Delete workout?', body:
 
 export function libraryView(host) {
   const f = { q: '', eq: 'all' };
-  host.innerHTML = `<div class="top"><div><h1>Exercises</h1><div class="sub">Tap any exercise for an animated how-to</div></div></div><div class="search">${I.search}<input class="inp" id="q" placeholder="Search exercises or muscles"></div><div class="pill-row" style="margin-bottom:14px" id="eqs">${[['all', 'All'], ['machine', 'Machines'], ['dumbbell', 'Dumbbells'], ['bodyweight', 'Bodyweight'], ['cable', 'Cable'], ['barbell', 'Barbell'], ['cardio', 'Cardio']].map(([k, l]) => `<button class="pill ${k === 'all' ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div><div id="list"></div>`;
+  host.innerHTML = `<div class="top"><div><h1>Exercises</h1><div class="sub">Tap any exercise for an animated how-to</div></div></div>${guideLink()}<div class="search">${I.search}<input class="inp" id="q" placeholder="Search exercises or muscles"></div><div class="pill-row" style="margin-bottom:14px" id="eqs">${[['all', 'All'], ['machine', 'Machines'], ['dumbbell', 'Dumbbells'], ['bodyweight', 'Bodyweight'], ['cable', 'Cable'], ['barbell', 'Barbell'], ['cardio', 'Cardio']].map(([k, l]) => `<button class="pill ${k === 'all' ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div><div id="list"></div>`;
   const list = $('#list', host);
   const draw = () => { const q = f.q.toLowerCase(); list.innerHTML = EXERCISES.filter(e => (f.eq === 'all' || e.equip === f.eq) && (!q || (e.name + e.muscle + e.sec.join(' ')).toLowerCase().includes(q))).map(e => exRow(e.id, e.muscle + ' · ' + EQUIP_LABEL[e.equip], `data-go="/ex/${e.id}"`)).join('') || '<p class="muted">No matches.</p>'; };
   $('#q', host).oninput = e => { f.q = e.target.value; draw(); };
@@ -146,6 +147,7 @@ export function settingsView(host) {
   <div class="field"><label>Barbell exercises (muscle phase)</label>${seg('barbell', [['false', 'Off'], ['true', 'I can use a barbell']], p.barbell)}</div>
   <button class="btn" data-act="rebuild">Save & rebuild my plan</button><p class="tiny" style="margin-top:8px">Rebuilding keeps all history. Your current week schedule is regenerated.</p></div>
   <div class="card"><h3>Phase</h3><p class="small muted" style="margin-bottom:10px">Current: <b style="color:var(--tx)">${s.plan.phase === 'cut' ? 'Fat loss' : 'Muscle building'}</b></p><button class="btn sec" data-act="phase">${s.plan.phase === 'cut' ? 'Switch to muscle building' : 'Switch to fat loss'}</button></div>
+  ${learnCard(s)}
   <div class="card"><h3>App</h3><div class="field"><label>Units</label><div class="seg" data-useg>${[['kg', 'kg'], ['lb', 'lb']].map(([v, l]) => `<button class="${u === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div></div>
   <div class="row sp" style="margin-bottom:10px"><span>Sounds</span><button class="pill ${s.settings.sound ? 'on' : ''}" data-act="tog" data-k="sound">${s.settings.sound ? 'On' : 'Off'}</button></div>
   <div class="row sp"><span>Vibration</span><button class="pill ${s.settings.vibrate ? 'on' : ''}" data-act="tog" data-k="vibrate">${s.settings.vibrate ? 'On' : 'Off'}</button></div></div>
