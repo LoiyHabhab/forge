@@ -29,26 +29,9 @@ object ForgeWidgets {
     private const val KEY_DATA = "data"
     private const val KEY_DAY = "day"
 
-    private val FRAMES = mapOf(
-        "happy" to intArrayOf(
-            R.drawable.mascot_happy_0, R.drawable.mascot_happy_1, R.drawable.mascot_happy_2,
-            R.drawable.mascot_happy_3, R.drawable.mascot_happy_4, R.drawable.mascot_happy_5
-        ),
-        "party" to intArrayOf(
-            R.drawable.mascot_party_0, R.drawable.mascot_party_1, R.drawable.mascot_party_2,
-            R.drawable.mascot_party_3, R.drawable.mascot_party_4, R.drawable.mascot_party_5
-        ),
-        "sleepy" to intArrayOf(
-            R.drawable.mascot_sleepy_0, R.drawable.mascot_sleepy_1, R.drawable.mascot_sleepy_2,
-            R.drawable.mascot_sleepy_3, R.drawable.mascot_sleepy_4, R.drawable.mascot_sleepy_5
-        ),
-        "grey" to intArrayOf(
-            R.drawable.mascot_grey_0, R.drawable.mascot_grey_1, R.drawable.mascot_grey_2,
-            R.drawable.mascot_grey_3, R.drawable.mascot_grey_4, R.drawable.mascot_grey_5
-        )
-    )
     private val MASCOT_IDS = intArrayOf(
-        R.id.mascot_0, R.id.mascot_1, R.id.mascot_2, R.id.mascot_3, R.id.mascot_4, R.id.mascot_5
+        R.id.mascot_0, R.id.mascot_1, R.id.mascot_2, R.id.mascot_3,
+        R.id.mascot_4, R.id.mascot_5, R.id.mascot_6, R.id.mascot_7
     )
     private val WEEK_L = intArrayOf(
         R.id.week_l_0, R.id.week_l_1, R.id.week_l_2, R.id.week_l_3, R.id.week_l_4, R.id.week_l_5, R.id.week_l_6
@@ -108,25 +91,31 @@ object ForgeWidgets {
     fun streakViews(ctx: Context): RemoteViews {
         val v = RemoteViews(ctx.packageName, R.layout.widget_streak)
         v.setOnClickPendingIntent(android.R.id.background, openAppIntent(ctx, 1001, null))
-        // Before any data arrives: grey flame, "0 · start a streak".
+        // Before any data arrives: grey mascot, "0 · start a streak".
         val loaded = load(ctx)
         val d = loaded?.first ?: JSONObject()
         val stale = loaded?.second ?: false
         val streak = d.optInt("streak", 0).coerceAtLeast(0)
         val trained = d.optBoolean("trainedToday", false) && !stale
+        // Mascot state: "ready" (grey, streak 0), "celebrate" once trained today; otherwise he keeps
+        // curling ("idle") during the day and gets "sleepy" from 18:00. Milestones: belt at 7 days,
+        // crown + gold glow at 30.
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         val mood = when {
-            streak == 0 && !trained -> "grey"
-            trained -> "party"
-            else -> "sleepy"
+            streak == 0 && !trained -> "ready"
+            trained -> "celebrate"
+            hour >= 18 -> "sleepy"
+            else -> "idle"
         }
-        val frames = FRAMES.getValue(mood)
-        for (i in MASCOT_IDS.indices) v.setImageViewResource(MASCOT_IDS[i], frames[i])
+        val tier = if (mood == "ready") 0 else if (streak >= 30) 2 else if (streak >= 7) 1 else 0
+        val frames = MascotFrames.SETS["${mood}_$tier"] ?: MascotFrames.SETS.getValue("idle_0")
+        for (i in MASCOT_IDS.indices) v.setImageViewResource(MASCOT_IDS[i], frames[i % frames.size])
         v.setTextViewText(R.id.streak_number, streak.toString())
         v.setTextColor(
             R.id.streak_number,
             when (mood) {
-                "party" -> Color.parseColor("#B6FF3C")
-                "grey" -> Color.parseColor("#8A93A6")
+                "celebrate" -> Color.parseColor("#B6FF3C")
+                "ready" -> Color.parseColor("#8A93A6")
                 else -> Color.WHITE
             }
         )
@@ -134,7 +123,7 @@ object ForgeWidgets {
             R.id.streak_label,
             ctx.getString(if (streak == 0 && !trained) R.string.widget_start_streak else R.string.widget_day_streak)
         )
-        v.setViewVisibility(R.id.streak_hint, if (mood == "sleepy") View.VISIBLE else View.GONE)
+        v.setViewVisibility(R.id.streak_hint, if (mood == "sleepy" || mood == "idle") View.VISIBLE else View.GONE)
         return v
     }
 

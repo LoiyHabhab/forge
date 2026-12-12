@@ -5,6 +5,7 @@ import { EX, EQUIP_LABEL } from './exercises.js';
 import { weekNumber, prescribe, suggestLoad, lastLog, warmupFor, rpeText, allowed, isDeload } from './plan.js';
 import { mountFigure } from './figure.js';
 import { A, go, render } from './core.js';
+import { mascotSVG } from './mascot.js';
 import { cardioMinutes, animOf } from './views1.js';
 import { restNotify, restCancel, buzz, wkShow, wkHide, wkActions } from './native.js';
 
@@ -264,7 +265,7 @@ function summarize(a) {
 function drawDone(a) {
   const sm = summarize(a), dur = Math.round((Date.now() - a.started) / 1000);
   const u = units();
-  ov.innerHTML = `<div class="wk-in"><div style="text-align:center;padding:30px 0 10px"><div style="font-size:64px">🏆</div><h1 style="font-size:30px;margin:6px 0">Workout complete!</h1><p class="muted">${C.esc(a.name)}</p></div>
+  ov.innerHTML = `<div class="wk-in"><div style="text-align:center;padding:30px 0 10px"><div class="mz-hero">${mascotSVG(sm.prs.length ? 'cheer' : 'celebrate', { size: 150 })}</div><h1 style="font-size:30px;margin:6px 0">Workout complete!</h1><p class="muted">${C.esc(a.name)}</p></div>
   <div class="grid3" style="margin:14px 0"><div class="stat"><b>${Math.max(1, Math.round(dur / 60))}</b><span>minutes</span></div><div class="stat"><b>${sm.sets}</b><span>sets</span></div><div class="stat"><b>${sm.vol ? Math.round(u === 'lb' ? C.kgToLb(sm.vol) : sm.vol).toLocaleString() : '–'}</b><span>${C.uW(u)} lifted</span></div></div>
   ${sm.prs.length ? `<div class="card" style="border-color:rgba(255,179,71,.45)"><h3>🎖 New personal records</h3><ul class="dots">${sm.prs.map(p => `<li>${p}</li>`).join('')}</ul></div>` : ''}
   <div class="tip" style="margin-bottom:14px">Eat protein within a few hours, drink water, and sleep well — that's when you grow stronger. Your next weights are already updated based on today.</div>

@@ -3,6 +3,7 @@ import { getState, mutate, replaceAll, blank } from './store.js';
 import * as C from './calc.js';
 import { generatePlan } from './plan.js';
 import { A, go, render } from './core.js';
+import { mascotSVG } from './mascot.js';
 
 const D = { step: 0, units: 'kg', sex: 'male', age: '', height: '', feet: '', inch: '', weight: '', goal: '', useAI: false, aiKey: '', experience: 'beginner', days: 3, workDays: [0, 2, 4], workTime: '17:30', activity: 'light', equip: 'gym', injuries: [], name: '' };
 const STEPS = 6;
@@ -12,7 +13,7 @@ const wKg = v => D.units === 'lb' ? C.lbToKg(+v) : +v;
 export function onboarding(host) {
   const draw = () => {
     const s = D.step; let body = '', next = 'Continue';
-    if (s === 0) body = `<div style="margin:auto 0;text-align:center"><div style="font-size:64px;margin-bottom:8px">💪</div><h1>Welcome to Forge</h1><p class="lead">Your personal coach in your pocket. I'll build a plan around <b>your</b> body, show you exactly how to use every machine, and adapt as you progress.</p>
+    if (s === 0) body = `<div style="margin:auto 0;text-align:center"><div class="mz-hero">${mascotSVG('wave', { size: 150 })}</div><h1>Welcome to Forge</h1><p class="lead">Your personal coach in your pocket. I'll build a plan around <b>your</b> body, show you exactly how to use every machine, and adapt as you progress.</p>
       <div class="card" style="text-align:left"><ul class="dots"><li>Lose weight safely first, then build muscle</li><li>Animated how-to for every exercise</li><li>Tracks sets, weights, and body trend — works offline</li></ul></div></div>`, next = "Let's go";
     if (s === 1) body = `<h1>About you</h1><p class="lead">Used only to estimate your calorie needs. Stays on this phone.</p>
       <div class="field"><label>Name (optional)</label><input class="inp" id="o-name" value="${D.name}" placeholder="What should I call you?"></div>

@@ -83,11 +83,13 @@ Events (`ForgeNative.addListener(name, cb)`):
 **Widget data** (`setWidgetData`):
 `{name, streak, trainedToday, todayTitle, todaySub, todayType: 'lift'|'cardio'|'rest', todayDone, todayRoute,
 week: [7 × {l: 'M', s: 'done'|'planned'|'rest'|'today'|'missed'}], steps, stepsGoal, goalPct (0..1), weightText}`.
-Widgets: **Streak** (2×2, animated flame mascot: grey at 0, celebrating when `trainedToday`, sleepy
-with "Train today to keep it!" otherwise) and **Today** (4×2: title/sub, week dots, steps ring,
+Widgets: **Streak** (2×2, animated mascot "Blaze", 8 frames at 250 ms: grey "ready?" at 0, celebrating when
+`trainedToday`, otherwise curling a dumbbell during the day and sleepy from 18:00 with "Train today to keep it!";
+champion belt from a 7-day streak, crown + gold glow from 30) and **Today** (4×2: title/sub, week dots, steps ring,
 Start button opening `todayRoute`, "Completed ✓ nice work" when `todayDone`). If the snapshot is
 from an earlier day the widgets stop claiming "trained today" and ask to open the app. They redraw
-on each push, on app start and every 30 min. Mascot art: `scripts/gen-widget-art.py`.
+on each push, on app start and every 30 min. Mascot art: `scripts/gen-widget-art.py` renders `js/mascot.js` (the in-app mascot) to WebP frames in
+`res/drawable-nodpi` and writes `MascotFrames.kt`; run it locally (needs Pillow + Playwright) and commit the output.
 
 **Workout notification** `w` = `{title, exercise, detail, setLabel, restEndsAtEpochMs: number|null,
 actions: [{id, label}] (max 3), ongoing?: boolean (default true)}`. Silent channel `workout`; when

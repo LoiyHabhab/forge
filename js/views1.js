@@ -6,6 +6,7 @@ import { weekNumber, prescribe, isDeload, weeklyReview, trendSeries, mondayOf, a
 import { ring, lineChart } from './charts.js';
 import { thumbSVG } from './figure.js';
 import { A, go, render } from './core.js';
+import { mascotSVG } from './mascot.js';
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const animOf = id => EX[id]?.anim || id;
@@ -70,13 +71,13 @@ export function todayView(host) {
   const nextLift = (() => { for (let i = 1; i < 8; i++) { const k = C.addDays(today, i), en = entryFor(s, k); if (en.type !== 'rest') return { k, en }; } })();
   const weekStrip = DAYS.map((n, i) => { const k = C.addDays(monday, i), en = s.plan.sched[i], dn = en.type !== 'rest' && s.logs.some(l => l.d === k); return `<div class="day ${en.type} ${k === today ? 'today' : ''} ${dn ? 'done' : ''}"><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i></div>`; }).join('');
   host.innerHTML = `<div class="stagger">
-  <div class="top"><div><h1>${greet}${p.name ? ', ' + C.esc(p.name) : ''}</h1><div class="sub">${C.fmtDate(today, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div><div class="chip ${st ? 'warn' : ''}" style="font-size:14px">${st ? '<span style="color:var(--warn);width:16px;display:inline-block">' + I.flame + '</span>' : ''}${st} day${st === 1 ? '' : 's'}</div></div>
+  <div class="top"><div><h1>${greet}${p.name ? ', ' + C.esc(p.name) : ''}</h1><div class="sub">${C.fmtDate(today, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div><div class="chip mz-chip ${st ? 'warn' : ''}" style="font-size:14px">${mascotSVG(!st ? 'ready' : s.logs.some(l => l.d === today) ? 'idle' : 'sleepy', { size: 34, tier: st >= 30 ? 2 : st >= 7 ? 1 : 0 })}${st} day${st === 1 ? '' : 's'}</div></div>
   ${hero}
   ${(() => { const un = (s.aiLog || []).filter(x => !x.seen).slice(-1)[0]; return un ? `<div class="card" style="border-color:rgba(56,225,196,.4)"><h3>🤖 Your coach updated your plan</h3><p class="small" style="margin-bottom:${un.changes?.length ? 6 : 12}px">${C.esc(un.summary)}</p>${un.changes?.length ? `<ul class="dots" style="margin-bottom:12px">${un.changes.map(c => `<li>${C.esc(c)}</li>`).join('')}</ul>` : ''}<div class="row"><button class="btn sm" data-act="aiLogOk">Got it</button>${s.planBackup ? '<button class="btn sm sec" data-act="aiUndo">Undo</button>' : ''}</div></div>` : ''; })()}
   ${catchup}
   ${s.plan.phase === 'cut' && trend <= goal && s.weights.length > 3 ? `<div class="card" style="border-color:rgba(75,227,143,.4)"><h3>🎉 Goal reached!</h3><p class="muted small" style="margin-bottom:12px">Your trend weight hit your goal. Ready to start building muscle? I'll switch you to a strength-focused plan with a small calorie surplus.</p><button class="btn" data-act="toBuild">Start muscle phase</button></div>` : ''}
   ${report}
-  <button class="card" data-go="/coach" style="width:100%;text-align:left;display:flex;gap:14px;align-items:center"><div style="font-size:30px">🤖</div><div class="grow"><b>Ask your AI coach</b><div class="muted small">Weekly review, plan tweaks, any question</div></div><span style="color:var(--tx3)">›</span></button>
+  <button class="card" data-go="/coach" style="width:100%;text-align:left;display:flex;gap:14px;align-items:center">${mascotSVG('idle', { size: 46 })}<div class="grow"><b>Ask your AI coach</b><div class="muted small">Weekly review, plan tweaks, any question</div></div><span style="color:var(--tx3)">›</span></button>
   <div class="card"><h3>This week <a data-go="/plan">Full plan</a></h3><div class="week">${weekStrip}</div></div>
   ${review ? `<div class="card" style="border-color:${review.status === 'good' ? 'rgba(75,227,143,.35)' : 'rgba(255,179,71,.4)'}"><h3>Weekly check-in <span class="chip ${review.status === 'good' ? 'good' : 'warn'}">${review.status === 'good' ? 'On track' : review.status === 'slow' ? 'Adjust' : 'Adjust'}</span></h3><p class="small">Trend: <b>${review.rate >= 0 ? '+' : ''}${C.dispW(review.rate, u, 2)} ${C.uW(u)}/week</b>. ${review.msg}</p>${review.adj && s.dismissed.rev !== today && Math.abs(s.calAdjust + review.adj) <= 400 ? `<div class="row" style="margin-top:12px"><button class="btn sm" data-act="applyAdj" data-adj="${review.adj}">Apply ${review.adj > 0 ? '+' : ''}${review.adj} kcal</button><button class="btn sm sec" data-act="dismissAdj">Not now</button></div>` : ''}</div>` : ''}
   <div class="card"><h3>Weight ${daysSinceW >= 3 ? '<span class="chip warn">Weigh-in due</span>' : ''}</h3>

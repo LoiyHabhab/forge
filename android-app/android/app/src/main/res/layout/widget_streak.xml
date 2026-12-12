@@ -23,42 +23,56 @@
             android:layout_height="match_parent"
             android:contentDescription="@string/widget_mascot_desc"
             android:scaleType="fitCenter"
-            android:src="@drawable/mascot_happy_0" />
+            android:src="@drawable/mascot_idle_0_0" />
         <ImageView
             android:id="@+id/mascot_1"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@string/widget_mascot_desc"
             android:scaleType="fitCenter"
-            android:src="@drawable/mascot_happy_1" />
+            android:src="@drawable/mascot_idle_0_1" />
         <ImageView
             android:id="@+id/mascot_2"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@string/widget_mascot_desc"
             android:scaleType="fitCenter"
-            android:src="@drawable/mascot_happy_2" />
+            android:src="@drawable/mascot_idle_0_2" />
         <ImageView
             android:id="@+id/mascot_3"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@string/widget_mascot_desc"
             android:scaleType="fitCenter"
-            android:src="@drawable/mascot_happy_3" />
+            android:src="@drawable/mascot_idle_0_3" />
         <ImageView
             android:id="@+id/mascot_4"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@string/widget_mascot_desc"
             android:scaleType="fitCenter"
-            android:src="@drawable/mascot_happy_4" />
+            android:src="@drawable/mascot_idle_0_4" />
         <ImageView
             android:id="@+id/mascot_5"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@string/widget_mascot_desc"
             android:scaleType="fitCenter"
-            android:src="@drawable/mascot_happy_5" />
+            android:src="@drawable/mascot_idle_0_5" />
+        <ImageView
+            android:id="@+id/mascot_6"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_mascot_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/mascot_idle_0_6" />
+        <ImageView
+            android:id="@+id/mascot_7"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/widget_mascot_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/mascot_idle_0_7" />
     </ViewFlipper>
 
     <TextView

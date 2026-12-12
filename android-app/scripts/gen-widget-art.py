@@ -1,4 +1,4 @@
-"""Generates the widget art (flame mascot frames, week dots) as Android vector drawables.
+"""Generates the widget art: mascot frames (WebP, rendered from the web mascot) and week dots (vector drawables).
 
 Usage: python3 scripts/gen-widget-art.py android/app/src/main/res
 """
@@ -17,15 +17,6 @@ def star(cx, cy, s):
     k = s * 0.28
     return (f"M{cx},{cy-s} L{cx+k},{cy-k} L{cx+s},{cy} L{cx+k},{cy+k} L{cx},{cy+s} "
             f"L{cx-k},{cy+k} L{cx-s},{cy} L{cx-k},{cy-k} Z")
-
-def outer(tip):
-    # Flame body with a side lick; tip = x of the top point (flicker).
-    return (f"M{tip},8 C{tip+12},26 82,38 82,62 C82,82 68,94 50,94 C32,94 18,82 18,62 "
-            f"C18,48 26,40 32,32 C34,42 38,46 42,48 C40,34 {tip-6},20 {tip},8 Z")
-
-def inner(tip):
-    return (f"M{tip},38 C{tip+8},50 68,58 68,71 C68,83 60,89 50,89 C40,89 32,83 32,71 "
-            f"C32,60 {tip-8},52 {tip},38 Z")
 
 def grad(x1, y1, x2, y2, c1, c2):
     return (f'<aapt:attr name="android:fillColor"><gradient android:type="linear" '
@@ -49,92 +40,41 @@ def vector(body, size=96):
             f'xmlns:aapt="http://schemas.android.com/aapt" android:width="{size}dp" android:height="{size}dp" '
             f'android:viewportWidth="100" android:viewportHeight="100">\n{body}\n</vector>\n')
 
-PALETTES = {
-    'happy':  dict(o1='#FFFF7A2F', o2='#FFFFB23C', i1='#FFB6FF3C', i2='#FFEFFFB0', alpha=1),
-    'party':  dict(o1='#FFFF6A2A', o2='#FFFFC23C', i1='#FFB6FF3C', i2='#FFF7FFC8', alpha=1),
-    'sleepy': dict(o1='#FFB0663F', o2='#FFC4905A', i1='#FF9DB872', i2='#FFC9D3A6', alpha=0.7),
-    'grey':   dict(o1='#FF5B6478', o2='#FF8A93A6', i1='#FFAEB5C2', i2='#FFD5DAE3', alpha=1),
-}
 DARK = '#FF0A0F1E'
 
-def face(mood, blink):
-    p = []
-    if mood == 'party':
-        p.append(stroke("M38,70 Q42,64 46,70", DARK, 2.6))
-        p.append(stroke("M54,70 Q58,64 62,70", DARK, 2.6))
-        p.append(fill("M43,76 Q50,76 57,76 Q56,85 50,85 Q44,85 43,76 Z", DARK))
-        p.append(fill("M46,81 Q50,79 54,81 Q52,84 50,84 Q48,84 46,81 Z", '#FFFF6B8A'))
-    elif mood == 'sleepy':
-        p.append(stroke("M38,69 Q42,72 46,69", DARK, 2.2))
-        p.append(stroke("M54,69 Q58,72 62,69", DARK, 2.2))
-        p.append(stroke("M46,80 Q50,77.5 54,80", DARK, 2.0))
-    else:
-        if blink:
-            p.append(stroke("M38,69 L46,69", DARK, 2.4))
-            p.append(stroke("M54,69 L62,69", DARK, 2.4))
-        else:
-            p.append(fill(ellipse(42, 68, 4.6, 5.6), '#FFFFFFFF'))
-            p.append(fill(ellipse(58, 68, 4.6, 5.6), '#FFFFFFFF'))
-            p.append(fill(circle(43, 69, 2.7), DARK))
-            p.append(fill(circle(59, 69, 2.7), DARK))
-            p.append(fill(circle(44, 67.6, 0.9), '#FFFFFFFF'))
-            p.append(fill(circle(60, 67.6, 0.9), '#FFFFFFFF'))
-        if mood == 'grey':
-            p.append(stroke("M45,79 L55,79", DARK, 2.0))
-        else:
-            p.append(stroke("M44,77 Q50,83 56,77", DARK, 2.3))
-    if mood in ('happy', 'party'):
-        p.append(fill(circle(35.5, 76, 3), '#FFFF6B8A', 0.55))
-        p.append(fill(circle(64.5, 76, 3), '#FFFF6B8A', 0.55))
-    return '\n'.join(p)
-
-def frame(mood, sx, sy, rot, ty, tip, blink=False, extras=''):
-    c = PALETTES[mood]
-    body = (f'<path android:pathData="{outer(tip)}" android:fillAlpha="{c["alpha"]}">'
-            f'{grad(50, 8, 50, 94, c["o1"], c["o2"])}</path>\n'
-            f'<path android:pathData="{inner(tip)}" android:fillAlpha="{c["alpha"]}">'
-            f'{grad(50, 38, 50, 89, c["i1"], c["i2"])}</path>\n' + face(mood, blink))
-    g = (f'<group android:pivotX="50" android:pivotY="94" android:scaleX="{sx}" android:scaleY="{sy}" '
-         f'android:rotation="{rot}" android:translateY="{ty}">\n{body}\n</group>')
-    # Outer group leaves headroom for bounces and sparkles.
-    g = f'<group android:pivotX="50" android:pivotY="97" android:scaleX="0.92" android:scaleY="0.92">\n{g}\n</group>'
-    return vector(g + ('\n' + extras if extras else ''))
-
-def sparkles(i):
-    sets = [
-        [(16, 18, 5, '#FFB6FF3C'), (86, 26, 4, '#FFFFFFFF')],
-        [(12, 34, 4, '#FFFFD23C'), (84, 12, 6, '#FFB6FF3C'), (90, 44, 3, '#FFFFFFFF')],
-        [(20, 10, 6, '#FFFFFFFF'), (88, 30, 5, '#FFFFD23C')],
-        [(10, 24, 5, '#FFB6FF3C'), (80, 8, 4, '#FFFFFFFF'), (90, 40, 5, '#FFB6FF3C')],
-        [(18, 40, 4, '#FFFFFFFF'), (86, 18, 5, '#FFFFD23C')],
-        [(14, 14, 6, '#FFFFD23C'), (88, 36, 4, '#FFB6FF3C')],
-    ]
-    return '\n'.join(fill(star(x, y, s), col) for x, y, s, col in sets[i])
-
-def zzz(i):
-    out = []
-    for k, (x, y, s) in enumerate([(74, 30, 5), (82, 18, 6.5)]):
-        yy = y - (i % 3) * 2
-        a = 0.35 + 0.3 * ((i + k) % 3)
-        out.append(stroke(f"M{x},{yy} h{s} l-{s},{s} h{s}", '#FFAEB5C2', 1.8, round(a, 2)))
-    return '\n'.join(out)
-
-FRAMES = {
-    # sx, sy, rot, ty, tip, blink
-    'happy':  [(1, 1, 0, 0, 50, 0), (1.03, 0.96, 0, 0, 53, 0), (1, 1.03, -3, 0, 48, 0),
-               (1, 1, 0, 0, 51, 1), (0.98, 1.04, 3, 0, 47, 0), (1.02, 0.98, 0, 0, 52, 0)],
-    'party':  [(1.06, 0.92, 0, 0, 50, 0), (0.97, 1.04, -4, -5, 53, 0), (0.96, 1.05, 0, -8, 47, 0),
-               (0.97, 1.04, 4, -5, 52, 0), (1.06, 0.92, 0, 0, 49, 0), (1, 1, 0, -2, 51, 0)],
-    'sleepy': [(0.9, 0.86, -2, 0, 50, 0), (0.91, 0.85, -1, 0, 51, 0), (0.92, 0.84, 0, 0, 50, 0),
-               (0.91, 0.85, 1, 0, 49, 0), (0.9, 0.86, 2, 0, 50, 0), (0.9, 0.87, 0, 0, 50, 0)],
-    'grey':   [(0.92, 0.9, 0, 0, 50, 0), (0.93, 0.89, 0, 0, 50, 0), (0.92, 0.9, 0, 0, 50, 1),
-               (0.92, 0.91, 0, 0, 50, 0), (0.91, 0.9, 0, 0, 50, 0), (0.92, 0.9, 0, 0, 50, 0)],
-}
-for mood, frames in FRAMES.items():
-    for i, (sx, sy, rot, ty, tip, blink) in enumerate(frames):
-        extras = sparkles(i) if mood == 'party' else zzz(i) if mood == 'sleepy' else ''
-        with open(os.path.join(D, f'mascot_{mood}_{i}.xml'), 'w') as f:
-            f.write(frame(mood, sx, sy, rot, ty, tip, bool(blink), extras))
+# ---- mascot (Blaze) ---------------------------------------------------------------------------
+# The widget shows the same character as the web app: js/mascot.js + css/app.css are rendered by
+# gen-mascot-frames.cjs (needs Node + Playwright/Chromium, local only) and stored as lossy WebP in
+# drawable-nodpi. The frames and MascotFrames.kt are committed; CI never runs this script.
+import glob, subprocess, tempfile
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__))
+ND = os.path.join(RES, 'drawable-nodpi')
+os.makedirs(ND, exist_ok=True)
+for old in glob.glob(os.path.join(D, 'mascot_*.xml')) + glob.glob(os.path.join(ND, 'mascot_*.webp')):
+    os.remove(old)
+env = dict(os.environ)
+if 'NODE_PATH' not in env:
+    env['NODE_PATH'] = subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True).stdout.strip()
+names = []
+with tempfile.TemporaryDirectory() as tmp:
+    subprocess.run(['node', os.path.join(HERE, 'gen-mascot-frames.cjs'), tmp, '240'], check=True, env=env)
+    for png in sorted(glob.glob(os.path.join(tmp, 'mascot_*.png'))):
+        name = os.path.basename(png)[:-4]
+        Image.open(png).convert('RGBA').save(os.path.join(ND, name + '.webp'), 'WEBP', quality=88, method=6)
+        names.append(name)
+sets = {}
+for n in names:
+    sets.setdefault(n.rsplit('_', 1)[0], []).append(n)
+kt = ['// Generated by android-app/scripts/gen-widget-art.py; do not edit.', 'package app.forge.gym', '',
+      '/** Widget mascot frame sets: "<state>_<tier>" -> 8 drawables (250 ms each). */', 'internal object MascotFrames {',
+      '    val SETS: Map<String, IntArray> = mapOf(']
+for key in sorted(sets):
+    ids = ', '.join('R.drawable.' + n for n in sorted(sets[key]))
+    kt.append(f'        "{key[len("mascot_"):]}" to intArrayOf({ids}),')
+kt += ['    )', '}', '']
+with open(os.path.join(RES, '..', 'java', 'app', 'forge', 'gym', 'MascotFrames.kt'), 'w') as f:
+    f.write('\n'.join(kt))
 
 def small(body):
     return ('<?xml version="1.0" encoding="utf-8"?>\n'

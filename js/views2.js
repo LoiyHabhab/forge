@@ -7,6 +7,7 @@ import { lineChart, bars, ring } from './charts.js';
 import { mountFigure } from './figure.js';
 import { exRow, animOf, streak } from './views1.js';
 import { A, go, render } from './core.js';
+import { mascotSVG } from './mascot.js';
 import * as H from './health.js';
 import { buildReport } from './report.js';
 import * as N from './native.js';
@@ -44,7 +45,7 @@ export function progressView(host) {
   ${(() => { const st = []; const lb = []; for (let i = 13; i >= 0; i--) { const k = C.addDays(today, -i); st.push((s.daily[k] || {}).steps || 0); lb.push(C.parseKey(k).getDate()); } return st.some(x => x) ? `<div class="card"><h3>Daily steps <span class="muted small">14 days · avg ${Math.round(st.filter(x => x).reduce((a, b) => a + b, 0) / Math.max(1, st.filter(x => x).length)).toLocaleString()}</span></h3>${bars({ vals: st, labels: lb, h: 120, max: Math.max(...st, 1), fmt: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v })}</div>` : ''; })()}
   <div class="card"><h3>Waist & measurements <a data-act="logMeasure">Add</a></h3>${s.measures.length ? lineChart({ pts: s.measures.filter(m => m.waist).map(m => ({ d: m.d, y: +(u === 'lb' ? m.waist / 2.54 : m.waist).toFixed(1) })), fmt: v => v.toFixed(0), unit: u === 'lb' ? ' in' : ' cm', h: 140 }) : '<p class="muted small">Waist often drops even when the scale stalls. Log it every 2–4 weeks.</p>'}</div>
   <div class="card"><h3>Personal records</h3>${prs.length ? prs.map(([id, v]) => `<button class="ex-row" data-go="/ex/${id}"><div class="grow"><b>${EX[id].name}</b><span>${C.dispW(v.w, u)} ${C.uW(u)} × ${v.r} · est. 1RM ${C.dispW(v.v, u, 0)}</span></div><span class="muted small">${C.fmtDate(v.d)}</span></button>`).join('') : '<p class="muted small">Complete a workout to start tracking records.</p>'}</div>
-  <div class="card"><h3>History</h3>${[...s.logs].reverse().slice(0, 30).map(l => `<button class="ex-row" data-go="/log/${l.id}"><div class="grow"><b>${C.esc(l.name)}</b><span>${C.fmtDate(l.d, { weekday: 'short', month: 'short', day: 'numeric' })} · ${l.type === 'cardio' ? l.mins + ' min' : Math.round((l.durationSec || 0) / 60) + ' min · ' + (l.exercises || []).reduce((a, e) => a + e.sets.filter(x => !x.warm).length, 0) + ' sets'}</span></div>${l.prs?.length ? '<span class="chip warn">PR</span>' : ''}</button>`).join('') || '<p class="muted small">No workouts yet — your first one is waiting on the Today tab.</p>'}</div></div>`;
+  <div class="card"><h3>History</h3>${[...s.logs].reverse().slice(0, 30).map(l => `<button class="ex-row" data-go="/log/${l.id}"><div class="grow"><b>${C.esc(l.name)}</b><span>${C.fmtDate(l.d, { weekday: 'short', month: 'short', day: 'numeric' })} · ${l.type === 'cardio' ? l.mins + ' min' : Math.round((l.durationSec || 0) / 60) + ' min · ' + (l.exercises || []).reduce((a, e) => a + e.sets.filter(x => !x.warm).length, 0) + ' sets'}</span></div>${l.prs?.length ? '<span class="chip warn">PR</span>' : ''}</button>`).join('') || '<div class="mz-row">' + mascotSVG('ready', { size: 84 }) + '<p class="muted small grow">No workouts yet — your first one is waiting on the Today tab.</p></div>'}</div></div>`;
 }
 A.rng = t => { sessionStorage.setItem('rng', t.dataset.v); render(); };
 A.logMeasure = () => {

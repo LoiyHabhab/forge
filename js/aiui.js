@@ -4,12 +4,13 @@ import { getState, mutate } from './store.js';
 import * as AI from './ai.js';
 import * as C from './calc.js';
 import { A, go, render } from './core.js';
+import { mascotSVG } from './mascot.js';
 
 const errText = m => m === 'bad_key' ? 'That API key was rejected.' : m === 'offline' ? "Couldn't reach Claude — check your connection." : m === 'rate' ? 'Rate limited — try again in a minute.' : m === 'no_key' ? 'Add your API key first (Settings → AI Coach).' : 'The coach could not produce a valid plan (' + m.slice(0, 120) + '). Your current plan is unchanged.';
 
 // opts: { auto:boolean (apply without asking), extra:string }
 export async function aiBuildFlow(opts = {}) {
-  const wait = sheet('<div style="text-align:center;padding:18px 0"><div style="font-size:44px">🤖</div><h2 style="margin:8px 0 4px">Designing your plan…</h2><p class="muted small">Your coach is reading your profile and building a week that fits your goal, equipment and limits. This takes about 10–20 seconds.</p></div>');
+  const wait = sheet('<div style="text-align:center;padding:18px 0"><div class="mz-hero">' + mascotSVG('think', { size: 96 }) + '</div><h2 style="margin:8px 0 4px">Designing your plan…</h2><p class="muted small">Your coach is reading your profile and building a week that fits your goal, equipment and limits. This takes about 10–20 seconds.</p></div>');
   let v;
   try { v = await AI.buildPlan(opts.extra || ''); } catch (e) { wait.close(); toast(errText(String(e.message))); return false; }
   wait.close();

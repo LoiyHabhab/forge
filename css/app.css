@@ -125,3 +125,61 @@ canvas.confetti{position:fixed;inset:0;pointer-events:none;z-index:100;width:100
 /* onboarding fits one screen (no bottom nav there) */
 #app:has(.ob){padding-bottom:calc(14px + var(--safe-b))}
 .ob{min-height:calc(100vh - var(--safe-t) - 30px - var(--safe-b));min-height:calc(100dvh - var(--safe-t) - 30px - var(--safe-b))}
+/* mascot (Blaze) — markup from js/mascot.js; loops are multiples of .25s so the widget frames (4 fps) loop cleanly */
+.mascot{display:block;overflow:visible;flex:none;-webkit-user-select:none;user-select:none}
+.mz-breathe{animation:mzBreathe 3s ease-in-out infinite}
+@keyframes mzBreathe{50%{transform:scale(.985,1.028)}}
+.mz-tuft{animation:mzTuft 1s ease-in-out infinite}
+@keyframes mzTuft{0%,100%{transform:rotate(-3deg)}25%{transform:rotate(2deg) scale(.98,1.06)}50%{transform:rotate(4deg) scale(1,.97)}75%{transform:rotate(-1deg) scale(1.02,1.05)}}
+.mz-tails{animation:mzTails 1s ease-in-out infinite}
+@keyframes mzTails{50%{transform:rotate(16deg)}}
+.mz-blink{animation:mzBlink 4s infinite}
+@keyframes mzBlink{0%,91%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.mz-curl{animation:mzCurl 2s ease-in-out infinite}
+@keyframes mzCurl{0%,10%,90%,100%{transform:rotate(0)}42%,60%{transform:rotate(112deg)}}
+.mz-pump{animation:mzPump .5s ease-in-out infinite alternate}
+@keyframes mzPump{to{transform:rotate(18deg)}}
+.mz-jump{animation:mzJump 1s infinite}.mz-jump2{animation:mzJump2 1s infinite}
+@keyframes mzJump{0%,100%{transform:scale(1.07,.9)}22%{transform:translateY(-6px) scale(.95,1.07);animation-timing-function:ease-out}48%{transform:translateY(-13px);animation-timing-function:ease-in}78%{transform:translateY(-2px) scale(.97,1.04)}88%{transform:scale(1.08,.89)}}
+@keyframes mzJump2{0%,100%{transform:scale(1.08,.88)}22%{transform:translateY(-8px) scale(.94,1.08) rotate(-3deg);animation-timing-function:ease-out}48%{transform:translateY(-15px) rotate(3deg);animation-timing-function:ease-in}78%{transform:translateY(-2px) scale(.97,1.04)}88%{transform:scale(1.09,.88)}}
+.mz-jump-sh,.mz-jump2-sh{animation:mzShadow 1s infinite}
+@keyframes mzShadow{0%,88%,100%{transform:scale(1.05);opacity:.3}48%{transform:scale(.72);opacity:.14}}
+.mz-sway{animation:mzSway 4s ease-in-out infinite}
+@keyframes mzSway{0%,100%{transform:rotate(-3deg) scale(1,.97)}50%{transform:rotate(2.5deg) scale(1,.985)}}
+.mz-yawn{animation:mzYawn 4s ease-in-out infinite}
+@keyframes mzYawn{0%,30%,85%,100%{transform:scale(.5,.36)}48%,68%{transform:scale(1.12,1.18)}}
+.mz-zzz{animation:mzZzz 2s linear infinite}
+@keyframes mzZzz{0%{opacity:0;transform:translate(-2px,4px) scale(.6)}30%,60%{opacity:1}100%{opacity:0;transform:translate(4px,-8px) scale(1.12)}}
+.mz-spark{animation:mzSpark 1s ease-in-out infinite}
+@keyframes mzSpark{0%,100%{transform:scale(.25) rotate(-20deg);opacity:.15}50%{transform:scale(1.12);opacity:1}}
+.mz-pressa{animation:mzPressA 1.6s ease-in-out infinite}.mz-presse{animation:mzPressE 1.6s ease-in-out infinite}
+@keyframes mzPressA{0%,12%,100%{transform:rotate(0)}48%,62%{transform:rotate(86deg)}}
+@keyframes mzPressE{0%,12%,100%{transform:rotate(0)}48%,62%{transform:rotate(-86deg)}}
+.mz-brace{animation:mzBrace 1.6s ease-in-out infinite}
+@keyframes mzBrace{0%,12%,100%{transform:scale(1.03,.96)}48%,62%{transform:scale(.985,1.03)}}
+.mz-sweat{animation:mzSweat 1.6s ease-out infinite}
+@keyframes mzSweat{0%{opacity:0;transform:translateY(5px) scale(.5)}25%{opacity:1}100%{opacity:0;transform:translateY(-7px)}}
+.mz-tilt{animation:mzTilt 4s ease-in-out infinite}
+@keyframes mzTilt{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.mz-tap{animation:mzTap 1s ease-in-out infinite}
+@keyframes mzTap{50%{transform:rotate(9deg)}}
+.mz-dot{animation:mzDot 1.5s ease-in-out infinite}
+@keyframes mzDot{0%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1.15)}}
+.mz-wave{animation:mzWave .5s ease-in-out infinite alternate}
+@keyframes mzWave{from{transform:rotate(-24deg)}to{transform:rotate(26deg)}}
+.mz-bob{animation:mzBob 2s ease-in-out infinite}
+@keyframes mzBob{50%{transform:translateY(-2.5px) scale(.99,1.015)}}
+.mz-sigh{animation:mzSigh 4s ease-in-out infinite}
+@keyframes mzSigh{0%,100%{transform:scale(1,.97)}50%{transform:scale(1.015,.94)}}
+.mz-tear{animation:mzTear 2.5s ease-in infinite}
+@keyframes mzTear{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1)}80%{opacity:1;transform:translateY(11px)}100%{opacity:0;transform:translateY(15px)}}
+.mz-glance{animation:mzGlance 4s ease-in-out infinite}
+@keyframes mzGlance{0%,38%,94%,100%{transform:none}50%,84%{transform:translate(-2.2px,-1.4px)}}
+.mz-q{animation:mzQ 2s ease-in-out infinite}
+@keyframes mzQ{0%,100%{transform:scale(.88) rotate(-8deg)}50%{transform:translateY(-3px) scale(1.1) rotate(8deg)}}
+.mz-glow{animation:mzGlow 2s ease-in-out infinite}
+@keyframes mzGlow{0%,100%{opacity:.75;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
+.mz-d1{animation-delay:-.25s}.mz-d2{animation-delay:-.5s}.mz-d3{animation-delay:-.75s}.mz-d4{animation-delay:-1s}.mz-d5{animation-delay:-1.25s}
+.mz-hero{display:flex;justify-content:center;margin-bottom:6px}.mz-row{display:flex;align-items:center;gap:10px}.mz-row .tip{margin:0}
+.mz-chip{padding-left:4px}.mz-chip .mascot{margin:-9px 2px -7px 0}
+@media (prefers-reduced-motion:reduce){.mascot *{animation:none!important}}
