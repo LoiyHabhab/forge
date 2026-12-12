@@ -24,7 +24,7 @@ export const getFood = (s, id) => FOOD[id] || F(s).custom.find(x => x.id === id)
 export const dayEntries = (s, d) => (s.food && s.food.log && s.food.log[d]) || [];
 export function totals(list) { const t = { k: 0, p: 0, c: 0, f: 0 }; list.forEach(e => { t.k += +e.k || 0; t.p += +e.p || 0; t.c += +e.c || 0; t.f += +e.f || 0; }); return t; }
 export const defMeal = (h = new Date().getHours() + new Date().getMinutes() / 60) => h >= 4.5 && h < 10.75 ? 'b' : h >= 10.75 && h < 15 ? 'l' : h >= 17 && h < 22 ? 'd' : 's';
-export const tgOf = s => C.targets(s.profile, latestWeight(s), s.plan.phase, s.calAdjust);
+export const tgOf = s => C.stateTargets(s, latestWeight(s)); // honours diet breaks / maintenance bridge
 const floorOf = s => s.profile?.sex === 'male' ? 1500 : 1200;
 const unitTxt = (food, u) => u === 'g' ? (food?.ml ? 'ml' : 'g') : u;
 export function amountTxt(e) { if (!e.u) return ''; if (e.u === 'g' || e.u === 'ml') return Math.round(e.q) + ' ' + e.u; return (e.q === 1 ? '' : fmtQ(e.q) + ' × ') + e.u; }
