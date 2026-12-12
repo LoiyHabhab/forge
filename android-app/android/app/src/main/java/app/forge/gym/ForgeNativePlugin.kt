@@ -130,17 +130,31 @@ class ForgeNativePlugin : Plugin() {
         return cleaned.ifEmpty { "forge-export.txt" }.take(120)
     }
 
+    /** File contents: UTF-8 `text`, or binary data (e.g. a JPEG/PNG) as `base64`. Rejects the call when neither is valid. */
+    private fun payload(call: PluginCall): ByteArray? {
+        val b64 = call.getString("base64")
+        if (b64 != null) {
+            return try {
+                android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+            } catch (e: IllegalArgumentException) {
+                call.reject("base64 is not valid", "BAD_ARGS")
+                null
+            }
+        }
+        val text = call.getString("text")
+        if (text == null) {
+            call.reject("text or base64 is required", "BAD_ARGS")
+            return null
+        }
+        return text.toByteArray(Charsets.UTF_8)
+    }
+
     @PluginMethod
     fun saveFile(call: PluginCall) {
         val name = safeName(call.getString("name"))
         val mime = call.getString("mime") ?: "text/plain"
-        val text = call.getString("text")
-        if (text == null) {
-            call.reject("text is required", "BAD_ARGS")
-            return
-        }
+        val bytes = payload(call) ?: return
         try {
-            val bytes = text.toByteArray(Charsets.UTF_8)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val resolver = context.contentResolver
                 val values = ContentValues().apply {
@@ -190,16 +204,12 @@ class ForgeNativePlugin : Plugin() {
     fun shareFile(call: PluginCall) {
         val name = safeName(call.getString("name"))
         val mime = call.getString("mime") ?: "text/plain"
-        val text = call.getString("text")
-        if (text == null) {
-            call.reject("text is required", "BAD_ARGS")
-            return
-        }
+        val bytes = payload(call) ?: return
         try {
             val dir = File(context.cacheDir, "shared")
             dir.mkdirs()
             val file = File(dir, name)
-            file.writeText(text, Charsets.UTF_8)
+            file.writeBytes(bytes)
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = mime

@@ -3,6 +3,7 @@ import { getState, latestWeight } from './store.js';
 import * as C from './calc.js';
 import { EX } from './exercises.js';
 import { weekNumber, trendSeries } from './plan.js';
+import { compactMeasures } from './body.js';
 
 const nm = id => EX[id]?.name || id;
 export function buildReport(s = getState()) {
@@ -20,7 +21,11 @@ export function buildReport(s = getState()) {
   const ts = trendSeries(s.weights);
   L.push('## Body weight (date, weight, smoothed trend)');
   ts.forEach(x => L.push(`- ${x.d}: ${f(x.kg)} (trend ${f(x.trend)})`));
-  if ((s.measures || []).length) { L.push('', '## Waist (cm)'); s.measures.forEach(m => L.push(`- ${m.d}: ${m.waist}`)); }
+  const ms = compactMeasures(s);
+  if (ms.length) {
+    L.push('', '## Body measurements (cm; body fat %, "est" = US Navy tape estimate)', '| date | waist | chest | hips | arm | thigh | neck | body fat |', '|---|---|---|---|---|---|---|---|');
+    ms.forEach(r => L.push(`| ${r[0]} | ${r.slice(1, 7).map(v => (v == null ? '' : v)).join(' | ')} | ${r[7] == null ? '' : r[7] + (r[8] ? ' est' : '')} |`));
+  }
   L.push('', '## Workouts (every working set: weight × reps; warm-ups excluded)');
   s.logs.forEach(l => {
     L.push(`### ${l.d} — ${l.name || l.type}${l.mins || l.durationSec ? ` (${l.mins || Math.round(l.durationSec / 60)} min)` : ''}${l.prs?.length ? ' — PRs: ' + l.prs.join(', ') : ''}`);

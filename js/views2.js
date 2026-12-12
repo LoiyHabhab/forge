@@ -13,6 +13,8 @@ import { buildReport } from './report.js';
 import * as N from './native.js';
 import * as AI from './ai.js';
 import './aiui.js';
+import { bodyCard, openMeasureSheet } from './body.js';
+import * as PH from './photos.js';
 
 export function switchPhase(phase) {
   mutate(s => { s.profile.phase = phase; s.plan = generatePlan(s.profile, phase, C.dayKey()); s.calAdjust = 0; s.active = null; });
@@ -43,15 +45,12 @@ export function progressView(host) {
   <div class="card"><h3>Consistency <span class="muted small">13 weeks</span></h3><div class="heat" style="grid-auto-flow:column;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(13,1fr)">${heat}</div><div class="row small muted" style="margin-top:10px"><span class="chip acc">Strength</span><span class="chip good" style="background:rgba(56,225,196,.15);color:var(--acc2)">Cardio</span></div></div>
   <div class="card"><h3>Workouts per week</h3>${bars({ vals: wkVol, labels, max: Math.max(4, ...wkVol) })}</div>
   ${(() => { const st = []; const lb = []; for (let i = 13; i >= 0; i--) { const k = C.addDays(today, -i); st.push((s.daily[k] || {}).steps || 0); lb.push(C.parseKey(k).getDate()); } return st.some(x => x) ? `<div class="card"><h3>Daily steps <span class="muted small">14 days · avg ${Math.round(st.filter(x => x).reduce((a, b) => a + b, 0) / Math.max(1, st.filter(x => x).length)).toLocaleString()}</span></h3>${bars({ vals: st, labels: lb, h: 120, max: Math.max(...st, 1), fmt: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : v })}</div>` : ''; })()}
-  <div class="card"><h3>Waist & measurements <a data-act="logMeasure">Add</a></h3>${s.measures.length ? lineChart({ pts: s.measures.filter(m => m.waist).map(m => ({ d: m.d, y: +(u === 'lb' ? m.waist / 2.54 : m.waist).toFixed(1) })), fmt: v => v.toFixed(0), unit: u === 'lb' ? ' in' : ' cm', h: 140 }) : '<p class="muted small">Waist often drops even when the scale stalls. Log it every 2–4 weeks.</p>'}</div>
+  ${bodyCard(s)}
   <div class="card"><h3>Personal records</h3>${prs.length ? prs.map(([id, v]) => `<button class="ex-row" data-go="/ex/${id}"><div class="grow"><b>${EX[id].name}</b><span>${C.dispW(v.w, u)} ${C.uW(u)} × ${v.r} · est. 1RM ${C.dispW(v.v, u, 0)}</span></div><span class="muted small">${C.fmtDate(v.d)}</span></button>`).join('') : '<p class="muted small">Complete a workout to start tracking records.</p>'}</div>
   <div class="card"><h3>History</h3>${[...s.logs].reverse().slice(0, 30).map(l => `<button class="ex-row" data-go="/log/${l.id}"><div class="grow"><b>${C.esc(l.name)}</b><span>${C.fmtDate(l.d, { weekday: 'short', month: 'short', day: 'numeric' })} · ${l.type === 'cardio' ? l.mins + ' min' : Math.round((l.durationSec || 0) / 60) + ' min · ' + (l.exercises || []).reduce((a, e) => a + e.sets.filter(x => !x.warm).length, 0) + ' sets'}</span></div>${l.prs?.length ? '<span class="chip warn">PR</span>' : ''}</button>`).join('') || '<div class="mz-row">' + mascotSVG('ready', { size: 84 }) + '<p class="muted small grow">No workouts yet — your first one is waiting on the Today tab.</p></div>'}</div></div>`;
 }
 A.rng = t => { sessionStorage.setItem('rng', t.dataset.v); render(); };
-A.logMeasure = () => {
-  const u = getState().settings.units, sh = sheet(`<h2 style="margin-bottom:12px">Measurements</h2><div class="field"><label>Waist at navel (${u === 'lb' ? 'inches' : 'cm'})</label><input class="inp" id="m-w" type="number" inputmode="decimal" step="0.1"></div><button class="btn" id="m-ok">Save</button>`);
-  $('#m-ok', sh.el).onclick = () => { let v = +$('#m-w').value; if (!(v > 15 && v < 250)) return toast('Enter a valid measurement'); if (u === 'lb') v *= 2.54; mutate(s => { s.measures.push({ d: C.dayKey(), waist: +v.toFixed(1) }); }); sh.close(); render(); };
-};
+A.logMeasure = () => openMeasureSheet();
 
 export function logView(host, id) {
   const s = getState(), l = s.logs.find(x => x.id === id), u = s.settings.units;
@@ -151,7 +150,7 @@ A.rebuild = () => {
 A.phase = async () => { const to = getState().plan.phase === 'cut' ? 'build' : 'cut'; if (await confirmSheet({ title: 'Switch phase?', body: 'A new plan and calorie targets are generated. History is kept.', ok: 'Switch' })) switchPhase(to); };
 A.export = async () => { const r = await N.saveBackup(exportJSON(), 'forge-backup-' + C.dayKey() + '.json'); toast(r.ok ? (r.path ? 'Saved to ' + r.path : 'Backup saved') : 'Could not save backup'); };
 A.shareBk = async () => { await N.shareBackup(exportJSON(), 'forge-backup-' + C.dayKey() + '.json'); };
-A.wipe = async () => { if (await confirmSheet({ title: 'Erase everything?', body: 'All workouts, weights and your plan will be deleted from this device.', ok: 'Erase', danger: true })) { reset(); location.hash = '#/today'; render(); } };
+A.wipe = async () => { if (await confirmSheet({ title: 'Erase everything?', body: 'All workouts, weights, measurements, progress photos and your plan will be deleted from this device.', ok: 'Erase', danger: true })) { reset(); try { await PH.clearAll(); } catch (e) {} location.hash = '#/today'; render(); } };
 
 A.copyRpt = async () => { const t = buildReport(); try { await navigator.clipboard.writeText(t); toast('Copied — paste it into any AI chat'); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); toast('Copied — paste it into any AI chat'); } };
 A.shareRpt = async () => { const n = 'forge-history-' + C.dayKey() + '.md'; await N.shareBackup(buildReport(), n, 'text/markdown'); };

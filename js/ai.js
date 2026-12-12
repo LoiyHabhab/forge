@@ -4,6 +4,13 @@ import * as C from './calc.js';
 import { EX, EXERCISES } from './exercises.js';
 import { allowed, weekNumber, prescribe, trendSeries, mondayOf, generatePlan } from './plan.js';
 import { streak } from './views1.js';
+import { compactMeasures, MEASURE_COLS } from './body.js';
+// tape measurements: all rows when sharing full history, otherwise only first + latest; nulls trimmed per column order
+function measuresCtx(s, full) {
+  const rows = compactMeasures(s); if (!rows.length) return {};
+  const pick = full ? rows : rows.length > 1 ? [rows[0], rows[rows.length - 1]] : rows;
+  return { measurementColumns: MEASURE_COLS, measurements: pick };
+}
 
 export const MODELS = [['claude-haiku-5-5', 'Haiku 5.5 (cheapest, default)'], ['claude-sonnet-5-5', 'Sonnet 5.5 (smarter, costs more)'], ['claude-opus-5-5', 'Opus 5.5 (deepest, most expensive)']];
 export const hasKey = () => !!getState().settings.aiKey;
@@ -35,7 +42,7 @@ export function buildContext(s) {
     profile: { sex: p.sex, age: p.age, heightCm: p.heightCm, weightKg: latestWeight(s), startWeightKg: s.weights[0]?.kg, goalKg: p.goalKg, experience: p.experience, daysPerWeek: p.days, trainingDays: (p.workDays || []).map(d => ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d]), usualWorkoutTime: p.workTime, equipment: p.equip, injuries: p.injuries, activity: p.activity },
     targets: { kcal: tg.kcal, protein: tg.protein, steps: tg.steps, calAdjust: s.calAdjust },
     schedule: s.plan.sched.map(x => x.type === 'lift' ? x.session : x.type), weightHistory_dateKgTrend: ts,
-    waistCm: full ? (s.measures || []).map(m => [m.d, m.waist]) : undefined,
+    ...measuresCtx(s, full),
     totalWorkouts: done, avgWorkoutsPerWeek: weeksActive ? +(done / weeksActive).toFixed(1) : 0, streakDays: streak(s), avgSteps14d: steps.length ? Math.round(steps.reduce((a, b) => a + b, 0) / steps.length) : null,
     dailyLogs: dly, personalBests: bestE, recentWorkouts: recent, olderProgressionByExercise: full && Object.keys(prog).length ? prog : undefined,
     currentPlan: plan, allowedExercises: lib,

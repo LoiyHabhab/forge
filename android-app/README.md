@@ -62,6 +62,8 @@ permission was first granted onwards, and only while the app is in the foregroun
 | --- | --- |
 | `saveFile({name, mime, text})` | `{saved: true, path}`: Android 10+ writes to the public Downloads folder (`path` = `Download/<name>`, MediaStore may add ` (1)`); Android 8-9 writes to the app's external files dir (absolute path) |
 | `shareFile({name, mime, text})` | `{shared: true}` once the share sheet is open |
+
+Both file calls also accept `base64` instead of `text` for binary files (progress-report PNG, photo JPEG copies).
 | `requestNotificationPermission()` | `{granted}` (asks POST_NOTIFICATIONS on Android 13+) |
 | `hasNotificationPermission()` | `{granted}` (notifications enabled for the app) |
 | `scheduleReminders({reminders: [{id, hour, minute, days, title, body}]})` | `{scheduled: n}`; replaces all reminders. `days` = ISO weekdays 1 (Mon)..7 (Sun), empty = daily. Survive reboot |

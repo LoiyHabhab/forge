@@ -10,6 +10,9 @@ export async function saveBackup(text, name, mime = 'application/json') {
   const b = new Blob([text], { type: mime }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); return { ok: true };
 }
 export const shareBackup = async (text, name, mime = 'application/json') => { const p = P(); if (!p) return saveBackup(text, name, mime); try { await p.shareFile({ name, mime, text }); return { ok: true }; } catch (e) { return { ok: false }; } };
+// Binary files (images): base64 payload. Android writes to Downloads / opens the share sheet; browser callers fall back themselves.
+export async function saveBinary(base64, name, mime) { const p = P(); if (!p) return { ok: false }; try { const r = await p.saveFile({ name, mime, base64 }); return { ok: true, path: r.path }; } catch (e) { return { ok: false }; } }
+export async function shareBinary(base64, name, mime) { const p = P(); if (!p) return { ok: false }; try { await p.shareFile({ name, mime, base64 }); return { ok: true, shared: true }; } catch (e) { return { ok: false }; } }
 
 export const DEFAULT_REMINDERS = { workout: { on: false, time: '17:30' }, weigh: { on: false, time: '07:30' }, water: { on: false, time: '14:00' } };
 export function reminderList(s) {

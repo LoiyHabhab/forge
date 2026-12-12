@@ -7,6 +7,7 @@ import { onboarding } from './onboarding.js';
 import { coachView } from './coach.js';
 import { todayView, planView, sessionView } from './views1.js';
 import { progressView, libraryView, exerciseView, settingsView, logView } from './views2.js';
+import { bodyView } from './body.js';
 import { startWorkout, resumeWorkout } from './workout.js';
 import { A, go, render, setRender } from './core.js';
 import { syncSteps, syncWeight } from './health.js';
@@ -26,8 +27,8 @@ function renderImpl() {
   const [, route = 'today', arg, arg2] = (location.hash.slice(1) || '/today').split('/');
   const view = s.profile ? route : 'onboarding';
   nav.classList.toggle('hide', view === 'onboarding');
-  nav.innerHTML = `<div class="nav-in">${NAV.map(([k, l, ic]) => `<a href="#/${k}" class="${view === k || (k === 'library' && view === 'ex') || (k === 'plan' && view === 'session') || (k === 'progress' && view === 'log') ? 'on' : ''}">${ic}<span>${l}</span></a>`).join('')}</div>`;
-  const map = { onboarding, today: todayView, plan: planView, session: sessionView, progress: progressView, library: libraryView, ex: exerciseView, settings: settingsView, log: logView, coach: coachView };
+  nav.innerHTML = `<div class="nav-in">${NAV.map(([k, l, ic]) => `<a href="#/${k}" class="${view === k || (k === 'library' && view === 'ex') || (k === 'plan' && view === 'session') || (k === 'progress' && (view === 'log' || view === 'body')) ? 'on' : ''}">${ic}<span>${l}</span></a>`).join('')}</div>`;
+  const map = { onboarding, today: todayView, plan: planView, session: sessionView, progress: progressView, library: libraryView, ex: exerciseView, settings: settingsView, log: logView, coach: coachView, body: bodyView };
   const fn = map[view] || todayView;
   root.innerHTML = '<div class="view"></div>';
   const host = root.firstElementChild;

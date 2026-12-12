@@ -11,10 +11,19 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Progress photos: in-app camera with pose guide (getUserMedia) and <input capture>.
+         Photos stay in the app's own storage; no media-library read permission is needed
+         because gallery picks go through the system picker. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- Needed to talk to the Health Connect app on Android 9-13 -->
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- Lets the WebView file chooser find the camera app for <input capture> on Android 11+ -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
     </queries>
 
     <application
