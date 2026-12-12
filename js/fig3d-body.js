@@ -260,6 +260,18 @@ const shoeSole = () => ({
   ],
   paint: (b, t, a, x) => x < -.35 ? [...C.tread, M_SHOE, -1, 0] : [...C.sole, M_SHOE, -1, 0],
 });
+// shoulder bridge (upper trapezius -> deltoid): a short 2-bone tube from beside the base of the neck through the shoulder joint
+// and a third of the way down the upper arm. It bends with the arm like any other joint, so a raised arm flows into the top of
+// the torso instead of leaving a notch between the arm and the neck. The half next to the neck wears the shirt (armhole seam), the rest is skin.
+const DL0 = 9, DL1 = 13;
+const deltSpec = () => ({
+  type: 'D', seg: 14, nj: 5,
+  bones: [
+    { L: DL0, n: 4, cap0: 4.2, keys: [[0, 5.5], [4.5, 6.0], [DL0, 6.15]] },
+    { L: DL1, n: 7, cap1: 2.4, keys: [[0, 6.15], [3.5, 6.0], [8, 5.2], [DL1, 3.7]] },
+  ],
+  paint: (b, t) => b === 0 ? [...P_SHIRT, (t - 4.4) * .5, 0] : [...P_SKIN, -1, 0],
+});
 const palmSpec = () => ({
   type: 'P', seg: 12, nj: 0,
   bones: [{ L: 6.2, n: 5, cap0: .9, cap1: .9, keys: [[0, 1.3, 1.3, 2.75, , 2.5], [2, 1.5, 1.3, 3.5, , 2.6], [4.5, 1.35, 1.2, 3.75, , 2.7], [6.2, 1.05, 1.05, 3.6, , 2.7]] }],
@@ -276,7 +288,7 @@ const FL = [2.9, 2.0, 1.7], TL = [3.0, 2.5, 2.1], FOFF = [2.55, .85, -.85, -2.55
 const MUS = {
   quads: [['L', 0, 2, 35, 180, 100]], hams: [['L', 0, 5, 34, 0, 85]], glutes: [['T', 0, -10, 10, 180, 95], ['L', 0, -9, 9, 0, 100]], calves: [['L', 1, 1, 21, 0, 95]],
   chest: [['T', 0, 28.5, 44.5, 0, 80]], abs: [['T', 0, 8, 31, 0, 55]], lats: [['T', 0, 18, 43, 122, 52], ['T', 0, 18, 43, -122, 52]], midback: [['T', 0, 27, 48, 180, 78]],
-  adductors: [['L', 0, 3, 31, 90, 62, 1], ['L', 0, 3, 31, -90, 62, -1]], lowback: [['T', 0, 7, 26, 180, 58]], delts: [['A', 0, -7, 15.5, 90, 190, 1], ['A', 0, -7, 15.5, -90, 190, -1]], biceps: [['A', 0, 8, 27, 0, 82]], triceps: [['A', 0, 7, 27, 180, 88]], traps: [['T', 0, 40, 51, 180, 85]],
+  adductors: [['L', 0, 3, 31, 90, 62, 1], ['L', 0, 3, 31, -90, 62, -1]], lowback: [['T', 0, 7, 26, 180, 58]], delts: [['A', 0, -7, 15.5, 90, 190, 1], ['A', 0, -7, 15.5, -90, 190, -1], ['D', 1, -6, 14, 0, 360]], biceps: [['A', 0, 8, 27, 0, 82]], triceps: [['A', 0, 7, 27, 180, 88]], traps: [['T', 0, 40, 51, 180, 85]],
   obliques: [['T', 0, 7, 27, 80, 44], ['T', 0, 7, 27, -80, 44]], forearms: [['A', 1, 2, 20, 0, 180]],
 };
 
@@ -286,11 +298,11 @@ export function getBody() {
   const defs = {
     torso: tube(torsoSpec()), head: tube(headSpec()), ear: tube(earSpec()), armR: tube(armSpec(false)), armL: tube(armSpec(true)),
     legR: tube(legSpec(false)), legL: tube(legSpec(true)), up: tube(shoeUpper()), sole: tube(shoeSole()), palm: tube(palmSpec()),
-    fin: tube(fingerSpec(.8, FL)), thumb: tube(fingerSpec(.98, TL)),
+    fin: tube(fingerSpec(.8, FL)), thumb: tube(fingerSpec(.98, TL)), delt: tube(deltSpec()),
   };
   // instance list; groups are contiguous index ranges drawn with their own secondary colour
   const order = [['torso', 'torso'], ['head', 'head'], ['ear', 'earR'], ['ear', 'earL'],
-    ['armR', 'armR', 1], ['armL', 'armL', -1], ['legR', 'legR', 1], ['legL', 'legL', -1],
+    ['armR', 'armR', 1], ['armL', 'armL', -1], ['delt', 'deltR', 1], ['delt', 'deltL', -1], ['legR', 'legR', 1], ['legL', 'legL', -1],
     ...[1, -1].flatMap(s => [['palm', 'palm' + s, s], ...[0, 1, 2, 3].map(i => ['fin', 'fin' + s + i, s]), ['thumb', 'thumb' + s, s]]),
     ['up', 'upR'], ['sole', 'soleR'], ['up', 'upL'], ['sole', 'soleL']];
   const inst = {}, groups = { torso: [0, 0], head: [0, 0], limbs: [0, 0], shoes: [0, 0] };
@@ -368,6 +380,11 @@ export function poseBody(J, O, out) {
     const H = handPose(el, hd, d2, e1f, (O.hands || {})[x] || {}, sg, f);
     const pnp = orthU(H.pn, d2, e1f), psi = Math.atan2(dot(cross(e1f, pnp), d2), dot(e1f, pnp));
     ev('arm' + sfx, [sh, el, hd], hA, [1, H.wrist / 20.4], [0, psi]);
+    { // shoulder bridge: fuller and higher the more the upper arm is raised (the deltoid / trapezius bunch up toward the neck)
+      const ad = unit(sub(el, sh)), up = dot(ad, u), rz = sm(-.8, .3, up), a0 = add(mad(nb, u, -4.4 + 3.4 * sm(-.2, .9, up)), [0, 0, sg * 6.6]);
+      const k = .72 + .28 * rz, k0 = k * (.92 + .1 * sm(.1, .9, up));
+      ev('delt' + sfx, [a0, sh, mad(sh, ad, DL1)], hinge(a0, sh, el, f), [len(sub(sh, a0)) / DL0, 1], null, R => R.b === 0 && R.jf == null ? k0 + (k - k0) * R.t / DL0 : k);
+    }
     ev('palm' + sg, [H.W, H.K], H.lat, [len(sub(H.K, H.W)) / 6.2]);
     H.fingers.forEach((pts, i) => ev('fin' + sg + i, pts, H.lat, [0, 1, 2].map(k => len(sub(pts[k + 1], pts[k])) / FL[k])));
     ev('thumb' + sg, H.thumb, H.th, [0, 1, 2].map(k => len(sub(H.thumb[k + 1], H.thumb[k])) / TL[k]));
