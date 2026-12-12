@@ -8,12 +8,16 @@ import androidx.activity.result.ActivityResult
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import androidx.health.connect.client.units.Mass
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -26,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
 import java.time.ZoneId
@@ -42,7 +47,11 @@ import java.time.temporal.ChronoUnit
  *   getSteps({start, end})            -> {days: [{d: 'YYYY-MM-DD', steps}]}  (every local day, inclusive)
  *   getWeight({start, end})           -> {records: [{d, kg}]}  (latest per local day, days with data only)
  *   getHeartRate({start, end})        -> {days: [{d, avg, min, max}]}  (days with data only)
+ *   getSleep({start, end})            -> {nights: [{d: wake day, mins}]}  (longest sleep per wake day)
+ *   writeWorkout({id, startEpochMs, endEpochMs, kind, title}) -> {written: true}
+ *   writeWeight({id, kg, atEpochMs})  -> {written: true}
  *   openSettings()                    -> {}
+ * Write permissions and sleep are separate, opt-in grants (see requestPermission).
  */
 @CapacitorPlugin(name = "ForgeHealth")
 class ForgeHealthPlugin : Plugin() {
@@ -52,6 +61,9 @@ class ForgeHealthPlugin : Plugin() {
     private val readSteps = HealthPermission.getReadPermission(StepsRecord::class)
     private val readWeight = HealthPermission.getReadPermission(WeightRecord::class)
     private val readHeart = HealthPermission.getReadPermission(HeartRateRecord::class)
+    private val readSleep = HealthPermission.getReadPermission(SleepSessionRecord::class)
+    private val writeExercise = HealthPermission.getWritePermission(ExerciseSessionRecord::class)
+    private val writeWeight = HealthPermission.getWritePermission(WeightRecord::class)
 
     private val permissionContract = PermissionController.createRequestPermissionResultContract()
 
@@ -131,6 +143,9 @@ class ForgeHealthPlugin : Plugin() {
         ret.put("granted", perms.contains(readSteps))
         ret.put("weight", perms.contains(readWeight))
         ret.put("heart", perms.contains(readHeart))
+        ret.put("sleep", perms.contains(readSleep))
+        ret.put("writeExercise", perms.contains(writeExercise))
+        ret.put("writeWeight", perms.contains(writeWeight))
         return ret
     }
 
@@ -168,9 +183,14 @@ class ForgeHealthPlugin : Plugin() {
             call.resolve(ret)
             return
         }
-        val wanted = mutableSetOf(readSteps)
+        // Steps are asked for unless {steps: false} (the opt-in extras ask only for what they need).
+        val wanted = mutableSetOf<String>()
+        if (call.getBoolean("steps", true) == true) wanted.add(readSteps)
         if (call.getBoolean("weight", false) == true) wanted.add(readWeight)
         if (call.getBoolean("heart", false) == true) wanted.add(readHeart)
+        if (call.getBoolean("sleep", false) == true) wanted.add(readSleep)
+        if (call.getBoolean("writeExercise", false) == true) wanted.add(writeExercise)
+        if (call.getBoolean("writeWeight", false) == true) wanted.add(writeWeight)
         scope.launch {
             try {
                 val have = client.permissionController.getGrantedPermissions()
@@ -367,6 +387,123 @@ class ForgeHealthPlugin : Plugin() {
             val ret = JSObject()
             ret.put("days", days)
             call.resolve(ret)
+        }
+    }
+
+    /** Sleep sessions grouped by the local day they ended; the longest one per day (main sleep, not naps). */
+    @PluginMethod
+    fun getSleep(call: PluginCall) {
+        val (start, end) = dateRange(call) ?: return
+        withPermission(call, readSleep, "Sleep") { client ->
+            val zone = ZoneId.systemDefault()
+            val best = java.util.TreeMap<LocalDate, Long>()
+            var pageToken: String? = null
+            do {
+                val page = client.readRecords(
+                    ReadRecordsRequest(
+                        recordType = SleepSessionRecord::class,
+                        // a night that ends on `start` began the evening before
+                        timeRangeFilter = TimeRangeFilter.between(start.minusDays(1).atTime(12, 0), end.plusDays(1).atStartOfDay()),
+                        pageSize = 1000,
+                        pageToken = pageToken
+                    )
+                )
+                for (r in page.records) {
+                    val day = r.endTime.atZone(zone).toLocalDate()
+                    if (day.isBefore(start) || day.isAfter(end)) continue
+                    var ms = r.endTime.toEpochMilli() - r.startTime.toEpochMilli()
+                    for (st in r.stages) {
+                        if (st.stage == SleepSessionRecord.STAGE_TYPE_AWAKE || st.stage == SleepSessionRecord.STAGE_TYPE_OUT_OF_BED) {
+                            ms -= st.endTime.toEpochMilli() - st.startTime.toEpochMilli()
+                        }
+                    }
+                    val mins = ms / 60_000L
+                    if (mins in 1L..1200L && mins > (best[day] ?: 0L)) best[day] = mins
+                }
+                pageToken = page.pageToken
+            } while (pageToken != null)
+            val nights = JSArray()
+            for ((day, mins) in best) {
+                val o = JSObject()
+                o.put("d", day.toString())
+                o.put("mins", mins)
+                nights.put(o)
+            }
+            val ret = JSObject()
+            ret.put("nights", nights)
+            call.resolve(ret)
+        }
+    }
+
+    private fun exerciseType(kind: String?): Int = when (kind) {
+        "strength" -> ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
+        "walking" -> ExerciseSessionRecord.EXERCISE_TYPE_WALKING
+        "biking" -> ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY
+        "running" -> ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL
+        "rowing" -> ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE
+        "elliptical" -> ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL
+        "stairs" -> ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING_MACHINE
+        else -> ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
+    }
+
+    private fun offsetAt(t: Instant) = ZoneId.systemDefault().rules.getOffset(t)
+
+    /**
+     * A finished Forge workout as an exercise session. `id` becomes the clientRecordId, so writing
+     * the same workout again replaces it instead of duplicating it.
+     */
+    @PluginMethod
+    fun writeWorkout(call: PluginCall) {
+        val id = call.getString("id")
+        val startMs = (call.data.opt("startEpochMs") as? Number)?.toLong()
+        val endMs = (call.data.opt("endEpochMs") as? Number)?.toLong()
+        if (id.isNullOrEmpty() || startMs == null || endMs == null || endMs <= startMs ||
+            endMs - startMs > 24L * 3600_000L || endMs > System.currentTimeMillis() + 3600_000L
+        ) {
+            call.reject("id, startEpochMs and endEpochMs (end after start, max 24 h) are required", "BAD_ARGS")
+            return
+        }
+        val start = Instant.ofEpochMilli(startMs)
+        val end = Instant.ofEpochMilli(endMs)
+        val title = (call.getString("title") ?: "Workout").take(100)
+        val type = exerciseType(call.getString("kind"))
+        withPermission(call, writeExercise, "Exercise write") { client ->
+            val record = ExerciseSessionRecord(
+                startTime = start,
+                startZoneOffset = offsetAt(start),
+                endTime = end,
+                endZoneOffset = offsetAt(end),
+                metadata = Metadata.manualEntry(clientRecordId = id.take(100), clientRecordVersion = endMs),
+                exerciseType = type,
+                title = title
+            )
+            client.insertRecords(listOf(record))
+            call.resolve(JSObject().put("written", true))
+        }
+    }
+
+    /** A weigh-in logged in Forge. One record per day (`id`), later edits of the same day replace it. */
+    @PluginMethod
+    fun writeWeight(call: PluginCall) {
+        val id = call.getString("id")
+        val kg = (call.data.opt("kg") as? Number)?.toDouble()
+        val atMs = (call.data.opt("atEpochMs") as? Number)?.toLong()
+        if (id.isNullOrEmpty() || kg == null || kg < 20.0 || kg > 500.0 || atMs == null ||
+            atMs > System.currentTimeMillis() + 3600_000L
+        ) {
+            call.reject("id, kg (20-500) and atEpochMs are required", "BAD_ARGS")
+            return
+        }
+        val at = Instant.ofEpochMilli(atMs)
+        withPermission(call, writeWeight, "Weight write") { client ->
+            val record = WeightRecord(
+                time = at,
+                zoneOffset = offsetAt(at),
+                weight = Mass.kilograms(kg),
+                metadata = Metadata.manualEntry(clientRecordId = id.take(100), clientRecordVersion = System.currentTimeMillis())
+            )
+            client.insertRecords(listOf(record))
+            call.resolve(JSObject().put("written", true))
         }
     }
 

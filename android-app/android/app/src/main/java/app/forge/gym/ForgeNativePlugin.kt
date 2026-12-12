@@ -140,6 +140,14 @@ class ForgeNativePlugin : Plugin() {
         call.resolve(ret)
     }
 
+    /** Quick-log widget taps (e.g. +250 ml water) since the last call, oldest first; clears the queue. */
+    @PluginMethod
+    fun consumeQuickActions(call: PluginCall) {
+        val ret = JSObject()
+        ret.put("actions", JSArray(ForgeQuick.consume(context).toString()))
+        call.resolve(ret)
+    }
+
     // ---- files ---------------------------------------------------------------------------
 
     private fun safeName(raw: String?): String {

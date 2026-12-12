@@ -3,10 +3,15 @@
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Health Connect: read-only steps, weight and heart rate -->
+    <!-- Health Connect: steps, weight and heart rate (read) -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <!-- Opt-in (Settings → Health Connect extras): sleep for the check-in hint, and writing finished
+         workouts + weigh-ins back so Samsung Health sees them -->
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
     <!-- ForgeNative: reminders, rest-timer alerts, vibration -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -109,6 +114,23 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today_info" />
         </receiver>
+
+        <receiver
+            android:name=".QuickWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_quick_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_info" />
+        </receiver>
+
+        <!-- Quick log widget "+250 ml" taps (explicit intents from the widget only) -->
+        <receiver
+            android:name=".ForgeQuickReceiver"
+            android:exported="false" />
 
         <!-- Re-arm alarms after reboot, app update or clock/time-zone change -->
         <receiver

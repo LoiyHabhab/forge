@@ -59,6 +59,9 @@ object ForgeWidgets {
         return obj to stale
     }
 
+    /** Snapshot + "is from an earlier day" flag, for other widgets (Quick log). */
+    fun snapshot(ctx: Context): Pair<JSONObject, Boolean>? = load(ctx)
+
     fun refreshAll(ctx: Context) {
         val mgr = AppWidgetManager.getInstance(ctx) ?: return
         val streakIds = mgr.getAppWidgetIds(ComponentName(ctx, StreakWidgetProvider::class.java))
@@ -70,6 +73,11 @@ object ForgeWidgets {
         if (todayIds.isNotEmpty()) {
             val v = todayViews(ctx)
             for (id in todayIds) mgr.updateAppWidget(id, v)
+        }
+        val quickIds = mgr.getAppWidgetIds(ComponentName(ctx, QuickWidgetProvider::class.java))
+        if (quickIds.isNotEmpty()) {
+            val v = ForgeQuick.views(ctx)
+            for (id in quickIds) mgr.updateAppWidget(id, v)
         }
     }
 

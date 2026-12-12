@@ -4,8 +4,8 @@
     <string name="title_activity_main">Forge</string>
     <string name="package_name">app.forge.gym</string>
     <string name="custom_url_scheme">app.forge.gym</string>
-    <string name="health_rationale_title">Why Forge reads your steps</string>
-    <string name="health_rationale_body">Forge reads only your daily steps, body weight and heart rate from Health Connect (which includes data synced from Samsung Health and your watch) to show them alongside your workouts. Weight and heart rate are only read if you allow them. The data stays on your phone and in the app\'s local storage; it is never uploaded, shared or sold. You can revoke access at any time in Health Connect settings.</string>
+    <string name="health_rationale_title">How Forge uses Health Connect</string>
+    <string name="health_rationale_body">Forge reads your daily steps, and only if you allow them, your body weight, heart rate and sleep duration from Health Connect (which includes data synced from Samsung Health and your watch) to show them alongside your workouts. Sleep is only shown as a hint in the pre-workout check-in. If you turn on \"Save workouts &amp; weigh-ins\" in Settings, Forge also writes your finished workouts (as exercise sessions) and the weights you log in Forge to Health Connect. Data stays on your phone and in the app\'s local storage; Forge never uploads, shares or sells it. You can revoke access at any time in Health Connect settings.</string>
     <string name="widget_streak_label">Forge streak</string>
     <string name="widget_today_label">Forge today</string>
     <string name="widget_streak_description">Your training streak with Forge\'s flame buddy</string>
@@ -23,6 +23,15 @@
     <string name="widget_steps">steps</string>
     <string name="widget_steps_desc">Steps progress</string>
     <string name="workout_channel">Workout in progress</string>
+    <string name="widget_quick_label">Forge quick log</string>
+    <string name="widget_quick_description">Log a glass of water or start today\'s workout in one tap</string>
+    <string name="widget_quick_water">+250 ml</string>
+    <string name="widget_quick_water_sub">Water</string>
+    <string name="widget_quick_water_desc">Log 250 ml of water</string>
+    <string name="widget_quick_logged">+250 ml water logged</string>
+    <string name="widget_resume">Resume</string>
+    <string name="widget_weigh_in">Weigh in</string>
+    <string name="widget_done">Done ✓</string>
     <string name="shortcut_start_short">Workout</string>
     <string name="shortcut_start_long">Start today\'s workout</string>
     <string name="shortcut_weight_short">Weight</string>

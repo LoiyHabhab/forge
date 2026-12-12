@@ -186,7 +186,8 @@ export function initNative() {
   const np = NP(); if (!np) return;
   N.onRouteAction(routeAction);
   consumeQuick();
-  try { np.addListener?.('quickAction', a => applyQuick([a])); } catch (e) {}
+  // consume (not just apply) on the live event too, so a tap is never replayed from the queue after a restart
+  try { np.addListener?.('quickAction', () => consumeQuick()); } catch (e) {}
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { consumeQuick(); syncSleep(); } });
   if (has(HP(), 'writeWorkout')) { onChange(s => { try { hcDiff(s); } catch (e) {} }); setTimeout(() => { hcDiff(getState()); syncSleep(); }, 2500); }
 }
