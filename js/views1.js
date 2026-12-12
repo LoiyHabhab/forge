@@ -28,65 +28,7 @@ export function streak(s) {
 export const exRow = (id, sub, attr = '') => `<button class="ex-row" ${attr}><div class="ex-th">${thumbSVG(animOf(id))}</div><div class="grow"><b>${EX[id].name}</b><span>${sub}</span></div></button>`;
 export const rxText = rx => rx.kind === 'cardio' ? '' : rx.kind === 'time' ? `${rx.sets} × ${rx.secs}s hold` : `${rx.sets} × ${rx.lo}–${rx.hi} reps`;
 
-export function todayView(host) {
-  const s = getState(), p = s.profile, u = s.settings.units, today = C.dayKey();
-  const wk = weekNumber(s.plan, today), e = entryFor(s, today), cur = latestWeight(s);
-  const tg = C.stateTargets(s, cur), d = daily(s, today);
-  const hour = new Date().getHours(), greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const ts = trendSeries(s.weights), trend = ts.length ? ts[ts.length - 1].trend : cur;
-  const startW = s.weights[0]?.kg ?? cur, goal = p.goalKg;
-  const prog = s.plan.phase === 'cut' && startW > goal ? Math.max(0, Math.min(1, (startW - trend) / (startW - goal))) : 0;
-  const lastW = s.weights[s.weights.length - 1]?.d, daysSinceW = lastW ? C.diffDays(today, lastW) : 99;
-  const st = streak(s);
-  const monday = mondayOf(today);
-  let hero = '';
-  const act = s.active;
-  if (act) hero = `<div class="card hero"><span class="tag">In progress</span><h2>${C.esc(act.name)}</h2><p>You have an unfinished workout. Pick up where you left off.</p><button class="btn pulse" style="margin-top:14px" data-act="resume">Resume workout</button></div>`;
-  else if (e.type === 'lift') {
-    const sess = s.plan.sessions[e.session], done = doneOn(s, today, e.session);
-    hero = `<div class="card hero"><span class="tag">${done ? 'Completed ✓' : 'Today · Week ' + wk + (isDeload(wk) ? ' · Deload' : '')}</span><h2>${sess.name}</h2><p>${sess.items.length} exercises · ~${sessionMinutes(sess, wk, s.plan.phase, p)} min${isDeload(wk) ? ' · lighter recovery week' : ''}</p>
-    <div class="row" style="margin:12px 0 4px">${sess.items.slice(0, 5).map(i => `<div class="ex-th" style="width:56px;height:42px;border-radius:10px">${thumbSVG(animOf(i.id))}</div>`).join('')}</div>
-    <button class="btn" style="margin-top:12px" data-act="startWorkout" data-key="${e.session}" data-type="lift">${done ? 'Train again' : 'Start workout'}</button><button class="btn ghost" style="margin-top:4px" data-go="/session/${e.session}">Preview exercises</button></div>`;
-  } else if (e.type === 'cardio') {
-    const done = doneOn(s, today, 'cardio'), mins = cardioMinutes(wk, p);
-    hero = `<div class="card hero"><span class="tag">${done ? 'Completed ✓' : 'Today · Cardio'}</span><h2>${mins} min easy cardio</h2><p>Zone 2 — a pace where you can still talk. Great for fat loss and recovery, gentle on joints.</p>
-    <button class="btn" style="margin-top:14px" data-act="startWorkout" data-key="cardio" data-type="cardio">${done ? 'Log another' : 'Start cardio'}</button></div>`;
-  } else {
-    hero = `<div class="card hero"><span class="tag">Rest day</span><h2>Recover & move lightly</h2><p>Muscle is built while you rest. Aim for ${tg.steps.toLocaleString()} steps, stretch, hydrate and sleep 7–9 hours.</p><button class="btn sec" style="margin-top:14px" data-act="startWorkout" data-key="cardio" data-type="cardio">Add a bonus walk</button></div>`;
-  }
-  let catchup = '';
-  if (!act && e.type !== 'lift') {
-    for (let i = 0; i < C.dow(today); i++) { const k = C.addDays(monday, i), en = entryFor(s, k); if (k < s.plan.start || en.type !== 'lift' || s.dismissed['miss' + k] || s.logs.some(l => l.d >= monday && l.sessionKey === en.session)) continue;
-      catchup = `<div class="card" style="border-color:rgba(255,179,71,.4)"><h3>Missed ${DAYS[i]}'s workout</h3><p class="small muted" style="margin-bottom:12px">No stress — life happens. ${s.plan.sessions[en.session].name} is ready whenever you are; doing it today keeps your week on track.</p><div class="row"><button class="btn sm" data-act="startWorkout" data-key="${en.session}" data-type="lift">Do it today</button><button class="btn sm sec" data-act="skipMiss" data-k="${k}">Skip it</button></div></div>`; break; }
-  }
-  const nextLift = (() => { for (let i = 1; i < 8; i++) { const k = C.addDays(today, i), en = entryFor(s, k); if (en.type !== 'rest') return { k, en }; } })();
-  const weekStrip = DAYS.map((n, i) => { const k = C.addDays(monday, i), en = entryFor(s, k), dn = en.type !== 'rest' && s.logs.some(l => l.d === k); return `<div class="day ${en.type} ${k === today ? 'today' : ''} ${dn ? 'done' : ''}"><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i></div>`; }).join('');
-  host.innerHTML = `<div class="stagger">
-  <div class="top"><div><h1>${greet}${p.name ? ', ' + C.esc(p.name) : ''}</h1><div class="sub">${C.fmtDate(today, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div><div class="chip mz-chip ${st ? 'warn' : ''}" style="font-size:14px">${mascotSVG(!st ? 'ready' : s.logs.some(l => l.d === today) ? 'idle' : 'sleepy', { size: 34, tier: st >= 30 ? 2 : st >= 7 ? 1 : 0 })}${st} day${st === 1 ? '' : 's'}</div></div>
-  ${hero}
-  ${(() => { const un = (s.aiLog || []).filter(x => !x.seen).slice(-1)[0]; return un ? `<div class="card" style="border-color:rgba(56,225,196,.4)"><h3>🤖 Your coach updated your plan</h3><p class="small" style="margin-bottom:${un.changes?.length ? 6 : 12}px">${C.esc(un.summary)}</p>${un.changes?.length ? `<ul class="dots" style="margin-bottom:12px">${un.changes.map(c => `<li>${C.esc(c)}</li>`).join('')}</ul>` : ''}<div class="row"><button class="btn sm" data-act="aiLogOk">Got it</button>${s.planBackup ? '<button class="btn sm sec" data-act="aiUndo">Undo</button>' : ''}</div></div>` : ''; })()}
-  ${catchup}
-  ${IN.phaseCard(s, today)}
-  ${IN.coachCards(s, today)}
-  ${IN.weekCard(s, today)}
-  <button class="card" data-go="/coach" style="width:100%;text-align:left;display:flex;gap:14px;align-items:center">${mascotSVG('idle', { size: 46 })}<div class="grow"><b>Ask your AI coach</b><div class="muted small">Weekly review, plan tweaks, any question</div></div><span style="color:var(--tx3)">›</span></button>
-  <div class="card"><h3>This week <a data-go="/plan">Full plan</a></h3><div class="week">${weekStrip}</div></div>
-  ${IN.calorieCard(s, today)}
-  <div class="card"><h3>Weight ${daysSinceW >= 3 ? '<span class="chip warn">Weigh-in due</span>' : ''}</h3>
-  <div class="row sp"><div><div class="big"><span id="wv">${C.dispW(cur, u)}</span> <small style="font-size:16px;color:var(--tx2)">${C.uW(u)}</small></div><div class="muted small">Trend ${C.dispW(trend, u)} · Goal ${C.dispW(goal, u)}</div></div>
-  ${s.plan.phase === 'cut' ? ring({ pct: prog, size: 84, stroke: 9, center: Math.round(prog * 100) + '%', sub: 'to goal' }) : ''}</div>
-  <button class="btn sec" style="margin-top:14px" data-act="logWeight">Log today's weight</button></div>
-  ${foodTodayCard(s, tg)}
-  <div class="card"><h3>Daily targets <a data-act="logDaily">Log</a></h3>
-  <div class="grid2" style="gap:14px 10px">
-  <div class="row">${ring({ pct: d.kcal / tg.kcal, size: 72, stroke: 8, color: 'var(--acc)', center: d.kcal || '0', sub: 'kcal' })}<div class="small"><b>${tg.kcal}</b><br><span class="muted">calories</span></div></div>
-  <div class="row">${ring({ pct: d.protein / tg.protein, size: 72, stroke: 8, color: 'var(--acc2)', center: (d.protein || 0) + 'g', sub: 'protein' })}<div class="small"><b>${tg.protein} g</b><br><span class="muted">protein</span></div></div>
-  <div class="row">${ring({ pct: d.water / tg.waterL, size: 72, stroke: 8, color: '#7aa2ff', center: (+d.water).toFixed(1), sub: 'litres' })}<div class="small"><b>${tg.waterL.toFixed(1)} L</b><br><button class="link" data-act="addWater">+250 ml</button></div></div>
-  <div class="row">${ring({ pct: d.steps / tg.steps, size: 72, stroke: 8, color: 'var(--warn)', center: d.steps >= 1000 ? (d.steps / 1000).toFixed(1) + 'k' : d.steps || '0', sub: 'steps' })}<div class="small"><b>${tg.steps.toLocaleString()}</b><br><span class="muted">${d.stepsAuto ? 'steps · synced' : 'steps'}</span></div></div></div>
-  <div class="hr"></div><div class="macro"><div><b>${tg.carbs} g</b><span>carbs</span></div><div><b>${tg.fat} g</b><span>fat</span></div><div><b>${tg.tdee}</b><span>maintenance kcal</span></div></div></div>
-  ${nextLift && e.type === 'rest' ? `<div class="card"><h3>Up next</h3><div class="row sp"><b>${DAYS[C.dow(nextLift.k)]} · ${nextLift.en.type === 'lift' ? s.plan.sessions[nextLift.en.session].name : 'Cardio'}</b><span class="muted small">${C.fmtDate(nextLift.k)}</span></div></div>` : ''}
-  </div>`;
-}
+// Today lives in js/today.js
 A.skipMiss = t => { mutate(s => { s.dismissed['miss' + t.dataset.k] = 1; }); render(); };
 A.applyAdj = t => { mutate(s => { s.calAdjust += +t.dataset.adj; s.dismissed.rev = C.dayKey(); }); toast('Targets updated ✓'); render(); };
 A.dismissAdj = () => { mutate(s => { s.dismissed.rev = C.dayKey(); }); render(); };
@@ -99,15 +41,19 @@ export function planView(host) {
   const s = getState(), p = s.profile, today = C.dayKey(), wk = weekNumber(s.plan, today), monday = mondayOf(today);
   const phase = s.plan.phase;
   const blocks = phase === 'cut' ? [['Weeks 1–2', 'Adaptation: 2 light sets, learn every movement', 1, 2], ['Weeks 3–12+', '3 sets, double progression: add reps then weight', 3, 99]] : [['All weeks', '4 sets compounds, 3 sets accessories, 6–15 reps', 1, 99]];
+  const ents = DAYS.map((n, i) => { const k = C.addDays(monday, i); return { n, i, k, en: entryFor(s, k) }; });
+  const cnt = ty => ents.filter(x => x.en.type === ty).length, doneN = ents.filter(x => x.en.type !== 'rest' && s.logs.some(l => l.d === x.k)).length;
   host.innerHTML = `<div class="stagger"><div class="top"><div><h1>Your plan</h1><div class="sub">Week ${wk}${isDeload(wk) ? ' · Deload week' : ''} · ${phase === 'cut' ? 'Phase 1 · Fat loss' : 'Phase 2 · Muscle build'}</div></div><button class="btn sm sec" data-go="/plan/edit">Edit</button></div>
+  <div class="pl-sum"><span class="chip acc">${cnt('lift')} strength</span><span class="chip" style="background:rgba(56,225,196,.14);color:var(--acc2)">${cnt('cardio')} cardio</span><span class="chip">${cnt('rest')} rest</span><span class="chip ${doneN ? 'good' : ''}">${doneN} of ${7 - cnt('rest')} done</span></div>
   ${isDeload(wk) ? '<div class="tip warn" style="margin-bottom:14px"><b>Deload week:</b> one fewer set per exercise and lighter effort. Recovery makes you stronger.</div>' : ''}
-  ${DAYS.map((n, i) => { const k = C.addDays(monday, i), en = entryFor(s, k), isT = k === today, dn = s.logs.some(l => l.d === k);
+  ${ents.map(({ n, k, en }) => { const isT = k === today, dn = s.logs.some(l => l.d === k);
     let title, sub, go_ = '';
-    if (en.type === 'lift') { const ss = s.plan.sessions[en.session]; title = ss.name; sub = ss.items.map(it => EX[it.id].name).slice(0, 3).join(' · ') + (ss.items.length > 3 ? ' …' : ''); go_ = `data-go="/session/${en.session}"`; }
+    if (en.type === 'lift') { const ss = s.plan.sessions[en.session]; title = C.esc(ss.name); sub = ss.items.map(it => EX[it.id].name).slice(0, 3).join(' · ') + (ss.items.length > 3 ? ` +${ss.items.length - 3}` : ''); go_ = `data-go="/session/${en.session}"`; }
     else if (en.type === 'cardio') { title = 'Cardio · ' + cardioMinutes(wk, p) + ' min'; sub = EX[s.plan.cardio].name + ' · easy pace'; }
     else { title = 'Rest & recover'; sub = 'Walk, stretch, sleep well'; }
-    return `<button class="ex-row" style="${isT ? 'border-color:var(--acc)' : ''}" ${go_}><div class="day ${en.type} ${isT ? 'today' : ''} ${dn ? 'done' : ''}" style="width:54px;flex:none;padding:8px 0"><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i></div><div class="grow"><b>${title}</b><span>${sub}</span></div>${en.type === 'lift' ? '<span style="color:var(--tx3)">›</span>' : ''}</button>`; }).join('')}
-  <div class="card" style="margin-top:6px"><h3>How progression works</h3><ul class="dots">${blocks.map(b => `<li><b>${b[0]}:</b> ${b[1]}</li>`).join('')}<li><b>Every 6th week</b> is a lighter deload.</li><li><b>Hit the top reps on every set</b> → the app raises your weight next time.</li><li>After each exercise tell me how it felt — I adjust loads from your answers.</li></ul></div></div>`;
+    const tagN = en.type === 'lift' ? 'button' : 'div';
+    return `<${tagN} class="pl-day ${en.type} ${isT ? 'is-today' : ''} ${k < today && !isT ? 'past' : ''}" ${go_}><div class="day ${en.type} ${isT ? 'today' : ''} ${dn ? 'done' : ''}"><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i></div><div class="grow"><b>${title}${isT ? ' <span class="chip acc now">Today</span>' : ''}</b><span>${sub}</span></div>${en.type === 'lift' ? '<span class="chev" aria-hidden="true">›</span>' : ''}</${tagN}>`; }).join('')}
+  <details class="card disc" style="margin-top:6px"><summary>How progression works</summary><div class="disc-b"><ul class="dots">${blocks.map(b => `<li><b>${b[0]}:</b> ${b[1]}</li>`).join('')}<li><b>Every 6th week</b> is a lighter deload.</li><li><b>Hit the top reps on every set</b> → the app raises your weight next time.</li><li>After each exercise tell me how it felt — I adjust loads from your answers.</li></ul></div></details></div>`;
 }
 
 export function sessionView(host, key) {

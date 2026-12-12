@@ -128,8 +128,8 @@ export function weekCard(s, today = C.dayKey()) {
 A.scDone = t => { mutate(s => { s.dismissed['sc' + t.dataset.m] = 1; }); render(); };
 
 // ---------- Progress tab ----------
-export function progressCards(s, today = C.dayKey()) {
-  if (!s.plan) return '';
+export function progressCards(s, today = C.dayKey(), split = false) {
+  if (!s.plan) return split ? { scorecard: '', strength: '' } : '';
   const u = s.settings.units, thisMon = mondayOf(today);
   const key = sessionStorage.getItem('scw') === 'last' ? 'last' : 'this';
   const mon = key === 'last' ? C.addDays(thisMon, -7) : thisMon;
@@ -142,7 +142,10 @@ export function progressCards(s, today = C.dayKey()) {
     const first = h[0].best, best = Math.max(...h.map(x => x.best)), bw = ex.equip === 'bodyweight' || ex.bw;
     return { id, ex, n: h.length, gain: bw ? best - first : (best - first) / first, bw, best, top: h[h.length - 1].topW };
   }).filter(Boolean).sort((a, b) => b.gain - a.gain);
-  return (sc ? scorecardHTML(s, sc, `Weekly scorecard ${seg}`, false) : '') +
-    (rows.length ? `<div class="card"><h3>Strength progress <span class="muted small">since your first session</span></h3>${rows.slice(0, 8).map(r => `<button class="ex-row" data-go="/ex/${r.id}"><div class="grow"><b>${r.ex.name}</b><span>${r.n} sessions${r.bw ? '' : ` · now ${kgTxt(r.top, u)} · est. max ${C.dispW(r.best, u, 0)}`}</span></div>${stalled.has(r.id) ? '<span class="chip warn">Plateau</span>' : `<b class="${r.gain > 0 ? 'g' : ''}" style="font-size:14px">${r.bw ? (r.gain > 0 ? '+' : '') + r.gain + ' reps' : pctTxt(r.gain)}</b>`}</button>`).join('')}</div>` : '');
+  const parts = progressParts(sc ? scorecardHTML(s, sc, `Weekly scorecard ${seg}`, false) : '', rows, stalled, u);
+  return split ? parts : parts.scorecard + parts.strength;
+}
+function progressParts(scorecard, rows, stalled, u) {
+  return { scorecard, strength: rows.length ? `<div class="card"><h3>Strength progress <span class="muted small">since your first session</span></h3>${rows.slice(0, 8).map(r => `<button class="ex-row" data-go="/ex/${r.id}"><div class="grow"><b>${r.ex.name}</b><span>${r.n} sessions${r.bw ? '' : ` · now ${kgTxt(r.top, u)} · est. max ${C.dispW(r.best, u, 0)}`}</span></div>${stalled.has(r.id) ? '<span class="chip warn">Plateau</span>' : `<b class="${r.gain > 0 ? 'g' : ''}" style="font-size:14px">${r.bw ? (r.gain > 0 ? '+' : '') + r.gain + ' reps' : pctTxt(r.gain)}</b>`}</button>`).join('')}</div>` : '' };
 }
 A.scw = t => { sessionStorage.setItem('scw', t.dataset.v); render(); };

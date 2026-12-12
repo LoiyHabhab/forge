@@ -6,18 +6,17 @@ import * as C from './calc.js';
 import { A } from './core.js';
 import { entryFor, doneOn } from './views1.js';
 import { dayChangeBanner } from './planedit.js';
-import { backupReminder } from './backup.js';
 
 // ---------- per-view decorations (called by main.js after each render) ----------
 export function decorate(view, host) {
   const s = getState(); if (!s.profile || !s.plan) return;
   if (view === 'today') {
     const hero = $('.hero', host); if (!hero) return;
-    const extra = dayChangeBanner(s) + backupReminder(s);
+    const extra = dayChangeBanner(s); // backup reminder is ranked inside Today's "For you" stack (js/today.js)
     if (extra) hero.insertAdjacentHTML('afterend', extra);
     const today = C.dayKey(), en = entryFor(s, today);
     if (!s.active && en.type !== 'rest' && !doneOn(s, today, en.type === 'cardio' ? 'cardio' : en.session) && !s.logs.some(l => l.d === today))
-      hero.insertAdjacentHTML('beforeend', '<button class="btn ghost not-today" data-act="dayChange">Not today? Rest or move it</button>');
+      ($('.hero-sub', hero) || hero).insertAdjacentHTML('beforeend', '<button class="btn sm ghost not-today" data-act="dayChange">Not today?</button>');
   }
   if (view === 'settings') {
     const app = $$('.card h3', host).find(h => h.textContent.trim() === 'App')?.parentElement;
@@ -29,7 +28,7 @@ export function decorate(view, host) {
 const TOUR = [
   ['.hero', 'Today’s workout', 'Tap Start and Forge walks you through every set, weight and rest — with an animated how-to for each exercise.'],
   ['.week', 'Your week', 'Tap “Full plan” to see every session. You can move workouts to other days or edit the exercises.'],
-  ['[data-act=logDaily]', 'Daily targets', 'Log calories, protein, water and steps here. Targets adapt as your weight trend changes.'],
+  ['.glance', 'Today at a glance', 'Calories, protein, water and steps. Tap a ring to log — water adds 250 ml per tap. Targets adapt as your weight trend changes.'],
   ['#nav', 'Everything else', 'Progress charts, the exercise library and settings (including backups) live down here.'],
 ];
 let tourEl = null, tourTimer = null;

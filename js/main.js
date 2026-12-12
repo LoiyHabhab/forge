@@ -5,7 +5,8 @@ import { EX, EXERCISES } from './exercises.js';
 import { generatePlan, weekNumber, prescribe, isDeload, weeklyReview, trendSeries, mondayOf } from './plan.js';
 import { onboarding } from './onboarding.js';
 import { coachView } from './coach.js';
-import { todayView, planView, sessionView } from './views1.js';
+import { planView, sessionView } from './views1.js';
+import { todayView } from './today.js';
 import { progressView, libraryView, exerciseView, settingsView, logView } from './views2.js';
 import { bodyView } from './body.js';
 import { foodView } from './food.js';
@@ -24,7 +25,7 @@ setRender(renderImpl);
 const root = $('#app'), nav = $('#nav');
 const NAV = [['today', 'Today', I.today], ['plan', 'Plan', I.plan], ['progress', 'Progress', I.progress], ['library', 'Library', I.library], ['settings', 'Settings', I.cog]];
 let teardown = null;
-let lastHash = null;
+let lastHash = null, lastTab = -1;
 function renderImpl() {
   const routeChanged = lastHash !== location.hash;
   const keepY = routeChanged ? 0 : window.scrollY; lastHash = location.hash;
@@ -40,6 +41,9 @@ function renderImpl() {
   const fn = map[view] || todayView;
   root.innerHTML = '<div class="view"></div>';
   const host = root.firstElementChild;
+  const ti = NAV.findIndex(([k]) => k === view); // direction-aware slide between bottom-nav tabs
+  if (routeChanged && ti >= 0 && lastTab >= 0 && ti !== lastTab) host.classList.add(ti > lastTab ? 'from-r' : 'from-l');
+  if (ti >= 0) lastTab = ti;
   try { teardown = fn(host, arg, arg2) || null; decorate(view, host); } catch (e) { viewError(host, e); }
   animateRings(host);
   window.scrollTo(0, keepY);
