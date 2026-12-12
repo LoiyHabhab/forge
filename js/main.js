@@ -23,6 +23,7 @@ import { recoveryView, viewError, autoBackup } from './backup.js';
 import { decorate, maybeTour, maybeWhatsNew, tourOpen, endTour } from './polish.js';
 import { guideView, initGlossary } from './guide.js';
 import { routineOpen, closeRoutine } from './warmup.js';
+import { recoveryView as recoveryPage } from './recovery.js';
 setRender(renderImpl);
 
 const root = $('#app'), nav = $('#nav');
@@ -39,8 +40,8 @@ function renderImpl() {
   const view = s.profile ? route : 'onboarding';
   nav.classList.toggle('hide', view === 'onboarding');
   nav.setAttribute('aria-label', 'Main');
-  nav.innerHTML = `<div class="nav-in">${NAV.map(([k, l, ic]) => { const on = view === k || (k === 'library' && (view === 'ex' || view === 'guide')) || (k === 'plan' && view === 'session') || (k === 'progress' && (view === 'log' || view === 'body')) || (k === 'today' && view === 'food'); return `<a href="#/${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${ic.replace('<svg ', '<svg aria-hidden="true" ')}<span>${l}</span></a>`; }).join('')}</div>`;
-  const map = { onboarding, today: todayView, plan: (h, a) => a === 'edit' ? planEditView(h) : planView(h, a), session: (h, a, b) => b === 'edit' ? sessionEditView(h, a) : sessionView(h, a), progress: progressView, library: libraryView, ex: exerciseView, settings: settingsView, log: logView, coach: coachView, body: bodyView, food: foodView, guide: guideView };
+  nav.innerHTML = `<div class="nav-in">${NAV.map(([k, l, ic]) => { const on = view === k || (k === 'library' && (view === 'ex' || view === 'guide')) || (k === 'plan' && view === 'session') || (k === 'progress' && (view === 'log' || view === 'body' || view === 'recovery')) || (k === 'today' && view === 'food'); return `<a href="#/${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${ic.replace('<svg ', '<svg aria-hidden="true" ')}<span>${l}</span></a>`; }).join('')}</div>`;
+  const map = { onboarding, today: todayView, plan: (h, a) => a === 'edit' ? planEditView(h) : planView(h, a), session: (h, a, b) => b === 'edit' ? sessionEditView(h, a) : sessionView(h, a), progress: progressView, library: libraryView, ex: exerciseView, settings: settingsView, log: logView, coach: coachView, body: bodyView, food: foodView, guide: guideView, recovery: recoveryPage };
   const fn = map[view] || todayView;
   root.innerHTML = '<div class="view"></div>';
   const host = root.firstElementChild;

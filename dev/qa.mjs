@@ -74,7 +74,7 @@ async function seed(page, o = {}) {
   await page.reload(); await page.waitForSelector('.view *'); await settle(page, 300);
 }
 const state = page => page.evaluate(() => JSON.parse(localStorage.getItem('forge.gym.v1')));
-const ROUTES = s => ['#/today', '#/plan', '#/plan/edit', '#/session/' + Object.keys(s.plan.sessions)[0], '#/session/' + Object.keys(s.plan.sessions)[0] + '/edit', '#/progress', '#/library', '#/ex/leg-press', '#/ex/plank', '#/settings', '#/food', '#/body', '#/log/' + (s.logs[s.logs.length - 1]?.id || 'x'), '#/coach'];
+const ROUTES = s => ['#/today', '#/plan', '#/plan/edit', '#/session/' + Object.keys(s.plan.sessions)[0], '#/session/' + Object.keys(s.plan.sessions)[0] + '/edit', '#/progress', '#/library', '#/ex/leg-press', '#/ex/plank', '#/settings', '#/food', '#/body', '#/recovery', '#/log/' + (s.logs[s.logs.length - 1]?.id || 'x'), '#/coach'];
 
 async function overflowCheck(page, where) {
   const o = await page.evaluate(() => { const W = innerWidth; const bad = [...document.querySelectorAll('#app *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > W + 2 && getComputedStyle(e).position !== 'fixed' && !e.closest('.pill-row,.seg,.heat,svg,.fig,canvas,.week,[style*="overflow"]'); }).slice(0, 3).map(e => e.className + ':' + Math.round(e.getBoundingClientRect().right)); return { sw: document.scrollingElement.scrollWidth, W, bad }; });

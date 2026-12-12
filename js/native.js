@@ -1,6 +1,7 @@
 // Android-app-only features (ForgeNative plugin). All helpers are safe no-ops in a browser.
 import { getState, mutate } from './store.js';
 import * as C from './calc.js';
+import { assess } from './recoverylogic.js';
 const P = () => window.Capacitor?.Plugins?.ForgeNative || null;
 export const hasNative = () => !!P();
 
@@ -79,10 +80,26 @@ export async function launchRoute(cb) {
   try { const r = await n.getLaunchRoute(); h(r.route); } catch (e) {}
   try { n.addListener?.('route', e => h(e.route)); } catch (e) {}
 }
-// Readiness check-in: optional "your watch logged X h of sleep" hint (Settings → Health Connect extras).
+// Readiness check-in: optional "your watch logged X h of sleep" hint (Settings → Health Connect extras), plus the
+// Recovery page's call from sleep / heart rate / training load (the check-in itself left out). Hints only: never
+// selects an answer or changes the readiness logic; the user still picks.
 export function sleepHint() {
-  const s = getState(), n = s.settings.hcSleepLast;
-  if (!s.settings.hcSleep || !n || n.d !== C.dayKey() || !(n.mins > 0)) return '';
-  const h = n.mins / 60, sug = h < 6 ? 'Poor' : h < 7 ? 'OK' : 'Great';
-  return `<div class="tiny rdy-sleep">⌚ Health Connect: <b>${Math.floor(h)} h ${String(Math.round(n.mins % 60)).padStart(2, '0')} min</b> last night — by length alone that's about “${sug}”. You know how rested you feel.</div>`;
+  const s = getState(), today = C.dayKey(), n = s.settings.hcSleepLast, row = s.daily?.[today] || {};
+  const typed = +row.sleepMin >= 60 && !(row.hcx || []).includes('sleepMin') ? +row.sleepMin : 0; // the user's own entry wins
+  const fromHc = !typed && s.settings.hcSleep && n && n.d === today && n.mins > 0;
+  const mins = typed || (fromHc ? n.mins : 0);
+  let out = '';
+  if (mins) {
+    const h = mins / 60, sug = h < 6 ? 'Poor' : h < 7 ? 'OK' : 'Great';
+    out += `<div class="tiny rdy-sleep">${fromHc ? '⌚ Health Connect' : '📝 You logged'}: <b>${Math.floor(h)} h ${String(Math.round(mins % 60)).padStart(2, '0')} min</b> last night — by length alone that's about “${sug}”. You know how rested you feel.</div>`;
+  }
+  try {
+    const a = assess({ daily: s.daily || {}, logs: s.logs || [], readiness: s.readiness || {}, today }, { checkin: false });
+    const hasBody = ['sleep', 'hr', 'hrv'].some(k => a.signals[k].state !== 'gap');
+    if (a.verdict !== 'unknown' && hasBody) {
+      const tone = { ready: 'good', easy: 'warn', rest: 'bad' }[a.verdict];
+      out += `<div class="tiny rdy-sleep">📊 Recovery data: <b class="${tone}">${a.title.toLowerCase()}</b>${a.drivers.length ? ' — ' + C.esc(a.drivers.slice(0, 2).join('; ')) : ''}. Details on Progress → Recovery.</div>`;
+    }
+  } catch (e) { /* hint only */ }
+  return out;
 }

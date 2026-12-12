@@ -5,6 +5,8 @@ import { EX } from './exercises.js';
 import { weekNumber, trendSeries } from './plan.js';
 import { foodCompact, frequentFoods } from './food.js';
 import { compactMeasures } from './body.js';
+import { recoveryOf } from './recovery.js';
+import { hm } from './recoverylogic.js';
 
 const nm = id => EX[id]?.name || id;
 export function buildReport(s = getState()) {
@@ -40,6 +42,17 @@ export function buildReport(s = getState()) {
   const days = Object.keys(s.daily || {}).sort();
   L.push('', '## Daily log (calories, protein g, steps, water L; carbs/fat g when logged in the food diary)');
   days.forEach(d => { const x = s.daily[d]; if (x && (x.kcal || x.protein || x.steps || x.water)) L.push(`- ${d}: ${x.kcal || '–'} kcal, ${x.protein || '–'} g, ${x.steps || '–'} steps, ${x.water || '–'} L${x.food ? `, carbs ${x.carbs || 0} g, fat ${x.fat || 0} g` : ''}`); });
+  const rec = (() => { try { return recoveryOf(s); } catch (e) { return null; } })();
+  const recDays = days.filter(d => { const x = s.daily[d]; return x && (x.sleepMin || x.rhr || x.hrLow || x.hrv || x.bodyFat); }).slice(-35);
+  if (rec && (rec.n || recDays.length)) {
+    L.push('', '## Recovery (last 7 days vs the 4 weeks before; from Health Connect and/or typed by the user)');
+    L.push(`- Overall: ${rec.title}${rec.drivers.length ? ' — ' + rec.drivers.join('; ') : ''} (${rec.n} of 5 signals, confidence ${rec.confidence})`);
+    Object.values(rec.signals).forEach(x => { if (!x.off) L.push(`- ${x.label}: ${x.text || 'no data'}`); });
+    if (recDays.length) {
+      L.push('', '| date | sleep | deep | resting HR | lowest HR | HRV ms | body fat % |', '|---|---|---|---|---|---|---|');
+      recDays.forEach(d => { const x = s.daily[d], v = k => (x[k] == null || x[k] === '' ? '' : x[k]); L.push(`| ${d} | ${x.sleepMin ? hm(x.sleepMin) : ''} | ${x.deepMin ? hm(x.deepMin) : ''} | ${v('rhr')} | ${v('hrLow')} | ${v('hrv')} | ${v('bodyFat')} |`); });
+    }
+  }
   const fdays = Object.keys(s.food?.log || {}).sort().slice(-60);
   if (fdays.length) {
     L.push('', '## Food diary (last ' + fdays.length + ' logged days; B/L/D/S = breakfast/lunch/dinner/snacks; values are typical database estimates)');

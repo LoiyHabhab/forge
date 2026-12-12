@@ -1,0 +1,61 @@
+/* Recovery page (#/recovery) and its compact card on Progress — js/recovery.js */
+.rc-mini{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px}
+.rc-mini .rc-mz{flex:none;width:50px;height:50px;display:grid;place-items:center}
+.rc-mini b{display:block;font-size:16px;letter-spacing:-.01em}
+.rc-mini small{display:block;font-size:12.5px;color:var(--tx2);line-height:1.35;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rc-k{display:block;text-transform:uppercase;letter-spacing:.08em;font-weight:700;font-size:10.5px}
+.rc-mini .gd-chev{color:var(--tx3);font-size:22px;line-height:1}
+.rc-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(255,255,255,.07);color:var(--tx2);white-space:nowrap}
+.rc-pill.good{background:rgba(75,227,143,.15);color:var(--good)}.rc-pill.warn{background:rgba(255,179,71,.16);color:var(--warn)}.rc-pill.bad{background:rgba(255,107,122,.15);color:var(--bad)}
+.rc-t.good{color:var(--good)}.rc-t.warn{color:var(--warn)}.rc-t.bad{color:var(--bad)}
+.rc-tag{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tx2)}
+.rc-tag.good{color:var(--good)}.rc-tag.warn{color:var(--warn)}.rc-tag.bad{color:var(--bad)}
+
+.rc-hero{padding:18px}
+.rc-hero.good{border-color:rgba(75,227,143,.28);background:linear-gradient(160deg,rgba(75,227,143,.10),var(--card) 55%,#111930)}
+.rc-hero.warn{border-color:rgba(255,179,71,.3);background:linear-gradient(160deg,rgba(255,179,71,.11),var(--card) 55%,#111930)}
+.rc-hero.bad{border-color:rgba(255,107,122,.3);background:linear-gradient(160deg,rgba(255,107,122,.11),var(--card) 55%,#111930)}
+.rc-hero .rc-mz{flex:none;width:78px}
+.rc-hero h2{font-size:22px;letter-spacing:-.02em;margin:4px 0 6px}
+.rc-hero p.small{color:#c9d3ea;line-height:1.5}
+.rc-why{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.rc-why ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:7px}
+.rc-why li{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.rc-why li .rc-st{min-width:78px}
+
+.rc-st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--tx2);letter-spacing:0;text-transform:none}
+.rc-st i{width:8px;height:8px;border-radius:50%;background:var(--tx3);flex:none}
+.rc-st.good i{background:var(--good)}.rc-st.warn i{background:var(--warn)}.rc-st.bad i{background:var(--bad)}
+.rc-st.gap i{background:transparent;border:1.5px dashed var(--tx3)}
+.rc-st.good{color:var(--good)}.rc-st.warn{color:var(--warn)}.rc-st.bad{color:var(--bad)}
+
+.rc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.rc-stats .stat{padding:10px}
+.rc-stats .stat b{font-size:17px}
+.rc-stats .stat span{font-size:11px;line-height:1.3;display:block}
+
+.rc-chart{width:100%;height:auto;display:block}
+.rc-chart .rc-bar{fill:var(--acc2);opacity:.85}
+.rc-chart .rc-bar.lo{fill:var(--warn)}
+.rc-chart .rc-deep{fill:#1f6f8f;opacity:.9}
+.rc-chart .rc-nod{fill:rgba(255,255,255,.12)}
+.rc-chart .rc-ref{stroke:rgba(255,255,255,.28);stroke-width:1.2;stroke-dasharray:4 4}
+.rc-chart .rc-line{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.rc-chart .rc-dot{fill:var(--acc);stroke:var(--card);stroke-width:2}
+.rc-chart .gt{fill:var(--tx3);font-size:10.5px}
+
+.rc-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.rc-week>div{display:flex;flex-direction:column;align-items:center;gap:3px}
+.rc-week i{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.06);border:1.5px dashed rgba(255,255,255,.14)}
+.rc-week .good i{background:var(--good);border:0}.rc-week .warn i{background:var(--warn);border:0}.rc-week .bad i{background:var(--bad);border:0}
+.rc-week span{font-size:11px;color:var(--tx2);font-weight:600}
+.rc-week small{font-size:10px;color:var(--tx3)}
+
+.rc-meter{position:relative;height:10px;border-radius:99px;background:rgba(255,255,255,.07);margin:4px 0 2px}
+.rc-meter i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--acc2)}
+.rc-meter b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--tx);border-radius:2px}
+
+.rc-gaps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.rc-gaps li{display:grid;gap:2px}
+/* recovery line in the pre-workout check-in (js/native.js sleepHint) */
+.rdy-sleep b.good{color:var(--good)}.rdy-sleep b.warn{color:var(--warn)}.rdy-sleep b.bad{color:var(--bad)}

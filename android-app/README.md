@@ -49,12 +49,16 @@ Available only inside the app. All methods return promises.
 | Call | Resolves to |
 | --- | --- |
 | `isAvailable()` | `{available: boolean, status: 'available' \| 'not_installed' \| 'update_required' \| 'unsupported'}` |
-| `hasPermission()` | `{granted: boolean /* steps */, weight, heart, sleep, writeExercise, writeWeight}` |
-| `requestPermission({steps?, weight?, heart?, sleep?, writeExercise?, writeWeight?})` | same shape as `hasPermission`; asks for steps unless `steps: false`, plus every other permission passed as `true`. If Health Connect is missing/outdated: all `false` plus `status`, and the Play Store page opens |
+| `hasPermission()` | `{granted: boolean /* steps */, weight, heart, sleep, bodyFat, leanMass, restingHeart, hrv, writeExercise, writeWeight}` |
+| `requestPermission({steps?, weight?, heart?, sleep?, bodyFat?, leanMass?, restingHeart?, hrv?, writeExercise?, writeWeight?})` | same shape as `hasPermission`; asks for steps unless `steps: false`, plus every other permission passed as `true`. If Health Connect is missing/outdated: all `false` plus `status`, and the Play Store page opens |
 | `getSteps({start: 'YYYY-MM-DD', end: 'YYYY-MM-DD'})` | `{days: [{d: 'YYYY-MM-DD', steps: number}]}`: one entry per local day, inclusive, `0` when no data |
 | `getWeight({start, end})` | `{records: [{d: 'YYYY-MM-DD', kg: number}]}`: latest weigh-in per local day, days with data only, ascending |
 | `getHeartRate({start, end})` | `{days: [{d, avg, min, max}]}` (bpm): days with data only, ascending |
-| `getSleep({start, end})` | `{nights: [{d: 'YYYY-MM-DD', mins}]}`: per local day the sleep *ended* on, the longest session (main sleep, not naps) minus awake/out-of-bed stages. Needs `sleep` |
+| `getSleep({start, end})` | `{nights: [{d: 'YYYY-MM-DD', mins, bed, wake, deep?, rem?, light?, awake?}]}`: per local day the sleep *ended* on, the longest session (main sleep, not naps) minus awake/out-of-bed/awake-in-bed stages. `bed`/`wake` = clock time in minutes from local midnight folded into -720..719 (23:00 → -60). Stage minutes only when the source records stages. Needs `sleep` |
+| `getBodyFat({start, end})` | `{records: [{d, pct}]}`: latest reading per local day. Needs `bodyFat` |
+| `getLeanMass({start, end})` | `{records: [{d, kg}]}`: latest reading per local day. Needs `leanMass` |
+| `getRestingHeartRate({start, end})` | `{days: [{d, bpm}]}`: mean of the day's `RestingHeartRateRecord`s, days with data only. Needs `restingHeart` |
+| `getHrv({start, end})` | `{days: [{d, ms}]}`: median RMSSD of the day's records, days with data only. Needs `hrv` |
 | `writeWorkout({id, startEpochMs, endEpochMs, kind, title})` | `{written: true}`; inserts an `ExerciseSessionRecord` (`kind`: `strength` \| `walking` \| `biking` \| `running` \| `rowing` \| `elliptical` \| `stairs` \| other). `id` is the clientRecordId, so re-writing the same workout replaces it. Needs `writeExercise` |
 | `writeWeight({id, kg, atEpochMs})` | `{written: true}`; inserts a `WeightRecord` (manual entry); `id` = one per day, later edits replace it. Needs `writeWeight` |
 | `openSettings()` | `{}` after opening Health Connect settings |
@@ -73,6 +77,14 @@ permission was first granted onwards, and only while the app is in the foregroun
   `settings.hcSleepLast` and shown under "Sleep last night" in the pre-workout check-in as a hint
   (≈ Poor < 6 h, OK 6–7 h, Great ≥ 7 h by length alone). It never selects an answer or changes the
   readiness logic; the user still picks.
+- *Resting heart rate* (READ_RESTING_HEART_RATE + READ_HEART_RATE), *HRV* (READ_HEART_RATE_VARIABILITY) and *Body fat
+  from your scale* (READ_BODY_FAT + READ_LEAN_BODY_MASS): each toggle asks only for its own permissions; a partial grant
+  is used as far as it goes (no resting-HR records, e.g. from Samsung Health → each day's lowest heart rate is used
+  instead). `health.js syncRecovery()` (on start/resume, at most every 10 min) stores daily summaries only on
+  `s.daily[d]` (`sleepMin, bed, wake, deepMin, remMin, lightMin, awakeMin, rhr, hrLow, hrv, bodyFat, leanKg`; `hcx` lists
+  the imported keys, so values the user typed are never overwritten) and adds scale body fat to the body measurements
+  (`{d, bf, bfSrc: 'hc'}`) on days without one; `settings.hcBfDays` remembers imported days so a deleted reading is not
+  re-added. They feed the Recovery page (`#/recovery`, `js/recovery.js`, scoring in `js/recoverylogic.js`).
 
 ### `ForgeNative` (`window.Capacitor?.Plugins?.ForgeNative`)
 

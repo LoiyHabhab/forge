@@ -1,4 +1,5 @@
 import { $, $$, I, toast, sheet, confirmSheet, haptic } from './ui.js';
+import { recoveryCard } from './recovery.js';
 import { getState, mutate, latestWeight, replaceAll, reset, exportJSON, addWeight } from './store.js';
 import * as C from './calc.js';
 import { EX, EXERCISES, EQUIP_LABEL } from './exercises.js';
@@ -60,7 +61,7 @@ export function progressView(host) {
   const panel = (k, html) => `<div class="ptab-p" id="pt-${k}" role="tabpanel" aria-labelledby="ptb-${k}" ${tab === k ? '' : 'hidden'}>${html}</div>`;
   host.innerHTML = `<div class="top"><div><h1>Progress</h1><div class="sub">${s.logs.length} workout${s.logs.length === 1 ? '' : 's'} logged · ${streak(s)} day streak</div></div><button class="iconbtn" data-act="logWeight" aria-label="Log weight">${I.scale}</button></div>
   <div class="ptabs"><div class="seg" role="tablist" aria-label="Progress sections">${TABS.map(([k, l]) => `<button role="tab" id="ptb-${k}" aria-controls="pt-${k}" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-act="ptab" data-k="${k}">${l}</button>`).join('')}</div></div>
-  ${panel('strength', `${parts.scorecard}
+  ${panel('strength', `${parts.scorecard}${recoveryCard(s)}
   ${s.logs.length ? '' : `<div class="card">${emptyS('ready', 'No workouts yet. Your strength story starts with workout #1 — it’s waiting on the Today tab.', '<button class="btn sm" data-go="/today">Go to Today</button>')}</div>`}
   <div class="card"><h3>Consistency <span class="muted small">13 weeks</span></h3><div class="heat" role="img" aria-label="Training calendar, last 13 weeks" style="grid-auto-flow:column;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(13,1fr)">${heat}</div><div class="row small muted" style="margin-top:10px"><span class="chip acc">Strength</span><span class="chip good" style="background:rgba(56,225,196,.15);color:var(--acc2)">Cardio</span></div></div>
   <div class="card"><h3>Workouts per week</h3>${bars({ vals: wkVol, labels, max: Math.max(4, ...wkVol) })}</div>

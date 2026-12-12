@@ -153,9 +153,19 @@ A.hcSleepTog = async () => {
   if (s.settings.hcSleep) { mutate(st => { st.settings.hcSleep = false; st.settings.hcSleepLast = null; }); return render(); }
   try {
     const r = await p.requestPermission({ steps: false, sleep: true });
-    if (r.sleep) { mutate(st => { st.settings.hcSleep = true; }); await syncSleep(true); const n = getState().settings.hcSleepLast; toast(n ? `Last night: ${fmtMins(n.mins)} of sleep` : 'Sleep connected ✓ — no data for last night yet'); }
+    if (r.sleep) { mutate(st => { st.settings.hcSleep = true; }); await syncSleep(true); H.syncRecovery(true); const n = getState().settings.hcSleepLast; toast(n ? `Last night: ${fmtMins(n.mins)} of sleep` : 'Sleep connected ✓ — no data for last night yet'); }
     else toast('Not allowed — you can change this in Health Connect');
   } catch (e) { toast('Health Connect is not available'); }
+  render();
+};
+// Recovery extras (resting HR, HRV, scale body fat): each asks only for its own permissions when switched on.
+const EXTRA_MSG = { hcRhr: 'Resting heart rate connected ✓', hcHrv: 'HRV connected ✓', hcBody: 'Body fat connected ✓ — scale readings fill days you haven’t logged' };
+A.hcExtraTog = async t => {
+  const k = t.dataset.k, s = getState(); if (!H.EXTRAS[k]) return;
+  if (s.settings[k]) { mutate(st => { st.settings[k] = false; }); toast('Turned off — data already imported stays'); return render(); }
+  const r = await H.enableExtra(k);
+  if (r.ok) toast(k === 'hcRhr' && !r.granted.restingHeart ? 'Using your lowest daily heart rate (resting HR not allowed)' : EXTRA_MSG[k]);
+  else toast(r.reason === 'not_native' || /unavailable|not_installed|unsupported/i.test(r.reason || '') ? 'Health Connect is not available' : 'Not allowed — you can change this in Health Connect');
   render();
 };
 const fmtMins = m => `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
@@ -172,15 +182,20 @@ export function nativeSettings(host) {
   H.status().then(st => {
     const anchor = host.querySelector('#stepcard'); if (!st.native || !st.available || !anchor?.isConnected || host.querySelector('#hcx')) return;
     const s = getState(), last = s.settings.hcSleepLast;
-    const row = (act, on, title, sub) => `<div class="row sp" style="margin-bottom:12px;gap:12px"><div><b>${title}</b><div class="tiny">${sub}</div></div><button class="pill ${on ? 'on' : ''}" data-act="${act}" aria-pressed="${on}">${on ? 'On' : 'Off'}</button></div>`;
+    const row = (act, on, title, sub, k) => `<div class="row sp" style="margin-bottom:12px;gap:12px"><div><b>${title}</b><div class="tiny">${sub}</div></div><button class="pill ${on ? 'on' : ''}" data-act="${act}"${k ? ` data-k="${k}"` : ''} aria-pressed="${on}">${on ? 'On' : 'Off'}</button></div>`;
     anchor.insertAdjacentHTML('afterend', `<div class="card" id="hcx"><h3>Health Connect extras</h3>
       ${row('hcWriteTog', !!s.settings.hcWrite, 'Save workouts & weigh-ins', 'Finished workouts (as exercise sessions) and weights you log in Forge appear in Samsung Health. Off by default.')}
-      ${row('hcSleepTog', !!s.settings.hcSleep, 'Use sleep from your watch', `Shown as a hint in the pre-workout check-in — you still choose.${s.settings.hcSleep && last && last.d === C.dayKey() ? ' Last night: <b>' + fmtMins(last.mins) + '</b>.' : ''}`)}
-      <p class="tiny">Change or revoke access any time in <button class="link" data-act="hcOpen">Health Connect settings</button>.</p></div>`);
+      ${row('hcSleepTog', !!s.settings.hcSleep, 'Use sleep from your watch', `Last 14 nights (with sleep stages if your watch records them) for the Recovery page, and a hint in the pre-workout check-in — you still choose.${s.settings.hcSleep && last && last.d === C.dayKey() ? ' Last night: <b>' + fmtMins(last.mins) + '</b>.' : ''}`)}
+      ${row('hcExtraTog', !!s.settings.hcRhr, 'Resting heart rate', 'Compared with your own 4-week normal on the Recovery page. Uses your lowest daily heart rate if your watch doesn’t share resting HR.', 'hcRhr')}
+      ${row('hcExtraTog', !!s.settings.hcHrv, 'Heart-rate variability (HRV)', 'Only if your watch shares it. A drop below your normal can mean you need more recovery.', 'hcHrv')}
+      ${row('hcExtraTog', !!s.settings.hcBody, 'Body fat from your scale', 'Smart-scale body fat % (and lean mass) fills days you haven’t measured yourself — never overwrites your entries.', 'hcBody')}
+      <p class="tiny">Daily summaries only — Forge never reads raw heart-rate streams. Change or revoke access any time in <button class="link" data-act="hcOpen">Health Connect settings</button>.</p></div>`);
   });
 }
 A.hcOpen = () => { HP()?.openSettings?.().catch(() => toast('Could not open Health Connect')); };
 
+// refresh recovery data; re-render the Recovery page / Progress if something new arrived and nothing is open on top
+const recSync = () => H.syncRecovery().then(ch => { if (ch && !busyUI() && /^#\/(recovery|progress)/.test(location.hash)) render(); }).catch(() => {});
 // ---------- boot ----------
 export function initNative() {
   const np = NP(); if (!np) return;
@@ -188,6 +203,6 @@ export function initNative() {
   consumeQuick();
   // consume (not just apply) on the live event too, so a tap is never replayed from the queue after a restart
   try { np.addListener?.('quickAction', () => consumeQuick()); } catch (e) {}
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { consumeQuick(); syncSleep(); } });
-  if (has(HP(), 'writeWorkout')) { onChange(s => { try { hcDiff(s); } catch (e) {} }); setTimeout(() => { hcDiff(getState()); syncSleep(); }, 2500); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { consumeQuick(); syncSleep(); recSync(); } });
+  if (has(HP(), 'writeWorkout')) { onChange(s => { try { hcDiff(s); } catch (e) {} }); setTimeout(() => { hcDiff(getState()); syncSleep(); recSync(); }, 2500); }
 }

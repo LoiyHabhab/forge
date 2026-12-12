@@ -9,6 +9,7 @@ import { streak } from './views1.js';
 import { foodCompact } from './food.js';
 import { compactMeasures, MEASURE_COLS } from './body.js';
 import { detectStall, calorieReview, readiness } from './engine.js';
+import { recoveryCompact } from './recovery.js';
 // tape measurements: all rows when sharing full history, otherwise only first + latest; nulls trimmed per column order
 function measuresCtx(s, full) {
   const rows = compactMeasures(s); if (!rows.length) return {};
@@ -52,6 +53,7 @@ function situation(s, today) {
     weightTrendReview: rv ? { status: rv.status, kgPerWeek: +rv.rate.toFixed(2), pctPerWeek: +rv.pct.toFixed(2), note: rv.msg } : undefined,
     plateaus: stalls(s, today), recentPRs_dateExercise: prs.length ? prs : undefined,
     readinessCheckins: rd.length ? rd : undefined, readinessScale: rd.length ? '0 = poor/very sore, 2 = good/not sore' : undefined,
+    recovery7d: recoveryCompact(s), // Recovery page call (ready/easy/rest) from sleep, resting HR/HRV vs 4-week baseline, check-ins, sets vs 4-week avg
   };
 }
 export function buildContext(s, opts = {}) {

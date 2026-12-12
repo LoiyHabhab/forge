@@ -27,7 +27,7 @@ export function migrate(input) {
   if (b.food) s.food = isObj(s.food) ? { ...b.food, ...s.food, log: isObj(s.food.log) ? s.food.log : {} } : b.food;
   s.daily = isObj(s.daily) ? s.daily : {};
   // compact: drop empty daily rows (views create them lazily on read) and malformed keys
-  for (const k of Object.keys(s.daily)) { const d = s.daily[k]; if (!isKey(k) || !isObj(d) || !(d.kcal || d.protein || d.water || d.steps)) delete s.daily[k]; }
+  for (const k of Object.keys(s.daily)) { const d = s.daily[k]; if (!isKey(k) || !isObj(d) || !(d.kcal || d.protein || d.water || d.steps || d.sleepMin || d.rhr || d.hrLow || d.hrv || d.bodyFat || d.leanKg)) delete s.daily[k]; }
   s.weights = (Array.isArray(s.weights) ? s.weights : []).filter(w => isObj(w) && isKey(w.d) && num(w.kg) > 20 && num(w.kg) < 500).map(w => ({ ...w, kg: +w.kg }));
   { const m = new Map(); s.weights.forEach(w => m.set(w.d, w)); s.weights = [...m.values()].sort((a, c) => a.d.localeCompare(c.d)); }
   s.measures = (Array.isArray(s.measures) ? s.measures : []).filter(m => isObj(m) && isKey(m.d));
