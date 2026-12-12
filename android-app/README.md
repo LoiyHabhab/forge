@@ -61,6 +61,7 @@ permission was first granted onwards, and only while the app is in the foregroun
 | Call | Resolves to |
 | --- | --- |
 | `saveFile({name, mime, text})` | `{saved: true, path}`: Android 10+ writes to the public Downloads folder (`path` = `Download/<name>`, MediaStore may add ` (1)`); Android 8-9 writes to the app's external files dir (absolute path) |
+| `pruneFiles({prefix, keep})` | `{deleted}`: deletes this app's own saved files whose name starts with `prefix`, keeping the newest `keep` (used to keep the last 3 weekly `forge-auto-backup-*.json` files) |
 | `shareFile({name, mime, text})` | `{shared: true}` once the share sheet is open |
 
 Both file calls also accept `base64` instead of `text` for binary files (progress-report PNG, photo JPEG copies).

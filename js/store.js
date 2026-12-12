@@ -63,7 +63,7 @@ export function load() {
   let raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { loadError = { kind: 'storage', raw: null, error: String(e?.message || e) }; }
   if (raw) {
-    try { const j = JSON.parse(raw); if (!isObj(j)) throw new Error('Saved data is not an object'); state = migrate(j); snapshotPrev(raw); }
+    try { const j = JSON.parse(raw); if (!isObj(j)) throw new Error('Saved data is not an object'); state = migrate(j); snapshotPrev(raw); const out = JSON.stringify(state); if (out !== raw) try { localStorage.setItem(KEY, out); } catch (e) {} }
     catch (e) { console.warn('load failed', e); loadError = { kind: 'corrupt', raw, error: String(e?.message || e) }; state = blank(); }
   }
   try { navigator.storage?.persist?.(); } catch (e) {}

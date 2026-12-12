@@ -78,10 +78,10 @@ A.restore = () => {
 
 // ---- recovery screen: stored data exists but can't be read ----
 export function recoveryView(host) {
-  const err = loadError, snap = prevSnapshot(), size = err?.raw ? Math.round(err.raw.length / 1024) : 0;
+  const err = loadError, snap = prevSnapshot(), size = err?.raw ? (err.raw.length < 1024 ? err.raw.length + ' bytes' : Math.round(err.raw.length / 1024) + ' KB') : '0 bytes';
   host.innerHTML = `<div class="mz-hero">${mascotSVG('sleepy', { size: 110 })}</div>
   <h1 style="font-size:24px;text-align:center;margin-bottom:8px">Your saved data couldn't be read</h1>
-  <p class="muted small" style="text-align:center;margin-bottom:16px">${err?.kind === 'storage' ? 'This browser is blocking storage for Forge (private mode or storage disabled).' : `Something damaged the saved data (${size} KB). Nothing has been deleted — choose what to do.`}</p>
+  <p class="muted small" style="text-align:center;margin-bottom:16px">${err?.kind === 'storage' ? 'This browser is blocking storage for Forge (private mode or storage disabled).' : `Something damaged the saved data (${size}). Nothing has been deleted — choose what to do.`}</p>
   ${err?.raw ? `<div class="card"><h3>1 · Keep a copy</h3><p class="small muted" style="margin-bottom:12px">Save the raw data first so nothing is lost, even if you start over.</p><button class="btn sec" data-act="rcSave" style="margin-bottom:10px">Save raw data to a file</button><button class="btn sec" data-act="rcCopy">Copy raw data</button></div>` : ''}
   <div class="card"><h3>${err?.raw ? '2 · ' : ''}Get back on track</h3>
   ${snap ? `<button class="btn" data-act="rcSnap" style="margin-bottom:10px">Restore snapshot from ${C.fmtDate(snap.day)}</button><p class="tiny" style="margin:-4px 0 12px">${C.esc(summary(snap.data))}</p>` : ''}

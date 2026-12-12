@@ -52,3 +52,13 @@ h1:focus,h1:focus-visible,.sheet:focus,.sheet:focus-visible{outline:none}
 .wn-i{font-size:22px;width:34px;text-align:center;flex:none}
 /* respect reduced motion for everything (app.css only shortened some animations) */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.skel{animation:none}}
+/* 44px tap targets for small/compact controls (visual size unchanged where noted) */
+.btn.sm{min-height:44px}
+.seg button{min-height:44px;min-width:44px}
+.back{min-width:44px;padding-right:6px}
+.f3d-views button,.f3d-ctl button,.fig-mode{position:relative}
+.f3d-views button::after,.f3d-ctl button::after,.fig-mode::after{content:"";position:absolute;inset:-10px -3px}
+.f3d-ctl button::after,.fig-mode::after{inset:-7px}
+.seg.wd button{min-width:0}
+.card h3 a,.link{min-width:44px;justify-content:center}
+.back{white-space:nowrap}.back svg{width:20px;height:20px;flex:none}

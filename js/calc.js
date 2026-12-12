@@ -56,7 +56,8 @@ export const curPhase = (s, today = dayKey()) => (s.maint && s.maint.until >= to
 export const stateTargets = (s, kg, today = dayKey()) => targets(s.profile, kg, curPhase(s, today), s.calAdjust || 0);
 
 export const e1rm = (w, r) => r <= 1 ? w : w * (1 + r / 30);
-export const fmtDate = (d, o = { month: 'short', day: 'numeric' }) => new Date(d).toLocaleDateString(undefined, o);
+// 'YYYY-MM-DD' keys are local calendar days: new Date('2026-12-12') would parse as UTC midnight and show the previous day west of UTC.
+export const fmtDate = (d, o = { month: 'short', day: 'numeric' }) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? parseKey(d) : new Date(d)).toLocaleDateString(undefined, o);
 export const dayKey = (d = new Date()) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 export const addDays = (key, n) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d + n)); };
 export const parseKey = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); };

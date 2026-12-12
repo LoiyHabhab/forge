@@ -89,7 +89,9 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 const resync = async () => { if (!getState().profile || loadError) return; autoBackup(); if (await weeklyAuto()) render(); await syncWeight(); if (await syncSteps()) { const h = location.hash; if (!document.querySelector('.wk') && !document.querySelector('.sheet') && /^#\/(today|progress)?$/.test(h)) render(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resync(); });
 setTimeout(resync, 600); setTimeout(maybeWhatsNew, 300); setTimeout(() => { if (getState().profile && getState().settings.reminders) syncReminders(); }, 1500);
-const act = getState().active; if (act && getState().profile) { /* show resume banner via today view */ }
+// Interrupted mid-workout (reload, WebView killed in the background): reopen it right where it was.
+// Older unfinished workouts (>12 h) are offered via the Resume card on Today instead.
+{ const act = getState().active; if (act && getState().profile && !loadError && Date.now() - (act.started || 0) < 12 * 36e5) setTimeout(() => { if (getState().active && !document.querySelector('.wk')) resumeWorkout(); }, 50); }
 
 // Android hardware/gesture Back: the native shell calls window.__forgeBack() and exits/minimises only when it returns 'exit'.
 window.__forgeBack = () => {
