@@ -314,8 +314,6 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         }
     }
 
-    private fun (s: String): String = s
-
     companion object {
         private const val NO_PHONE = "Phone not connected"
     }

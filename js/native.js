@@ -43,6 +43,14 @@ export async function wkActions(cb) {
   return () => { try { h?.remove?.(); } catch (e) {} };
 }
 
+// ---- Galaxy Watch app (Wear OS companion, android-app/android/wear) ----
+// The watch mirrors the workout notification payload above; these are only for Settings → Galaxy Watch.
+export async function watchStatus() {
+  const n = P(); if (!n || typeof n.getWatchStatus !== 'function') return null;
+  try { return await n.getWatchStatus(); } catch (e) { return { available: false, connected: false, appInstalled: false }; }
+}
+export const syncWatch = () => { const n = P(); if (n && typeof n.syncWatch === 'function') return n.syncWatch().then(() => true, () => false); return Promise.resolve(false); };
+
 // ---- home-screen widgets ----
 import { streak, entryFor } from './views1.js';
 import { weekNumber, mondayOf } from './plan.js';

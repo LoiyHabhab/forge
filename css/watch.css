@@ -1,0 +1,14 @@
+/* Settings → Galaxy Watch card (js/watchui.js, Android app only) */
+.wt-card .wt-text{margin-bottom:10px}
+.wt-card .wt-sync{margin-bottom:10px}
+.wt-how{border-top:1px solid var(--line);padding-top:10px}
+.wt-how summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--acc);font-size:14px;list-style:none}
+.wt-how summary::-webkit-details-marker{display:none}
+.wt-how summary::after{content:'›';margin-left:auto;font-size:20px;transition:transform .2s}
+.wt-how[open] summary::after{transform:rotate(90deg)}
+.wt-steps{margin:4px 0 10px;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--tx2)}
+.wt-steps b{color:var(--tx)}
+.wt-steps a{color:var(--acc)}
+.wt-steps code,.wt-card code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:var(--tx);white-space:nowrap}
+.wt-card a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.wt-card .wt-sync[hidden]{display:none}

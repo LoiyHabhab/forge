@@ -13,6 +13,7 @@ import * as H from './health.js';
 import { buildReport } from './report.js';
 import * as N from './native.js';
 import { nativeSettings } from './nativeui.js';
+import { watchSettings } from './watchui.js';
 import * as AI from './ai.js';
 import { aiSettingsExtra, explainCard } from './aiui.js';
 import { bodyCard, openMeasureSheet } from './body.js';
@@ -169,6 +170,7 @@ export function settingsView(host) {
     const us = e.target.closest('[data-useg] button'); if (us) { mutate(st => { st.settings.units = us.dataset.v; st.profile.units = us.dataset.v; }); render(); }
   };
   nativeSettings(host);
+  watchSettings(host);
   H.status().then(st => {
     const c = $('#stepcard', host); if (!c) return;
     const synced = s.settings.stepsSyncedAt ? new Date(s.settings.stepsSyncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null;
