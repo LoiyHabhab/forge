@@ -9,23 +9,40 @@ export const MODELS = [['claude-haiku-5-5', 'Haiku 5.5 (cheapest, default)'], ['
 export const hasKey = () => !!getState().settings.aiKey;
 
 export function buildContext(s) {
-  const p = s.profile, wk = weekNumber(s.plan), today = C.dayKey();
+  const p = s.profile, wk = weekNumber(s.plan), today = C.dayKey(), full = s.settings.aiFull !== false;
   const tg = C.targets(p, latestWeight(s), s.plan.phase, s.calAdjust);
-  const ts = trendSeries(s.weights).slice(-28).map(x => [x.d, +x.kg.toFixed(1), +x.trend.toFixed(1)]);
-  const logs = s.logs.slice(-10).map(l => ({ d: l.d, name: l.name, type: l.type, mins: l.mins || Math.round((l.durationSec || 0) / 60), ex: (l.exercises || []).map(e => ({ id: e.id, feel: e.feel || undefined, sets: e.sets.filter(x => !x.warm).map(x => (x.w ? x.w + 'kg×' : '') + x.r).join(' ') })) }));
+  const allTs = trendSeries(s.weights).map(x => [x.d, +x.kg.toFixed(1), +x.trend.toFixed(1)]);
+  // full history of weigh-ins (downsampled to ≤150 points if very long), otherwise the last 28
+  let ts = full ? allTs : allTs.slice(-28);
+  if (ts.length > 150) { const k = Math.ceil(ts.length / 150); ts = ts.filter((_, i) => i % k === 0 || i === ts.length - 1); }
+  const fmtSets = e => e.sets.filter(x => !x.warm).map(x => (x.w ? x.w + 'kg×' : '') + x.r).join(' ');
+  const wlog = l => ({ d: l.d, name: l.name, type: l.type, mins: l.mins || Math.round((l.durationSec || 0) / 60), vol: l.volume || undefined, prs: l.prs?.length ? l.prs : undefined, ex: (l.exercises || []).map(e => ({ id: e.id, feel: e.feel || undefined, sets: fmtSets(e) })) });
+  const recentN = full ? 40 : 10;
+  const recent = s.logs.slice(-recentN).map(wlog);
+  // older sessions: per-exercise progression (date + top set) so long-term trends stay visible without huge token use
+  const prog = {};
+  if (full) s.logs.slice(0, -recentN).forEach(l => (l.exercises || []).forEach(e => { const w = e.sets.filter(x => !x.warm && x.r > 0); if (!w.length) return; const top = w.reduce((a, b) => (C.e1rm(b.w || 0, b.r) > C.e1rm(a.w || 0, a.r) ? b : a)); (prog[e.id] = prog[e.id] || []).push([l.d, (top.w ? top.w + 'kg×' : '') + top.r]); }));
+  const bestE = {};
+  s.logs.forEach(l => (l.exercises || []).forEach(e => e.sets.filter(x => !x.warm && x.w > 0).forEach(x => { const v = C.e1rm(x.w, x.r); if (!bestE[e.id] || v > bestE[e.id].e1rm) bestE[e.id] = { e1rm: Math.round(v), set: x.w + 'kg×' + x.r, d: l.d }; })));
+  const nDays = full ? 90 : 14;
+  const dly = [...Array(nDays)].map((_, i) => { const k = C.addDays(today, -i), d = s.daily[k]; return d && (d.kcal || d.protein || d.steps || d.water) ? { d: k, kcal: d.kcal || undefined, protein: d.protein || undefined, steps: d.steps || undefined, waterL: d.water || undefined } : null; }).filter(Boolean).reverse();
   const steps = [...Array(14)].map((_, i) => (s.daily[C.addDays(today, -i)] || {}).steps || 0).filter(Boolean);
+  const done = s.logs.length, firstLog = s.logs[0]?.d, weeksActive = firstLog ? Math.max(1, Math.ceil(C.diffDays(today, firstLog) / 7)) : 0;
   const plan = Object.fromEntries(Object.entries(s.plan.sessions).map(([k, v]) => [k, { name: v.name, items: v.items.map((it, i) => ({ i, id: it.id, role: it.role })) }]));
   const lib = EXERCISES.filter(e => allowed(e, p, s.plan.phase)).map(e => `${e.id}|${e.name}|${e.equip}|${e.pattern}|${e.muscle}`);
   return {
-    today, week: wk, phase: s.plan.phase, units: s.settings.units,
-    profile: { sex: p.sex, age: p.age, heightCm: p.heightCm, weightKg: latestWeight(s), goalKg: p.goalKg, experience: p.experience, daysPerWeek: p.days, equipment: p.equip, injuries: p.injuries, activity: p.activity },
+    today, week: wk, planStarted: s.plan.start, phase: s.plan.phase, units: s.settings.units,
+    profile: { sex: p.sex, age: p.age, heightCm: p.heightCm, weightKg: latestWeight(s), startWeightKg: s.weights[0]?.kg, goalKg: p.goalKg, experience: p.experience, daysPerWeek: p.days, equipment: p.equip, injuries: p.injuries, activity: p.activity },
     targets: { kcal: tg.kcal, protein: tg.protein, steps: tg.steps, calAdjust: s.calAdjust },
-    schedule: s.plan.sched.map(x => x.type === 'lift' ? x.session : x.type), weightTrend: ts, recentWorkouts: logs, avgSteps14d: steps.length ? Math.round(steps.reduce((a, b) => a + b, 0) / steps.length) : null, streakDays: streak(s),
+    schedule: s.plan.sched.map(x => x.type === 'lift' ? x.session : x.type), weightHistory_dateKgTrend: ts,
+    waistCm: full ? (s.measures || []).map(m => [m.d, m.waist]) : undefined,
+    totalWorkouts: done, avgWorkoutsPerWeek: weeksActive ? +(done / weeksActive).toFixed(1) : 0, streakDays: streak(s), avgSteps14d: steps.length ? Math.round(steps.reduce((a, b) => a + b, 0) / steps.length) : null,
+    dailyLogs: dly, personalBests: bestE, recentWorkouts: recent, olderProgressionByExercise: full && Object.keys(prog).length ? prog : undefined,
     currentPlan: plan, allowedExercises: lib,
   };
 }
 const SYSTEM = `You are Forge Coach, a friendly, precise personal-training coach inside a gym app. The user is a gym beginner whose first goal is gradual fat loss, then building muscle.
-Rules: be concise and practical (short paragraphs, bullets). Base advice on the JSON context (their real data). Never give medical diagnoses; for pain, dizziness, chest symptoms or injuries tell them to stop and see a doctor/physio. Keep progressions conservative (beginner: add weight only after hitting the top of the rep range on all sets). Never recommend crash diets: calories must stay above 1200 (women) / 1500 (men) and weekly loss ≤ 1% bodyweight. Prefer machines and dumbbells for a beginner unless context says otherwise. Only suggest exercises that appear in allowedExercises (use their exact ids). When you recommend concrete changes to the plan, call the propose_changes tool (the user must approve before anything changes) AND explain briefly in text. If the user just asks a question, answer without the tool.`;
+Rules: be concise and practical (short paragraphs, bullets). Base advice on the JSON context (it contains the user's full tracked history: weights, workouts with every set, personal bests, daily logs, measurements) (their real data). Never give medical diagnoses; for pain, dizziness, chest symptoms or injuries tell them to stop and see a doctor/physio. Keep progressions conservative (beginner: add weight only after hitting the top of the rep range on all sets). Never recommend crash diets: calories must stay above 1200 (women) / 1500 (men) and weekly loss ≤ 1% bodyweight. Prefer machines and dumbbells for a beginner unless context says otherwise. Only suggest exercises that appear in allowedExercises (use their exact ids). When you recommend concrete changes to the plan, call the propose_changes tool (the user must approve before anything changes) AND explain briefly in text. If the user just asks a question, answer without the tool.`;
 const TOOL = {
   name: 'propose_changes', description: 'Propose concrete edits to the user\'s plan for them to approve.',
   input_schema: { type: 'object', required: ['summary', 'changes'], properties: {
