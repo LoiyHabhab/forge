@@ -65,3 +65,5 @@
 .dt-steps{padding-left:20px;margin:0}.dt-steps li{margin-bottom:8px;color:#d5dcf0}
 @media (prefers-reduced-motion:reduce){.ret-burst{animation:none}.wir-stage.in .wir-s{animation:none}}
 .td-top button.mz-chip{min-height:44px;cursor:pointer}
+/* week strip: a planned day bridged by a rest-day pass */
+.day.pass::after{content:"🎟️";position:absolute;top:-7px;right:-4px;width:17px;height:17px;border-radius:50%;background:#2a2150;display:grid;place-items:center;font-size:10px;line-height:1}

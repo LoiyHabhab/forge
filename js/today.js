@@ -95,7 +95,8 @@ export function todayView(host) {
   const st = streak(s), monday = mondayOf(today);
   const fy = forYou(s, today, e), open = sessionStorage.getItem('fyOpen') === '1';
   const moreLbl = `${fy.length - FY_SHOW} more for you`;
-  const weekStrip = DAYS.map((n, i) => { const k = C.addDays(monday, i), en = entryFor(s, k), dn = en.type !== 'rest' && s.logs.some(l => l.d === k); return `<div class="day ${en.type} ${k === today ? 'today' : ''} ${dn ? 'done' : ''}"><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i></div>`; }).join('');
+  const passed = new Set((Array.isArray(s.ret?.passUsed) ? s.ret.passUsed : []).map(p => p?.d)); // days bridged by a rest-day pass (retention.js)
+  const weekStrip = DAYS.map((n, i) => { const k = C.addDays(monday, i), en = entryFor(s, k), dn = en.type !== 'rest' && s.logs.some(l => l.d === k), ps = !dn && en.type !== 'rest' && passed.has(k); return `<div class="day ${en.type} ${k === today ? 'today' : ''} ${dn ? 'done' : ''} ${ps ? 'pass' : ''}"${ps ? ' title="Covered by a rest-day pass"' : ''}><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i>${ps ? '<span class="sr-only">covered by a rest-day pass</span>' : ''}</div>`; }).join('');
   const mt = m => totals(dayEntries(s, today).filter(x => x.m === m)).k;
   host.innerHTML = `<div class="stagger td">
   <header class="top td-top"><div class="grow"><div class="sub">${C.fmtDate(today, { weekday: 'long', month: 'long', day: 'numeric' })}</div><h1>${greet}${p.name ? ', ' + C.esc(p.name) : ''}</h1></div>
