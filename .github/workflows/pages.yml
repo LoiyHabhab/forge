@@ -37,7 +37,7 @@ jobs:
           FORGE_VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace assembleRelease
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease
       - name: Verify signature
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
@@ -53,10 +53,53 @@ jobs:
           path: forge.apk
           if-no-files-found: error
 
+  wear:
+    name: Build Wear OS APK (Galaxy Watch)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      # The Gradle build includes the Capacitor projects, so node_modules + cap sync are needed to configure it.
+      - run: npm ci
+      - run: npm run sync
+      - name: Assemble signed watch APK
+        working-directory: android-app/android
+        env:
+          FORGE_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :wear:assembleRelease
+      - name: Verify signature
+        run: |
+          APK=android/wear/build/outputs/apk/release/wear-release.apk
+          ls -l "$APK"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs "$APK"
+          "$BT/aapt2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|uses-feature)"
+          cp "$APK" ../forge-wear.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: forge-wear-apk
+          path: forge-wear.apk
+          if-no-files-found: error
+
   deploy:
-    needs: apk
-    # Other branches (and manual runs on them) only build and upload the APK artifact.
-    if: github.ref == 'refs/heads/main'
+    needs: [apk, wear]
+    # Other branches (and manual runs on them) only build and upload the APK artifacts.
+    # A failed watch build never blocks publishing the phone app and web app.
+    if: always() && github.ref == 'refs/heads/main' && needs.apk.result == 'success'
     runs-on: ubuntu-latest
     # Only the deploy is serialized: the slow APK build of a newer push is never cancelled
     # by an older one, and the newest pending deploy wins.
@@ -79,6 +122,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: forge-apk
+          path: _site
+      - uses: actions/download-artifact@v4
+        if: needs.wear.result == 'success'
+        continue-on-error: true
+        with:
+          name: forge-wear-apk
           path: _site
       - run: ls -la _site && test -s _site/forge.apk
       - uses: actions/configure-pages@v5

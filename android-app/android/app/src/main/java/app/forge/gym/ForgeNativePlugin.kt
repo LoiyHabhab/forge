@@ -46,6 +46,11 @@ class ForgeNativePlugin : Plugin() {
 
     override fun load() {
         current = WeakReference(this)
+        ForgeWear.appAlive = true
+        try {
+            ForgeWear.publish(context, force = true)
+        } catch (_: Exception) {
+        }
         ForgeAlarms.ensureChannel(context)
         ForgeWorkout.ensureChannel(context)
         // Samsung "force stop" / deep sleep and some updates clear alarms without a boot broadcast:
@@ -71,6 +76,7 @@ class ForgeNativePlugin : Plugin() {
     fun setWidgetData(call: PluginCall) {
         try {
             ForgeWidgets.save(context, JSONObject(call.data.toString()))
+            ForgeWear.publish(context)
             call.resolve()
         } catch (e: Exception) {
             call.reject(e.message ?: "Could not update widgets", "WIDGET_ERROR", e)
@@ -108,14 +114,29 @@ class ForgeNativePlugin : Plugin() {
         }
     }
 
+    internal fun hasJsListener(name: String): Boolean = hasListeners(name)
+
     internal fun emitEvent(name: String, data: JSObject) {
         if (hasListeners(name)) notifyListeners(name, data)
+    }
+
+    override fun handleOnDestroy() {
+        super.handleOnDestroy()
+        if (current?.get() === this) {
+            ForgeWear.appAlive = false
+            try {
+                ForgeWear.publish(context, force = true)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     // ---- workout notification (phone + watch) --------------------------------------------
 
     private fun workout(call: PluginCall) {
-        val shown = ForgeWorkout.show(context, ForgeWorkout.Spec.from(JSONObject(call.data.toString())))
+        val spec = JSONObject(call.data.toString())
+        val shown = ForgeWorkout.show(context, ForgeWorkout.Spec.from(spec))
+        ForgeWear.setWorkout(context, spec) // Forge watch app (works even if notifications are off)
         val ret = JSObject()
         ret.put("shown", shown)
         call.resolve(ret)
@@ -130,6 +151,7 @@ class ForgeNativePlugin : Plugin() {
     @PluginMethod
     fun hideWorkout(call: PluginCall) {
         ForgeWorkout.hide(context)
+        ForgeWear.setWorkout(context, null)
         call.resolve()
     }
 
@@ -138,6 +160,21 @@ class ForgeNativePlugin : Plugin() {
         val ret = JSObject()
         ret.put("actions", JSArray(ForgeWorkout.consume(context).toString()))
         call.resolve(ret)
+    }
+
+    // ---- Forge watch app (Wear OS, see ForgeWear.kt) ------------------------------------
+
+    /** {available, connected, watchName, appInstalled, reason?} */
+    @PluginMethod
+    fun getWatchStatus(call: PluginCall) {
+        ForgeWear.status(context) { call.resolve(it) }
+    }
+
+    /** Re-sends the current state to the watch now. */
+    @PluginMethod
+    fun syncWatch(call: PluginCall) {
+        ForgeWear.publish(context, force = true)
+        call.resolve()
     }
 
     /** Quick-log widget taps (e.g. +250 ml water) since the last call, oldest first; clears the queue. */
@@ -491,6 +528,19 @@ class ForgeNativePlugin : Plugin() {
 
         @Volatile
         private var pendingRoute: String? = null
+
+        /** Like [emit], but reports whether a JS listener received it. */
+        fun emitIfListening(name: String, data: JSObject): Boolean {
+            val plugin = current?.get() ?: return false
+            return try {
+                if (!plugin.hasJsListener(name)) false else {
+                    plugin.emitEvent(name, data)
+                    true
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
 
         /** Sends an event to JS if the app (bridge) is alive and listening; otherwise a no-op. */
         fun emit(name: String, data: JSObject) {

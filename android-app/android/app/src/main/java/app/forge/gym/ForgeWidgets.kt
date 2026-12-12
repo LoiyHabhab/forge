@@ -62,6 +62,10 @@ object ForgeWidgets {
     /** Snapshot + "is from an earlier day" flag, for other widgets (Quick log). */
     fun snapshot(ctx: Context): Pair<JSONObject, Boolean>? = load(ctx)
 
+    /** Local day (YYYY-MM-DD) the snapshot was saved on, for the watch app. */
+    fun snapshotDay(ctx: Context): String? =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_DAY, null)
+
     fun refreshAll(ctx: Context) {
         val mgr = AppWidgetManager.getInstance(ctx) ?: return
         val streakIds = mgr.getAppWidgetIds(ComponentName(ctx, StreakWidgetProvider::class.java))

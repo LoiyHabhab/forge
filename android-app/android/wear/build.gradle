@@ -1,0 +1,53 @@
+apply plugin: 'com.android.application'
+
+// Wear OS companion for the Forge phone app (see android-app/README.md → "Galaxy Watch app").
+// Plain Android Views + Wear Tiles; no Compose, so no Compose compiler / Kotlin version coupling.
+// Kotlin is compiled by AGP's built-in Kotlin support, exactly like the phone module.
+android {
+    namespace = "app.forge.gym.wear"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        // Must equal the phone app's applicationId (and be signed with the same key) for the
+        // Wearable Data Layer to connect the two apps.
+        applicationId "app.forge.gym"
+        minSdkVersion 30
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode((System.getenv("FORGE_VERSION_CODE") ?: "1").toInteger())
+        versionName "1.0.${System.getenv("FORGE_VERSION_CODE") ?: "0"}"
+    }
+    // Same personal sideload key as the phone app (see app/build.gradle).
+    signingConfigs {
+        forge {
+            storeFile file('../../forge-release.keystore')
+            storePassword 'forgegym'
+            keyAlias 'forge'
+            keyPassword 'forgegym'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.forge
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            signingConfig signingConfigs.forge
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    lint {
+        // Lint is not a gate for this personal sideload build; CI only needs a compiled, signed APK.
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+}
+
+dependencies {
+    implementation "com.google.android.gms:play-services-wearable:$playServicesWearableVersion"
+    implementation "androidx.wear.tiles:tiles:$wearTilesVersion"
+    implementation "androidx.wear.protolayout:protolayout:$wearProtolayoutVersion"
+    implementation "androidx.concurrent:concurrent-futures:$androidxConcurrentFuturesVersion"
+}

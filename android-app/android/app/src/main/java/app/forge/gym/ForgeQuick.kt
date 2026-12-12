@@ -54,7 +54,7 @@ object ForgeQuick {
     }
 
     /** Water taps queued today that the app has not consumed yet. */
-    private fun pendingWaterToday(ctx: Context): Int {
+    fun pendingWaterToday(ctx: Context): Int {
         val arr = queue(ctx)
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)

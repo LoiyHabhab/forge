@@ -90,6 +90,19 @@
             android:name=".ForgeWorkoutActionReceiver"
             android:exported="false" />
 
+        <!-- Taps from the Forge watch app (Wearable Data Layer messages /forge/...) -->
+        <service
+            android:name=".ForgeWearListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/forge"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <!-- Home-screen widgets -->
         <receiver
             android:name=".StreakWidgetProvider"

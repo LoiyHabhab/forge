@@ -1,3 +1,6 @@
 include ':app'
+// Wear OS companion (Galaxy Watch). Built by CI as forge-wear.apk; same applicationId + signing key
+// as the phone app, which the Wearable Data Layer requires.
+include ':wear'
 
 apply from: 'capacitor.settings.gradle'
