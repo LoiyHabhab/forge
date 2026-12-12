@@ -303,7 +303,7 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
     if (x === 'snap') { import('./snap.js').then(M => M.openSnap({ d: st.d, m: st.m, onAdded: () => { render(); sh.close(); } })); return; } // optional AI photo estimate
     if (x === 'quick') { st.view = 'quick'; st.entry = null; return draw(); }
     if (x === 'qsave') {
-      const k = +$('#qk', box).value, p = +$('#qp', box).value || 0, c = +$('#qc', box).value || 0, fa = +$('#qf', box).value || 0;
+      const k = +$('#qk', box).value, p = Math.max(0, +$('#qp', box).value || 0), c = Math.max(0, +$('#qc', box).value || 0), fa = Math.max(0, +$('#qf', box).value || 0);
       if (!(k >= 0) || (!k && !p)) return toast('Enter calories');
       if (k > 5000 || p > 400) return toast('That looks too large — check the numbers');
       return commitEntry({ m: st.m, fid: null, n: $('#qn', box).value.trim() || 'Quick add', q: 1, u: '', g: 1, k: Math.round(k), p: r1(p), c: r1(c), f: r1(fa) });
@@ -311,8 +311,8 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
     if (x === 'new') { st.view = 'custom'; st.editFood = null; return draw(); }
     if (x === 'editfood') { st.editFood = getFood(S, b.dataset.id); st.view = 'custom'; return draw(); }
     if (x === 'csave') {
-      const n = $('#cn', box).value.trim(), sl = $('#cs', box).value.trim() || '1 serving', g = +$('#cg', box).value || 0;
-      const k = +$('#ck', box).value, p = +$('#cp', box).value || 0, c = +$('#cc', box).value || 0, fa = +$('#cf', box).value || 0;
+      const n = $('#cn', box).value.trim(), sl = $('#cs', box).value.trim() || '1 serving', g = Math.max(0, +$('#cg', box).value || 0);
+      const k = +$('#ck', box).value, p = Math.max(0, +$('#cp', box).value || 0), c = Math.max(0, +$('#cc', box).value || 0), fa = Math.max(0, +$('#cf', box).value || 0); // never negative macros
       if (!n) return toast('Give it a name'); if (!(k > 0) && !p) return toast('Enter the calories');
       if (k > 3000 || (g && g > 3000)) return toast('That looks too large — check the numbers');
       const mul = g ? 100 / g : 1;
