@@ -47,13 +47,13 @@ export function planView(host) {
   host.innerHTML = `<div class="stagger"><div class="top"><div><h1>Your plan</h1><div class="sub">Week ${wk}${isDeload(wk) ? ' · Deload week' : ''} · ${phase === 'cut' ? 'Phase 1 · Fat loss' : 'Phase 2 · Muscle build'}</div></div><button class="btn sm sec" data-go="/plan/edit">Edit</button></div>
   <div class="pl-sum"><span class="chip acc">${cnt('lift')} strength</span><span class="chip" style="background:rgba(56,225,196,.14);color:var(--acc2)">${cnt('cardio')} cardio</span><span class="chip">${cnt('rest')} rest</span><span class="chip ${doneN ? 'good' : ''}">${doneN} of ${7 - cnt('rest')} done</span></div>
   ${isDeload(wk) ? '<div class="tip warn" style="margin-bottom:14px"><b>Deload week:</b> one fewer set per exercise and lighter effort. Recovery makes you stronger.</div>' : ''}
-  ${ents.map(({ n, k, en }) => { const isT = k === today, dn = s.logs.some(l => l.d === k);
+  ${ents.map(({ n, k, en }) => { const isT = k === today, dn = s.logs.some(l => l.d === k), ps = !dn && en.type !== 'rest' && (s.ret?.passUsed || []).some?.(p => p?.d === k);
     let title, sub, go_ = '';
     if (en.type === 'lift') { const ss = s.plan.sessions[en.session]; title = C.esc(ss.name); sub = ss.items.map(it => EX[it.id].name).slice(0, 3).join(' · ') + (ss.items.length > 3 ? ` +${ss.items.length - 3}` : ''); go_ = `data-go="/session/${en.session}"`; }
     else if (en.type === 'cardio') { title = 'Cardio · ' + cardioMinutes(wk, p) + ' min'; sub = EX[s.plan.cardio].name + ' · easy pace'; }
     else { title = 'Rest & recover'; sub = 'Walk, stretch, sleep well'; }
     const tagN = en.type === 'lift' ? 'button' : 'div';
-    return `<${tagN} class="pl-day ${en.type} ${isT ? 'is-today' : ''} ${k < today && !isT ? 'past' : ''}" ${go_}><div class="day ${en.type} ${isT ? 'today' : ''} ${dn ? 'done' : ''}"><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i></div><div class="grow"><b>${title}${isT ? ' <span class="chip acc now">Today</span>' : ''}</b><span>${sub}</span></div>${en.type === 'lift' ? '<span class="chev" aria-hidden="true">›</span>' : ''}</${tagN}>`; }).join('')}
+    return `<${tagN} class="pl-day ${en.type} ${isT ? 'is-today' : ''} ${k < today && !isT ? 'past' : ''}" ${go_}><div class="day ${en.type} ${isT ? 'today' : ''} ${dn ? 'done' : ''} ${ps ? 'pass' : ''}"><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i>${ps ? '<span class="sr-only">covered by a rest-day pass</span>' : ''}</div><div class="grow"><b>${title}${isT ? ' <span class="chip acc now">Today</span>' : ''}</b><span>${sub}</span></div>${en.type === 'lift' ? '<span class="chev" aria-hidden="true">›</span>' : ''}</${tagN}>`; }).join('')}
   <details class="card disc" style="margin-top:6px"><summary>How progression works</summary><div class="disc-b"><ul class="dots">${blocks.map(b => `<li><b>${b[0]}:</b> ${b[1]}</li>`).join('')}<li><b>Every 6th week</b> is a lighter deload.</li><li><b>Hit the top reps on every set</b> → the app raises your weight next time.</li><li>After each exercise tell me how it felt — I adjust loads from your answers.</li></ul></div></details></div>`;
 }
 
@@ -61,7 +61,7 @@ export function sessionView(host, key) {
   const s = getState(), p = s.profile, sess = s.plan.sessions[key];
   if (!sess) return go('/plan');
   const wk = weekNumber(s.plan);
-  host.innerHTML = `<button class="back" data-go="/plan">${I.back} Plan</button><div class="top"><div><h1>${sess.name}</h1><div class="sub">~${sessionMinutes(sess, wk, s.plan.phase, p)} min · Week ${wk}</div></div><button class="btn sm sec" data-go="/session/${key}/edit">Edit</button></div>
+  host.innerHTML = `<button class="back" data-go="/plan">${I.back} Plan</button><div class="top"><div><h1>${C.esc(sess.name)}</h1><div class="sub">~${sessionMinutes(sess, wk, s.plan.phase, p)} min · Week ${wk}</div></div><button class="btn sm sec" data-go="/session/${key}/edit">Edit</button></div>
   ${sess.items.map((it, i) => { const rx = prescribe(it, wk, s.plan.phase, p); return `<div style="position:relative">${exRow(it.id, `${rxText(rx)} · rest ${rx.rest}s`, `data-go="/ex/${it.id}"`)}<button class="iconbtn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:12px" data-act="swapEx" data-key="${key}" data-i="${i}" aria-label="Swap ${EX[it.id].name}">${I.swap}</button></div>`; }).join('')}
   <button class="btn" style="margin-top:12px" data-act="startWorkout" data-key="${key}" data-type="lift">Start workout</button></div>`;
 }

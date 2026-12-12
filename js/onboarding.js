@@ -16,7 +16,7 @@ export function onboarding(host) {
     if (s === 0) body = `<div style="margin:auto 0;text-align:center"><div class="mz-hero">${mascotSVG('wave', { size: 150 })}</div><h1>Welcome to Forge</h1><p class="lead">Your personal coach in your pocket. I'll build a plan around <b>your</b> body, show you exactly how to use every machine, and adapt as you progress.</p>
       <div class="card" style="text-align:left"><ul class="dots"><li>Lose weight safely first, then build muscle</li><li>Animated how-to for every exercise</li><li>Tracks sets, weights, and body trend — works offline</li></ul></div></div>`, next = "Let's go";
     if (s === 1) body = `<h1>About you</h1><p class="lead">Used only to estimate your calorie needs. Stays on this phone.</p>
-      <div class="field"><label>Name (optional)</label><input class="inp" id="o-name" value="${D.name}" placeholder="What should I call you?"></div>
+      <div class="field"><label>Name (optional)</label><input class="inp" id="o-name" value="${C.esc(D.name)}" placeholder="What should I call you?"></div>
       <div class="field"><label>Units</label><div class="seg" data-seg="units"><button class="${D.units === 'kg' ? 'on' : ''}" data-v="kg">kg · cm</button><button class="${D.units === 'lb' ? 'on' : ''}" data-v="lb">lb · ft/in</button></div></div>
       <div class="field"><label>Sex (for calorie formula)</label><div class="seg" data-seg="sex"><button class="${D.sex === 'male' ? 'on' : ''}" data-v="male">Male</button><button class="${D.sex === 'female' ? 'on' : ''}" data-v="female">Female</button></div></div>
       <div class="grid2"><div class="field"><label>Age</label><input class="inp" id="o-age" type="number" inputmode="numeric" value="${D.age}" placeholder="30"></div>
@@ -49,7 +49,7 @@ export function onboarding(host) {
     if (s === 5) {
       const kg = wKg(D.weight), g = wKg(D.goal), p = prof();
       const phase = g >= kg ? 'build' : 'cut'; const t = C.targets(p, kg, phase);
-      body = `<h1>${D.name ? D.name + ', your' : 'Your'} plan is ready</h1><p class="lead">Built from your numbers. It adapts every week from your logged results.</p>
+      body = `<h1>${D.name ? C.esc(D.name) + ', your' : 'Your'} plan is ready</h1><p class="lead">Built from your numbers. It adapts every week from your logged results.</p>
       <div class="card hero"><span class="tag">${phase === 'cut' ? 'Phase 1 · Fat loss' : 'Phase 2 · Build muscle'}</span><h2>${D.workDays.length} workouts + cardio / week</h2><p>${phase === 'cut' ? 'Full-body strength to protect muscle, plus easy low-impact cardio.' : 'Progressive strength training in a small calorie surplus.'}</p></div>
       <div class="card"><h3>Daily targets</h3><div class="macro"><div><b>${t.kcal}</b><span>kcal</span></div><div><b>${t.protein} g</b><span>protein</span></div><div><b>${t.steps.toLocaleString()}</b><span>steps</span></div></div></div>
       <div class="tip">First 2 weeks are an "adaptation" block: light weights, 2 sets, learning form. Then it ramps up.</div>`;
