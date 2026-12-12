@@ -1,23 +1,25 @@
 <!doctype html><meta charset="utf-8"><title>anim test</title>
 <link rel="stylesheet" href="../css/figure.css">
 <style>body{background:#0e1424;color:#fff;font:13px system-ui;margin:12px}
-.row{display:flex;gap:6px;align-items:center;margin:10px 0;border-bottom:1px solid #223}
-.row h4{width:120px;margin:0}.cell{width:210px;height:155px;background:#141c33;border-radius:10px;flex:none}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;border-bottom:1px solid #223}
+.row h4{width:120px;margin:0}.cell{width:var(--cw,210px);aspect-ratio:260/190;background:#141c33;border-radius:10px;flex:none}
 .live{width:300px;height:220px}.cue{width:90px;font-size:11px;color:#b6ff3c}</style>
 <div id="root"></div>
 <script src="../js/anim-a.js"></script><script src="../js/anim-b.js"></script><script src="../js/anim-c.js"></script><script src="../js/anim-d.js"></script>
 <script type="module">
-import {thumbSVG,mountFigure} from '../js/figure.js';
-const ids=(new URLSearchParams(location.search).get('ids')||Object.keys(window.ANIMS||{}).join(',')).split(',').filter(Boolean);
+import {frameSVG,mountFigure} from '../js/figure.js';
+const q=new URLSearchParams(location.search);
+const ids=(q.get('ids')||Object.keys(window.ANIMS||{}).join(',')).split(',').filter(Boolean);
 const root=document.getElementById('root');
 for(const id of ids){
   const a=window.ANIMS[id]; if(!a){root.insertAdjacentHTML('beforeend',`<div class=row><h4>${id}</h4>MISSING</div>`);continue;}
   const row=document.createElement('div');row.className='row';row.innerHTML=`<h4>${id}</h4>`;
-  a.poses.forEach((p,i)=>{const c=document.createElement('div');c.className='cell';
-    const tmp=window.ANIMS[id];const keep=tmp.thumb;tmp.thumb=i;c.innerHTML=thumbSVG(id);tmp.thumb=keep;row.appendChild(c);});
-  const live=document.createElement('div');live.className='cell live';row.appendChild(live);
-  const cue=document.createElement('div');cue.className='cue';row.appendChild(cue);
-  root.appendChild(row);mountFigure(live,id,{cueEl:cue});
+  // ?mid=1 adds the in-between frame after every pose; ?live=0 skips the live viewer; ?mode=2d forces the 2D renderer
+  const fr=[];a.poses.forEach((p,i)=>{fr.push(i);if(q.get('mid')&&i<a.poses.length-1)fr.push(i+.5);});
+  fr.forEach(i=>{const c=document.createElement('div');c.className='cell';c.innerHTML=frameSVG(id,i);row.appendChild(c);});
+  root.appendChild(row);
+  if(q.get('live')!=='0'){const live=document.createElement('div');live.className='cell live';row.appendChild(live);
+    const cue=document.createElement('div');cue.className='cue';row.appendChild(cue);mountFigure(live,id,{cueEl:cue,mode:q.get('mode')||undefined});}
 }
 window.__ready=true;
 </script>

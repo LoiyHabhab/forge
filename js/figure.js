@@ -3,6 +3,10 @@
 //  { poses:[{hip,neck,head,knee,foot,elbow,hand, kneeB?,footB?,elbowB?,handB?, toe?,toeB?, focus?, cue?, hold?}],
 //    dur?:ms per transition, props?:{back,front,move:[{svg,to:[[dx,dy]...per pose],z:'back'|'front'}],cables:[{from:[x,y],to:'hand'|'handB'|[x,y]}]},
 //    thumb?: poseIndex }
+// Optional per pose: armLen / armLenB = [upper arm, forearm] length factors (default [1,1]) for limbs that point toward or away
+// from the viewer (foreshortening), e.g. the wide elbows of a face pull seen from the side. Give them on every pose of an anim.
+// props.move[i].sc = [scale per pose] (+ pivot:[x,y]) scales a moving prop (something coming toward the viewer).
+// props.scroll = { step, gap }: ground marks that slide backward `step` px per pose step (walking on the spot), repeating every `gap`.
 // All joints are [x,y] in a 260x190 viewBox; floor is y=170; figure faces right.
 // Segment lengths are enforced by the renderer so poses only need approximate directions.
 import { mount3D, supports3D } from './fig3d.js';
@@ -16,6 +20,7 @@ const norm = (a, b, len) => {
 };
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
+const ONE = [1, 1], TOE = [11, 3];
 
 export function solve(p) {
   const hip = p.hip;
@@ -25,20 +30,24 @@ export function solve(p) {
   const foot = norm(knee, p.foot, LEN.shin);
   const kneeB = norm(hip, p.kneeB || p.knee, LEN.thigh);
   const footB = norm(kneeB, p.footB || p.foot, LEN.shin);
-  const elbow = norm(neck, p.elbow, LEN.uarm);
-  const hand = norm(elbow, p.hand, LEN.farm);
-  const elbowB = norm(neck, p.elbowB || p.elbow, LEN.uarm);
-  const handB = norm(elbowB, p.handB || p.hand, LEN.farm);
+  const al = p.armLen || ONE, alB = p.armLenB || al;
+  const elbow = norm(neck, p.elbow, LEN.uarm * al[0]);
+  const hand = norm(elbow, p.hand, LEN.farm * al[1]);
+  const elbowB = norm(neck, p.elbowB || p.elbow, LEN.uarm * alB[0]);
+  const handB = norm(elbowB, p.handB || p.hand, LEN.farm * alB[1]);
   const toe = p.toe ? [foot[0] + p.toe[0], foot[1] + p.toe[1]] : [foot[0] + 11, foot[1] + 3];
   const toeB = p.toeB ? [footB[0] + p.toeB[0], footB[1] + p.toeB[1]] : (p.toe ? [footB[0] + p.toe[0], footB[1] + p.toe[1]] : [footB[0] + 11, footB[1] + 3]);
   return { hip, neck, head, knee, foot, kneeB, footB, elbow, hand, elbowB, handB, toe, toeB, focus: p.focus };
 }
 
+const dflt = (p, k) => k === 'toe' ? TOE : k === 'toeB' ? p.toe || TOE : k === 'armLen' ? ONE : k === 'armLenB' ? p.armLen || ONE : /B$/.test(k) ? p[k.slice(0, -1)] : null;
 export function mix(a, b, t) {
   const out = {};
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
     if (['cue', 'hold'].includes(k)) continue;
-    const va = a[k] || b[k], vb = b[k] || a[k];
+    // a joint that one pose leaves out blends from / to what solve() would use for that pose (far side = near side, default
+    // toe), not from the other pose's value: otherwise the limb teleports on the first frame of the transition
+    const va = a[k] || dflt(a, k) || b[k], vb = b[k] || dflt(b, k) || a[k];
     if (Array.isArray(va)) out[k] = lerp(va, vb, t);
   }
   return out;
@@ -53,10 +62,16 @@ const el = (n, attrs = {}, parent) => {
 const line = (parent, cls, w) => el('line', { class: cls, 'stroke-width': w, 'stroke-linecap': 'round' }, parent);
 
 function build(svg, anim) {
-  svg.setAttribute('viewBox', '0 0 260 190');
+  svg.setAttribute('viewBox', anim.viewBox || '0 0 260 190'); // anim.viewBox: a little more room for movements that reach past the frame (same 260:190 shape)
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   const g = {};
   el('rect', { x: 0, y: FLOOR + 3, width: 260, height: 2, rx: 1, class: 'fig-floor' }, svg);
+  const pr = anim.props || {};
+  if (pr.scroll) { // ground marks sliding past under a figure that walks on the spot
+    const gap = pr.scroll.gap;
+    g.scroll = el('g', { class: 'fig-ground' }, el('svg', { x: 0, y: 0, width: 260, height: 190 }, svg)); // nested svg = clipped to the viewBox
+    for (let x = -gap, i = 0; x <= 260 + gap; x += gap / 2, i++) el('line', i % 2 ? { x1: x, y1: FLOOR + 7.5, x2: x - 3, y2: FLOOR + 11.5, class: 'fig-ground-s' } : { x1: x, y1: FLOOR + 7.5, x2: x - 6, y2: FLOOR + 15.5 }, g.scroll);
+  }
   g.back = el('g', {}, svg);
   g.backMove = el('g', {}, svg);
   g.far = el('g', { class: 'fig-far' }, svg);
@@ -72,7 +87,6 @@ function build(svg, anim) {
   g.frontMove = el('g', {}, svg);
   g.front = el('g', {}, svg);
   g.cables = el('g', {}, svg);
-  const pr = anim.props || {};
   g.back.innerHTML = pr.back || '';
   g.front.innerHTML = pr.front || '';
   g.moves = (pr.move || []).map(m => {
@@ -80,7 +94,7 @@ function build(svg, anim) {
     grp.innerHTML = m.svg;
     return { grp, m };
   });
-  g.cableEls = (pr.cables || []).map(c => ({ c, ln: el('line', { class: 'fig-cable' }, g.cables) }));
+  g.cableEls = (pr.cables || []).map(c => ({ c, ln: el('line', { class: 'fig-cable' }, c.z === 'back' ? g.backMove : g.cables) })); // z:'back' = behind the figure
   return g;
 }
 
@@ -100,8 +114,11 @@ function draw(g, anim, pose, idxF) {
   g.moves.forEach(({ grp, m }) => {
     const a = m.to[i0] || [0, 0], b = m.to[i1] || a;
     const d = lerp(a, b, f);
-    grp.setAttribute('transform', `translate(${d[0].toFixed(2)} ${d[1].toFixed(2)})`);
+    let tr = `translate(${d[0].toFixed(2)} ${d[1].toFixed(2)})`;
+    if (m.sc) { const s0 = m.sc[i0] ?? 1, k = s0 + ((m.sc[i1] ?? s0) - s0) * f, c = m.pivot || [0, 0]; tr += ` translate(${c[0]} ${c[1]}) scale(${k.toFixed(3)}) translate(${-c[0]} ${-c[1]})`; }
+    grp.setAttribute('transform', tr);
   });
+  if (g.scroll) { const sc = anim.props.scroll; g.scroll.setAttribute('transform', `translate(${(-((idxF * sc.step) % sc.gap)).toFixed(2)} 0)`); }
   g.cableEls.forEach(({ c, ln }) => {
     const t = c.to === 'hand' ? s.hand : c.to === 'handB' ? s.handB : c.to;
     const from = c.fromMove != null ? (() => { const m = g.moves[c.fromMove].m; const a = m.to[i0] || [0, 0], b = m.to[i1] || a, d = lerp(a, b, f); return [c.from[0] + d[0], c.from[1] + d[1]]; })() : c.from;
@@ -205,11 +222,15 @@ export function mountFigure(container, id, opts = {}) {
 // Static preview (inline svg markup) for lists
 export function thumbSVG(id) {
   const anim = (window.ANIMS || {})[id];
+  return anim ? frameSVG(id, anim.thumb ?? Math.min(1, anim.poses.length - 1)) : '';
+}
+// One frame of the 2D animation as inline svg markup; idxF may be fractional (in-between of two poses, linear). Used by dev/ tools.
+export function frameSVG(id, idxF) {
+  const anim = (window.ANIMS || {})[id];
   if (!anim) return '';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'fig-svg thumb');
-  const g = build(svg, anim);
-  const i = anim.thumb ?? Math.min(1, anim.poses.length - 1);
-  draw(g, anim, anim.poses[i], i);
+  const g = build(svg, anim), n = anim.poses.length - 1, i = Math.min(Math.floor(idxF), n), f = idxF - i;
+  draw(g, anim, f > 0 && i < n ? mix(anim.poses[i], anim.poses[i + 1], f) : anim.poses[i], idxF);
   return svg.outerHTML;
 }

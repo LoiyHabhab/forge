@@ -79,7 +79,7 @@ window.ANIMS = Object.assign(window.ANIMS || {}, {
     props: {"move":[{"svg":"<circle class=\"p-weight\" cx=\"122\" cy=\"148\" r=\"22\"/><circle class=\"p-weight\" cx=\"122\" cy=\"148\" r=\"15\"/><circle class=\"p-metal\" cx=\"122\" cy=\"148\" r=\"3\"/>","to":[[0,0],[-1,-20],[0.5,-45.5]],"z":"back"}]},
   },
   'overhead-press': {
-    dur: 1300, thumb: 2,
+    dur: 1300, thumb: 2, viewBox: '-11 -16 282 206', // the bar goes above the default frame at lockout
     poses: [
       {hip:[116,98],neck:[116,52],knee:[116,132],foot:[116,166],head:[115,36],elbow:[129,76],hand:[127,50],focus:[118,56],cue:"Lower to front rack, elbows slightly forward",hold:350},
       {hip:[116,98],neck:[116,52],knee:[116,132],foot:[116,166],head:[112,36.5],elbow:[142.3,45.8],hand:[127,26],focus:[118,56],cue:"Press, move head back, glutes tight"},

@@ -241,7 +241,7 @@ export const EXERCISES = [
     setup: ['Start flat at an easy pace for 2–3 minutes to warm up.', 'Then raise the incline to 3–8% and choose about 4–5.5 km/h (2.5–3.4 mph).', 'Clip the safety key to your clothing.'],
     cues: ['Walk tall with natural arm swing', 'Hands off the rails or only lightly touching for balance', 'Natural steps, land on your mid-foot'],
     mistakes: ['Hanging onto the rails (it cuts the work and strains the wrists and back)', 'Going so steep or fast you can’t talk', 'Jumping off a moving belt — slow down and stop first'] }),
-  E({ id: 'brisk-walk', anim: 'treadmill-incline-walk', name: 'Brisk Walk (outdoor or treadmill)', muscle: 'Heart & Legs', sec: [], equip: 'cardio', pattern: 'cardio', level: 1, kind: 'cardio', tempo: '', avoid: [], impact: 'low',
+  E({ id: 'brisk-walk', name: 'Brisk Walk (outdoor or treadmill)', muscle: 'Heart & Legs', sec: [], equip: 'cardio', pattern: 'cardio', level: 1, kind: 'cardio', tempo: '', avoid: [], impact: 'low',
     why: 'The simplest cardio there is — free, low impact and easy to fit into any day.',
     feel: 'Warm and slightly out of breath, but comfortable.',
     breath: 'You can talk, but you couldn’t sing.',
