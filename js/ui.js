@@ -1,3 +1,4 @@
+import { getState } from './store.js';
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const P = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
@@ -18,11 +19,16 @@ export const I = {
   skip: P('<path d="M5 4l10 8-10 8zM19 5v14"/>'),
   plus: P('<path d="M12 5v14M5 12h14"/>'),
   info: P('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'),
+  up: P('<path d="M6 15l6-6 6 6"/>'),
+  down: P('<path d="M6 9l6 6 6-6"/>'),
+  dots: P('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>'),
+  trash: P('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
   scale: P('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9a5 5 0 018 0M12 9l2-2"/>'),
 };
 export const html = (tpl) => { const t = document.createElement('template'); t.innerHTML = tpl.trim(); return t.content; };
-export function toast(msg) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = msg; document.body.appendChild(e); setTimeout(() => e.remove(), 2700); }
-export function haptic(p = 15) { try { navigator.vibrate?.(p); } catch (e) {} }
+export function toast(msg) { document.querySelectorAll('.toast:not(.undo)').forEach(x => x.remove()); const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.setAttribute('aria-live', 'polite'); e.textContent = msg; document.body.appendChild(e); setTimeout(() => e.remove(), 2700); }
+// Respects Settings › Vibration (falls back to on before state is loaded).
+export function haptic(p = 15) { try { if (getState().settings?.vibrate === false) return; navigator.vibrate?.(p); } catch (e) {} }
 let actx;
 export function beep(freq = 880, dur = .12, n = 1) {
   try {
@@ -30,12 +36,19 @@ export function beep(freq = 880, dur = .12, n = 1) {
     for (let i = 0; i < n; i++) { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = freq; o.type = 'sine'; g.gain.value = .0001; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i * (dur + .08); g.gain.exponentialRampToValueAtTime(.25, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.start(t); o.stop(t + dur + .02); }
   } catch (e) {}
 }
-export function sheet(content, { onClose } = {}) {
+export function sheet(content, { onClose, label } = {}) {
+  const opener = document.activeElement;
   const scrim = document.createElement('div'); scrim.className = 'scrim';
-  const s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = '<div class="grab"></div>';
+  const s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = '<div class="grab" aria-hidden="true"></div>';
+  s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.tabIndex = -1;
   if (typeof content === 'string') s.insertAdjacentHTML('beforeend', content); else s.append(content);
-  const close = () => { s.style.transition = 'transform .25s'; s.style.transform = 'translateY(100%)'; scrim.style.opacity = 0; scrim.style.transition = 'opacity .25s'; setTimeout(() => { s.remove(); scrim.remove(); onClose?.(); }, 240); };
-  scrim.onclick = close; document.body.append(scrim, s);
+  const h = s.querySelector('h2'); if (label) s.setAttribute('aria-label', label); else if (h) { h.id = h.id || 'sh' + Math.random().toString(36).slice(2, 8); s.setAttribute('aria-labelledby', h.id); }
+  let closed = false;
+  const onKey = e => { if (e.key === 'Escape' && s === [...document.querySelectorAll('.sheet')].pop()) { e.preventDefault(); close(); } };
+  const close = () => { if (closed) return; closed = true; document.removeEventListener('keydown', onKey); s.style.transition = 'transform .25s'; s.style.transform = 'translateY(100%)'; scrim.style.opacity = 0; scrim.style.transition = 'opacity .25s'; setTimeout(() => { s.remove(); scrim.remove(); onClose?.(); if (opener?.isConnected && !document.querySelector('.sheet')) try { opener.focus({ preventScroll: true }); } catch (e) {} }, 240); };
+  scrim.onclick = close; document.addEventListener('keydown', onKey); document.body.append(scrim, s);
+  // move focus into the sheet (first field if any, else the sheet itself) so screen readers and keyboards land there
+  requestAnimationFrame(() => { try { s.focus({ preventScroll: true }); } catch (e) {} });
   return { el: s, close };
 }
 export function confirmSheet({ title, body, ok = 'Confirm', danger = false }) {
@@ -45,13 +58,16 @@ export function confirmSheet({ title, body, ok = 'Confirm', danger = false }) {
     sh.el.querySelector('[data-y]').onclick = () => { res(true); sh.el.querySelector('[data-n]').onclick = null; sh.close(); };
   });
 }
+export const reducedMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export function countUp(el, to, { dur = 900, dp = 0, suffix = '' } = {}) {
+  if (reducedMotion()) { el.textContent = (+to).toFixed(dp) + suffix; return; }
   const t0 = performance.now(); const from = 0;
   const f = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = (from + (to - from) * e).toFixed(dp) + suffix; if (k < 1 && el.isConnected) requestAnimationFrame(f); };
   requestAnimationFrame(f);
 }
 export function animateRings(root = document) { requestAnimationFrame(() => requestAnimationFrame(() => $$('.ring-v', root).forEach(c => c.setAttribute('stroke-dashoffset', c.dataset.off)))); }
 export function confetti() {
+  if (reducedMotion()) return;
   const c = document.createElement('canvas'); c.className = 'confetti'; document.body.appendChild(c);
   const ctx = c.getContext('2d'); const W = c.width = innerWidth * devicePixelRatio, H = c.height = innerHeight * devicePixelRatio;
   const cols = ['#b6ff3c', '#38e1c4', '#ffb347', '#ff6b7a', '#7aa2ff', '#fff'];

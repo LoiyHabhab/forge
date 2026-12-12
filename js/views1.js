@@ -13,7 +13,7 @@ import * as IN from './insights.js';
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const animOf = id => EX[id]?.anim || id;
 export function cardioMinutes(week, prof) { const base = C.bmi(prof.weightKg, prof.heightCm) >= 35 ? 15 : 20; return Math.min(45, base + 5 * Math.floor((week - 1) / 2)); }
-export function entryFor(s, key) { return s.plan.sched[C.dow(key)]; }
+export function entryFor(s, key) { return s.plan.over?.[key] || s.plan.sched[C.dow(key)]; } // one-off overrides (skip/move) win over the weekly template
 export const doneOn = (s, key, sess) => s.logs.some(l => l.d === key && (sess == null || l.sessionKey === sess || (sess === 'cardio' && l.type === 'cardio')));
 export function sessionMinutes(sess, week, phase, prof) { let m = 6; sess.items.forEach(it => { const rx = prescribe(it, week, phase, prof); m += rx.kind === 'cardio' ? 0 : (rx.sets || 3) * ((rx.rest || 60) + 40) / 60; }); return Math.round(m / 5) * 5; }
 export function streak(s) {
@@ -56,11 +56,11 @@ export function todayView(host) {
   }
   let catchup = '';
   if (!act && e.type !== 'lift') {
-    for (let i = 0; i < C.dow(today); i++) { const k = C.addDays(monday, i), en = s.plan.sched[i]; if (k < s.plan.start || en.type !== 'lift' || s.dismissed['miss' + k] || s.logs.some(l => l.d >= monday && l.sessionKey === en.session)) continue;
+    for (let i = 0; i < C.dow(today); i++) { const k = C.addDays(monday, i), en = entryFor(s, k); if (k < s.plan.start || en.type !== 'lift' || s.dismissed['miss' + k] || s.logs.some(l => l.d >= monday && l.sessionKey === en.session)) continue;
       catchup = `<div class="card" style="border-color:rgba(255,179,71,.4)"><h3>Missed ${DAYS[i]}'s workout</h3><p class="small muted" style="margin-bottom:12px">No stress — life happens. ${s.plan.sessions[en.session].name} is ready whenever you are; doing it today keeps your week on track.</p><div class="row"><button class="btn sm" data-act="startWorkout" data-key="${en.session}" data-type="lift">Do it today</button><button class="btn sm sec" data-act="skipMiss" data-k="${k}">Skip it</button></div></div>`; break; }
   }
   const nextLift = (() => { for (let i = 1; i < 8; i++) { const k = C.addDays(today, i), en = entryFor(s, k); if (en.type !== 'rest') return { k, en }; } })();
-  const weekStrip = DAYS.map((n, i) => { const k = C.addDays(monday, i), en = s.plan.sched[i], dn = en.type !== 'rest' && s.logs.some(l => l.d === k); return `<div class="day ${en.type} ${k === today ? 'today' : ''} ${dn ? 'done' : ''}"><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i></div>`; }).join('');
+  const weekStrip = DAYS.map((n, i) => { const k = C.addDays(monday, i), en = entryFor(s, k), dn = en.type !== 'rest' && s.logs.some(l => l.d === k); return `<div class="day ${en.type} ${k === today ? 'today' : ''} ${dn ? 'done' : ''}"><small>${n}</small><b>${C.parseKey(k).getDate()}</b><i></i></div>`; }).join('');
   host.innerHTML = `<div class="stagger">
   <div class="top"><div><h1>${greet}${p.name ? ', ' + C.esc(p.name) : ''}</h1><div class="sub">${C.fmtDate(today, { weekday: 'long', month: 'long', day: 'numeric' })}</div></div><div class="chip mz-chip ${st ? 'warn' : ''}" style="font-size:14px">${mascotSVG(!st ? 'ready' : s.logs.some(l => l.d === today) ? 'idle' : 'sleepy', { size: 34, tier: st >= 30 ? 2 : st >= 7 ? 1 : 0 })}${st} day${st === 1 ? '' : 's'}</div></div>
   ${hero}
@@ -99,9 +99,9 @@ export function planView(host) {
   const s = getState(), p = s.profile, today = C.dayKey(), wk = weekNumber(s.plan, today), monday = mondayOf(today);
   const phase = s.plan.phase;
   const blocks = phase === 'cut' ? [['Weeks 1–2', 'Adaptation: 2 light sets, learn every movement', 1, 2], ['Weeks 3–12+', '3 sets, double progression: add reps then weight', 3, 99]] : [['All weeks', '4 sets compounds, 3 sets accessories, 6–15 reps', 1, 99]];
-  host.innerHTML = `<div class="stagger"><div class="top"><div><h1>Your plan</h1><div class="sub">Week ${wk}${isDeload(wk) ? ' · Deload week' : ''} · ${phase === 'cut' ? 'Phase 1 · Fat loss' : 'Phase 2 · Muscle build'}</div></div></div>
+  host.innerHTML = `<div class="stagger"><div class="top"><div><h1>Your plan</h1><div class="sub">Week ${wk}${isDeload(wk) ? ' · Deload week' : ''} · ${phase === 'cut' ? 'Phase 1 · Fat loss' : 'Phase 2 · Muscle build'}</div></div><button class="btn sm sec" data-go="/plan/edit">Edit</button></div>
   ${isDeload(wk) ? '<div class="tip warn" style="margin-bottom:14px"><b>Deload week:</b> one fewer set per exercise and lighter effort. Recovery makes you stronger.</div>' : ''}
-  ${DAYS.map((n, i) => { const k = C.addDays(monday, i), en = s.plan.sched[i], isT = k === today, dn = s.logs.some(l => l.d === k);
+  ${DAYS.map((n, i) => { const k = C.addDays(monday, i), en = entryFor(s, k), isT = k === today, dn = s.logs.some(l => l.d === k);
     let title, sub, go_ = '';
     if (en.type === 'lift') { const ss = s.plan.sessions[en.session]; title = ss.name; sub = ss.items.map(it => EX[it.id].name).slice(0, 3).join(' · ') + (ss.items.length > 3 ? ' …' : ''); go_ = `data-go="/session/${en.session}"`; }
     else if (en.type === 'cardio') { title = 'Cardio · ' + cardioMinutes(wk, p) + ' min'; sub = EX[s.plan.cardio].name + ' · easy pace'; }
@@ -114,8 +114,8 @@ export function sessionView(host, key) {
   const s = getState(), p = s.profile, sess = s.plan.sessions[key];
   if (!sess) return go('/plan');
   const wk = weekNumber(s.plan);
-  host.innerHTML = `<button class="back" data-go="/plan">${I.back} Plan</button><div class="top"><div><h1>${sess.name}</h1><div class="sub">~${sessionMinutes(sess, wk, s.plan.phase, p)} min · Week ${wk}</div></div></div>
-  ${sess.items.map((it, i) => { const rx = prescribe(it, wk, s.plan.phase, p); return `<div style="position:relative">${exRow(it.id, `${rxText(rx)} · rest ${rx.rest}s`, `data-go="/ex/${it.id}"`)}<button class="iconbtn" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:12px" data-act="swapEx" data-key="${key}" data-i="${i}" aria-label="Swap exercise">${I.swap}</button></div>`; }).join('')}
+  host.innerHTML = `<button class="back" data-go="/plan">${I.back} Plan</button><div class="top"><div><h1>${sess.name}</h1><div class="sub">~${sessionMinutes(sess, wk, s.plan.phase, p)} min · Week ${wk}</div></div><button class="btn sm sec" data-go="/session/${key}/edit">Edit</button></div>
+  ${sess.items.map((it, i) => { const rx = prescribe(it, wk, s.plan.phase, p); return `<div style="position:relative">${exRow(it.id, `${rxText(rx)} · rest ${rx.rest}s`, `data-go="/ex/${it.id}"`)}<button class="iconbtn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:12px" data-act="swapEx" data-key="${key}" data-i="${i}" aria-label="Swap ${EX[it.id].name}">${I.swap}</button></div>`; }).join('')}
   <button class="btn" style="margin-top:12px" data-act="startWorkout" data-key="${key}" data-type="lift">Start workout</button></div>`;
 }
 A.swapEx = t => {
@@ -124,5 +124,5 @@ A.swapEx = t => {
   const alts = Object.values(EX).filter(e => e.id !== it.id && !used.has(e.id) && e.kind === cur.kind && e.pattern === cur.pattern && allowed(e, s.profile, s.plan.phase) || (cur.alt.includes(e.id) && !used.has(e.id) && allowed(e, s.profile, s.plan.phase)));
   const uniq = [...new Map(alts.map(e => [e.id, e])).values()];
   const sh = sheet(`<h2 style="margin-bottom:6px">Swap ${cur.name}</h2><p class="muted small" style="margin-bottom:14px">Similar exercises that fit your equipment and limits.</p>${uniq.length ? uniq.map(e => exRow(e.id, e.muscle + ' · ' + EQUIP_LABEL[e.equip], `data-pick="${e.id}"`)).join('') : '<p class="muted">No suitable alternatives available.</p>'}`);
-  sh.el.onclick = ev => { const b = ev.target.closest('[data-pick]'); if (!b) return; mutate(st => { st.plan.sessions[key].items[i] = { id: b.dataset.pick, role: it.role }; }); sh.close(); toast('Swapped ✓'); render(); };
+  sh.el.onclick = ev => { const b = ev.target.closest('[data-pick]'); if (!b) return; mutate(st => { st.plan.sessions[key].items[i] = { id: b.dataset.pick, role: it.role }; st.plan.edited = Date.now(); }); sh.close(); toast('Swapped ✓'); render(); };
 };

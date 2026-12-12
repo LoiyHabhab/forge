@@ -15,6 +15,10 @@ import { syncSteps, syncWeight } from './health.js';
 import { syncReminders, pushWidgets, launchRoute } from './native.js';
 import { weeklyAuto } from './ai.js';
 import './aiui.js';
+import { loadError } from './store.js';
+import { planEditView, sessionEditView } from './planedit.js';
+import { recoveryView, viewError, autoBackup } from './backup.js';
+import { decorate, maybeTour, maybeWhatsNew, tourOpen, endTour } from './polish.js';
 setRender(renderImpl);
 
 const root = $('#app'), nav = $('#nav');
@@ -22,20 +26,26 @@ const NAV = [['today', 'Today', I.today], ['plan', 'Plan', I.plan], ['progress',
 let teardown = null;
 let lastHash = null;
 function renderImpl() {
-  const keepY = lastHash === location.hash ? window.scrollY : 0; lastHash = location.hash;
+  const routeChanged = lastHash !== location.hash;
+  const keepY = routeChanged ? 0 : window.scrollY; lastHash = location.hash;
   const s = getState();
   teardown?.(); teardown = null;
+  if (loadError) { nav.classList.add('hide'); root.innerHTML = '<div class="view"></div>'; recoveryView(root.firstElementChild); return; }
   const [, route = 'today', arg, arg2] = (location.hash.slice(1) || '/today').split('/');
   const view = s.profile ? route : 'onboarding';
   nav.classList.toggle('hide', view === 'onboarding');
-  nav.innerHTML = `<div class="nav-in">${NAV.map(([k, l, ic]) => `<a href="#/${k}" class="${view === k || (k === 'library' && view === 'ex') || (k === 'plan' && view === 'session') || (k === 'progress' && (view === 'log' || view === 'body')) || (k === 'today' && view === 'food') ? 'on' : ''}">${ic}<span>${l}</span></a>`).join('')}</div>`;
-  const map = { onboarding, today: todayView, plan: planView, session: sessionView, progress: progressView, library: libraryView, ex: exerciseView, settings: settingsView, log: logView, coach: coachView, body: bodyView, food: foodView };
+  nav.setAttribute('aria-label', 'Main');
+  nav.innerHTML = `<div class="nav-in">${NAV.map(([k, l, ic]) => { const on = view === k || (k === 'library' && view === 'ex') || (k === 'plan' && view === 'session') || (k === 'progress' && (view === 'log' || view === 'body')) || (k === 'today' && view === 'food'); return `<a href="#/${k}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${ic.replace('<svg ', '<svg aria-hidden="true" ')}<span>${l}</span></a>`; }).join('')}</div>`;
+  const map = { onboarding, today: todayView, plan: (h, a) => a === 'edit' ? planEditView(h) : planView(h, a), session: (h, a, b) => b === 'edit' ? sessionEditView(h, a) : sessionView(h, a), progress: progressView, library: libraryView, ex: exerciseView, settings: settingsView, log: logView, coach: coachView, body: bodyView, food: foodView };
   const fn = map[view] || todayView;
   root.innerHTML = '<div class="view"></div>';
   const host = root.firstElementChild;
-  teardown = fn(host, arg, arg2) || null;
+  try { teardown = fn(host, arg, arg2) || null; decorate(view, host); } catch (e) { viewError(host, e); }
   animateRings(host);
   window.scrollTo(0, keepY);
+  // screen readers: announce the new screen by moving focus to its heading (not on same-route re-renders)
+  if (routeChanged) { const h = host.querySelector('h1'); if (h) { h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {} } }
+  maybeTour(view);
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
@@ -67,6 +77,8 @@ A.addWater = (t) => { mutate(st => { daily(st).water = +(daily(st).water + .25).
 
 // ------ boot ------
 load();
+// a usable profile whose plan was lost/corrupted: rebuild the plan rather than crash every view
+if (!loadError && getState().profile && !getState().plan) mutate(s => { s.plan = generatePlan(s.profile, s.profile.phase || 'cut', C.dayKey()); });
 if (!location.hash) location.hash = '#/today';
 render();
 onChange(() => pushWidgets());
@@ -74,17 +86,20 @@ launchRoute(r => { location.hash = '#' + r; });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pushWidgets(); });
 setTimeout(pushWidgets, 1200);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
-const resync = async () => { if (!getState().profile) return; if (await weeklyAuto()) render(); await syncWeight(); if (await syncSteps()) { const h = location.hash; if (!document.querySelector('.wk') && !document.querySelector('.sheet') && /^#\/(today|progress)?$/.test(h)) render(); } };
+const resync = async () => { if (!getState().profile || loadError) return; autoBackup(); if (await weeklyAuto()) render(); await syncWeight(); if (await syncSteps()) { const h = location.hash; if (!document.querySelector('.wk') && !document.querySelector('.sheet') && /^#\/(today|progress)?$/.test(h)) render(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resync(); });
-setTimeout(resync, 600); setTimeout(() => { if (getState().profile && getState().settings.reminders) syncReminders(); }, 1500);
+setTimeout(resync, 600); setTimeout(maybeWhatsNew, 300); setTimeout(() => { if (getState().profile && getState().settings.reminders) syncReminders(); }, 1500);
 const act = getState().active; if (act && getState().profile) { /* show resume banner via today view */ }
 
 // Android hardware/gesture Back: the native shell calls window.__forgeBack() and exits/minimises only when it returns 'exit'.
 window.__forgeBack = () => {
+  if (tourOpen()) { endTour(); return 'handled'; }
+  if (loadError) return 'exit';
   if (document.querySelector('.sheet')) { document.querySelector('.scrim')?.click(); return 'handled'; }
   if (document.querySelector('.wk')) { document.querySelector('[data-w=menu]')?.click(); return 'handled'; }
   const ob = document.querySelector('[data-act=obBack]'); if (ob) { ob.click(); return 'handled'; }
-  const h = location.hash.replace(/^#\/?/, '').split('/')[0] || 'today';
+  const parts = location.hash.replace(/^#\/?/, '').split('/'), h = parts[0] || 'today';
+  if (parts[1] && (h === 'plan' || h === 'session') && parts[parts.length - 1] === 'edit') { location.hash = h === 'plan' ? '#/plan' : '#/session/' + parts[1]; return 'handled'; }
   if (['plan', 'progress', 'library', 'settings'].includes(h)) { location.hash = '#/today'; return 'handled'; }
   if (h !== 'today') { if (history.length > 1) history.back(); else location.hash = '#/today'; return 'handled'; }
   return 'exit';

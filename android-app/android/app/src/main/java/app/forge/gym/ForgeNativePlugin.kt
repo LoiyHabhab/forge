@@ -200,6 +200,55 @@ class ForgeNativePlugin : Plugin() {
         }
     }
 
+    /**
+     * Delete older copies of files this app saved to Downloads whose name starts with `prefix`,
+     * keeping the newest `keep`. Only touches files this app created (MediaStore owner scoping on Q+,
+     * the app-private Downloads dir below Q). Used to keep the last 3 automatic weekly backups.
+     */
+    @PluginMethod
+    fun pruneFiles(call: PluginCall) {
+        val prefix = safeName(call.getString("prefix"))
+        val keep = (call.getInt("keep") ?: 3).coerceIn(1, 20)
+        if (prefix.length < 6) {
+            call.reject("prefix too short", "BAD_ARGS")
+            return
+        }
+        try {
+            var deleted = 0
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val resolver = context.contentResolver
+                val uri = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+                val found = mutableListOf<Pair<Long, Long>>() // id, date added
+                resolver.query(
+                    uri,
+                    arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.DISPLAY_NAME),
+                    "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?",
+                    arrayOf(prefix.replace("%", "") + "%"),
+                    null
+                )?.use { c ->
+                    // LIKE treats "_" as a wildcard: confirm the real prefix before counting a file
+                    while (c.moveToNext()) if ((c.getString(2) ?: "").startsWith(prefix)) found.add(c.getLong(0) to c.getLong(1))
+                }
+                found.sortedByDescending { it.second }.drop(keep).forEach { (id, _) ->
+                    try {
+                        deleted += resolver.delete(android.content.ContentUris.withAppendedId(uri, id), null, null)
+                    } catch (_: Exception) {
+                    }
+                }
+            } else {
+                val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                dir?.listFiles { f -> f.isFile && f.name.startsWith(prefix) }
+                    ?.sortedByDescending { it.lastModified() }?.drop(keep)
+                    ?.forEach { if (it.delete()) deleted++ }
+            }
+            val ret = JSObject()
+            ret.put("deleted", deleted)
+            call.resolve(ret)
+        } catch (e: Exception) {
+            call.reject(e.message ?: "Could not prune files", "IO_ERROR", e)
+        }
+    }
+
     @PluginMethod
     fun shareFile(call: PluginCall) {
         val name = safeName(call.getString("name"))

@@ -1,0 +1,54 @@
+/* Robustness & UX layer: plan editor, tour, what's new, backup cards, accessibility fixes. */
+/* contrast: --tx3 was 3.6:1 on cards; this is ~5:1 (WCAG AA for small text) */
+:root{--tx3:#8a95b3}
+/* visible keyboard focus everywhere; programmatic focus on headings stays invisible */
+:focus-visible{outline:2.5px solid var(--acc);outline-offset:2px;border-radius:10px}
+h1:focus,h1:focus-visible,.sheet:focus,.sheet:focus-visible{outline:none}
+/* tap targets >= 44px */
+.card h3 a,.link{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin:-12px -8px}
+.card h3 a{cursor:pointer}
+.back{min-height:44px}
+.pill{min-height:44px}
+.seg button{min-height:40px}
+.iconbtn{min-width:44px;min-height:44px}
+.iconbtn[disabled],.btn[disabled]{opacity:.35;pointer-events:none}
+.nav a{min-height:48px}
+/* plan editor */
+.pe-week{margin-bottom:6px}
+.pe-day{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 10px;border-radius:16px;background:var(--card2);border:1px solid var(--line);margin-bottom:8px}
+.pe-day .grow b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pe-day .grow span{font-size:12.5px;color:var(--tx2)}
+.pe-dn{width:42px;flex:none;text-align:center;border-radius:12px;padding:6px 0;background:#0d1426;border-bottom:3px solid transparent}
+.pe-dn b{display:block;font-size:13px}.pe-dn small{font-size:11.5px;color:var(--tx2)}
+.pe-day.lift .pe-dn{border-bottom-color:var(--acc)}.pe-day.cardio .pe-dn{border-bottom-color:var(--acc2)}
+.pe-day .iconbtn{width:44px;height:44px;border-radius:12px;flex:none}
+.pe-item{margin-bottom:10px}.pe-item .ex-row{margin-bottom:6px}
+.pe-item.bad .ex-row{border-color:rgba(255,107,122,.45)}.pe-item.bad .ex-row span{color:var(--bad)}
+.pe-tools{display:flex;gap:8px;justify-content:flex-end}
+.pe-tools .iconbtn{width:48px;height:44px;border-radius:12px}
+.pe-edit{color:var(--acc);font-weight:700;font-size:13px;padding:0 6px}
+.pe-bad{color:var(--bad);font-style:normal}
+.pe-banner{border-color:rgba(56,225,196,.35)}
+.ex-row.on{border-color:var(--acc)}
+.chev{color:var(--tx3);font-size:20px;padding:0 4px}
+.not-today{margin-top:4px;font-size:14px;color:#c3cee6;font-weight:600;min-height:44px}
+/* undo toast */
+.toast.undo{display:flex;align-items:center;animation:toast 5s both}
+/* backup reminder */
+.bk-card{border-color:rgba(255,179,71,.35)}
+/* skeleton / loading */
+.skel{height:14px;border-radius:8px;margin:6px 0;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.12),rgba(255,255,255,.05));background-size:200% 100%;animation:skel 1.2s linear infinite}
+.skel.w60{width:60%}.skel.h44{height:44px;border-radius:14px;margin-top:12px}
+@keyframes skel{to{background-position:-200% 0}}
+/* guided tour */
+.tour{position:fixed;inset:0;z-index:80;pointer-events:none}
+.tour-tip{position:fixed;left:16px;right:16px;max-width:520px;margin:0 auto;background:#1b2747;border:1px solid rgba(182,255,60,.45);border-radius:18px;padding:14px 16px 10px;box-shadow:0 18px 50px -10px #000;pointer-events:auto;animation:viewIn .3s both}
+.tour-tip b{display:block;font-size:16px;margin-bottom:4px}.tour-tip p{color:#c3cee6;font-size:14px;margin-bottom:8px}
+.tour-n{font-size:11.5px;color:var(--acc);font-weight:700;letter-spacing:.08em;margin-bottom:2px}
+.tour-hl{position:relative;z-index:79;box-shadow:0 0 0 3px var(--acc),0 0 0 9999px rgba(3,6,14,.6)!important;border-radius:20px}
+#nav.tour-hl{border-radius:24px;box-shadow:none!important;z-index:79}
+#nav.tour-hl .nav-in{box-shadow:0 0 0 3px var(--acc),0 0 0 9999px rgba(3,6,14,.6)}
+/* what's new */
+.wn-row{display:flex;gap:12px;align-items:flex-start;padding:8px 0}
+.wn-i{font-size:22px;width:34px;text-align:center;flex:none}
+/* respect reduced motion for everything (app.css only shortened some animations) */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.skel{animation:none}}
