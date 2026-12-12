@@ -28,3 +28,38 @@ export async function syncReminders() {
 export const restNotify = (secs) => { const p = P(); if (p) p.notifyAt({ id: 100, atEpochMs: Date.now() + secs * 1000, title: 'Rest over 💥', body: 'Next set — go!' }).catch(() => {}); };
 export const restCancel = () => { P()?.cancelNotify({ id: 100 }).catch(() => {}); };
 export const buzz = pat => { const p = P(); if (p) p.vibrate({ pattern: pat }).catch(() => {}); else try { navigator.vibrate?.(pat); } catch (e) {} };
+
+// ---- ongoing workout notification (mirrors to Galaxy Watch) ----
+let wkOn = false;
+export function wkShow(p) { const n = P(); if (!n) return; (wkOn ? n.updateWorkout(p) : n.showWorkout(p)).catch(() => {}); wkOn = true; }
+export function wkHide() { const n = P(); if (n && wkOn) n.hideWorkout().catch(() => {}); wkOn = false; }
+export async function wkActions(cb) {
+  const n = P(); if (!n) return () => {};
+  const h = n.addListener?.('workoutAction', e => cb(e.id));
+  try { const r = await n.consumeActions(); (r.actions || []).forEach(a => cb(a.id)); } catch (e) {}
+  return () => { try { h?.remove?.(); } catch (e) {} };
+}
+
+// ---- home-screen widgets ----
+import { streak } from './views1.js';
+import { weekNumber, mondayOf } from './plan.js';
+import { latestWeight } from './store.js';
+export function widgetData(s) {
+  if (!s.profile || !s.plan) return null;
+  const today = C.dayKey(), mon = mondayOf(today), sched = s.plan.sched, tg = C.targets(s.profile, latestWeight(s), s.plan.phase, s.calAdjust);
+  const e = sched[C.dow(today)], names = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const doneOn = k => s.logs.some(l => l.d === k);
+  const week = names.map((l, i) => { const k = C.addDays(mon, i), en = sched[i]; let st = 'rest'; if (en.type !== 'rest') st = doneOn(k) ? 'done' : k === today ? 'today' : k < today && k >= s.plan.start ? 'missed' : 'planned'; else if (k === today) st = 'today'; return { l, s: st }; });
+  const trained = doneOn(today), sess = e.type === 'lift' ? s.plan.sessions[e.session] : null;
+  const steps = (s.daily[today] || {}).steps || 0;
+  return { name: s.profile.name || '', streak: streak(s), trainedToday: trained, todayType: e.type, todayDone: e.type === 'rest' ? false : trained,
+    todayTitle: sess ? sess.name : e.type === 'cardio' ? 'Cardio · easy pace' : 'Rest & recover', todaySub: sess ? sess.items.length + ' exercises' : e.type === 'cardio' ? 'Zone 2 — you can talk' : 'Walk, stretch, sleep',
+    todayRoute: sess ? '/session/' + e.session : '/today', week, steps, stepsGoal: tg.steps, goalPct: Math.max(0, Math.min(1, steps / tg.steps)), weightText: C.dispW(latestWeight(s), s.settings.units) + ' ' + C.uW(s.settings.units) };
+}
+let wt = null;
+export function pushWidgets() { const n = P(); if (!n) return; clearTimeout(wt); wt = setTimeout(() => { const d = widgetData(getState()); if (d) n.setWidgetData(d).catch(() => {}); }, 800); }
+export async function launchRoute(cb) {
+  const n = P(); if (!n) return;
+  try { const r = await n.getLaunchRoute(); if (r.route) cb(r.route); } catch (e) {}
+  try { n.addListener?.('route', e => e.route && cb(e.route)); } catch (e) {}
+}

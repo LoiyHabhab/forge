@@ -9,6 +9,7 @@ import { exRow, animOf, streak } from './views1.js';
 import { A, go, render } from './core.js';
 import * as H from './health.js';
 import * as N from './native.js';
+import * as AI from './ai.js';
 
 export function switchPhase(phase) {
   mutate(s => { s.profile.phase = phase; s.plan = generatePlan(s.profile, phase, C.dayKey()); s.calAdjust = 0; s.active = null; });
@@ -102,10 +103,11 @@ export function settingsView(host) {
   <div class="row sp"><span>Vibration</span><button class="pill ${s.settings.vibrate ? 'on' : ''}" data-act="tog" data-k="vibrate">${s.settings.vibrate ? 'On' : 'Off'}</button></div></div>
   ${N.hasNative() ? (() => { const r = { ...N.DEFAULT_REMINDERS, ...(s.settings.reminders || {}) }; const row = (k, l) => `<div class="row sp" style="margin-bottom:10px"><div><b>${l}</b></div><div class="row" style="gap:8px"><input class="inp" type="time" data-rt="${k}" value="${r[k].time}" style="width:118px;padding:8px 10px;font-size:15px"><button class="pill ${r[k].on ? 'on' : ''}" data-act="remTog" data-k="${k}">${r[k].on ? 'On' : 'Off'}</button></div></div>`; return `<div class="card"><h3>Reminders</h3>${row('workout', 'Workout days')}${row('weigh', 'Weigh-in (Mon & Thu)')}${row('water', 'Daily hydration')}</div>`; })() : ''}
   <div class="card" id="stepcard"><h3>Automatic steps</h3><p class="small muted">Checking…</p></div>
+  <div class="card"><h3>AI Coach (Claude)</h3>${s.settings.aiKey ? `<div class="field"><label>Model</label><select class="inp" id="aim">${AI.MODELS.map(([v, l]) => `<option value="${v}" ${(s.settings.aiModel || AI.MODELS[0][0]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="row"><button class="btn sm" data-go="/coach">Open coach</button><button class="btn sm sec" data-act="aiOff">Remove key</button></div>` : '<p class="small muted" style="margin-bottom:10px">Chat with a coach that knows your data and can suggest plan changes.</p><button class="btn sec" data-go="/coach">Set up AI Coach</button>'}</div>
   <div class="card"><h3>Your data</h3><button class="btn sec" data-act="export" style="margin-bottom:10px">${N.hasNative() ? 'Save backup to Downloads' : 'Export backup (JSON)'}</button>${N.hasNative() ? '<button class="btn sec" data-act="shareBk" style="margin-bottom:10px">Share backup…</button>' : ''}<label class="btn sec" style="margin-bottom:10px">Import backup<input type="file" accept="application/json" id="imp" hidden></label><button class="btn danger" data-act="wipe">Erase everything</button><p class="tiny" style="margin-top:8px">Back up regularly — clearing browser data deletes your history.</p></div>
   <div class="card"><h3>Install on Android</h3><p class="small muted">Open this page in Chrome → ⋮ menu → <b>Install app</b> (or "Add to Home screen"). It then runs full screen and works offline.</p></div>
   <p class="tiny" style="text-align:center;padding:8px 20px">Forge provides general fitness guidance, not medical advice. Stop if you feel sharp pain, dizziness or chest discomfort, and consult a doctor before starting if you have health conditions.</p></div>`;
-  host.onchange = e => { const t = e.target.closest('[data-rt]'); if (!t) return; mutate(st => { const r = (st.settings.reminders = { ...N.DEFAULT_REMINDERS, ...(st.settings.reminders || {}) }); r[t.dataset.rt] = { ...r[t.dataset.rt], time: t.value || r[t.dataset.rt].time }; }); N.syncReminders(); toast('Reminder updated'); };
+  host.onchange = e => { if (e.target.id === 'aim') { mutate(st => { st.settings.aiModel = e.target.value; }); return; } const t = e.target.closest('[data-rt]'); if (!t) return; mutate(st => { const r = (st.settings.reminders = { ...N.DEFAULT_REMINDERS, ...(st.settings.reminders || {}) }); r[t.dataset.rt] = { ...r[t.dataset.rt], time: t.value || r[t.dataset.rt].time }; }); N.syncReminders(); toast('Reminder updated'); };
   host.onclick = e => {
     const sg = e.target.closest('[data-pseg] button'); if (sg) { let v = sg.dataset.v; const k = sg.parentElement.dataset.pseg; mutate(st => { st.profile[k] = k === 'days' ? +v : k === 'barbell' ? v === 'true' : v; }); $$('button', sg.parentElement).forEach(b => b.classList.toggle('on', b === sg)); return; }
     const inj = e.target.closest('[data-pinj]'); if (inj) { const k = inj.dataset.pinj; mutate(st => { const a = st.profile.injuries; st.profile.injuries = a.includes(k) ? a.filter(x => x !== k) : [...a, k]; }); inj.classList.toggle('on'); return; }
@@ -128,6 +130,7 @@ A.hcSync = async () => { const ok = await H.syncSteps(true); toast(ok ? 'Steps s
 A.hcWeight = async () => { const ok = await H.enableWeight(); toast(ok ? 'Weight sync on ✓' : 'Weight permission not granted'); render(); };
 A.hcOff = () => { mutate(s => { s.settings.stepsAuto = false; }); render(); };
 A.remTog = async t => { const k = t.dataset.k; mutate(st => { const r = (st.settings.reminders = { ...N.DEFAULT_REMINDERS, ...(st.settings.reminders || {}) }); r[k] = { ...r[k], on: !r[k].on }; }); const ok = await N.syncReminders(); if (ok === false) { mutate(st => { st.settings.reminders[k].on = false; }); toast('Allow notifications for Forge in Android settings'); } render(); };
+A.aiOff = () => { mutate(s => { delete s.settings.aiKey; s.coach = []; }); toast('Key removed'); render(); };
 A.tog = t => { const k = t.dataset.k; mutate(s => { s.settings[k] = !s.settings[k]; }); render(); };
 A.rebuild = () => {
   const v = parseFloat($('#s-goal').value), u = getState().settings.units;

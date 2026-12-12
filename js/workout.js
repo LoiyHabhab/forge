@@ -6,7 +6,7 @@ import { weekNumber, prescribe, suggestLoad, lastLog, warmupFor, rpeText, allowe
 import { mountFigure } from './figure.js';
 import { A, go, render } from './core.js';
 import { cardioMinutes, animOf } from './views1.js';
-import { restNotify, restCancel, buzz } from './native.js';
+import { restNotify, restCancel, buzz, wkShow, wkHide, wkActions } from './native.js';
 
 let ov = null, fig = null, restT = null, holdT = null, cardioT = null;
 const ac = () => getState().active;
@@ -40,15 +40,33 @@ function open() {
   ov = document.createElement('div'); ov.className = 'wk'; document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
   wakeLock(true);
+  wkActions(onAction).then(f => { offActs = f; });
   ov.addEventListener('click', onClick); ov.addEventListener('change', onChange);
   draw();
 }
 function close() {
   clearInterval(restT); clearInterval(holdT); clearInterval(cardioT); $('.restbar')?.remove(); fig?.destroy(); fig = null;
+  wkHide(); offActs?.(); offActs = null; restEnd = null;
   ov?.remove(); ov = null; document.body.style.overflow = ''; wakeLock(false);
   render();
 }
 
+let restEnd = null, offActs = null;
+function notif() {
+  const a = ac(); if (!a || a.type !== 'lift' || a.step !== 'ex') return;
+  const it = a.items[a.idx], ex = EX[it.id], n = it.sets.findIndex(x => !x.done), tot = it.sets.filter(x => !x.warm).length;
+  const st = n >= 0 ? it.sets[n] : null, workN = it.sets.slice(0, Math.max(n, 0)).filter(x => !x.warm).length + 1;
+  const detail = st ? (st.warm ? 'Warm-up set' : `Set ${Math.min(workN, tot)}/${tot}`) + (ex.kind === 'reps' && st.w ? ` · ${dW(st.w)} ${C.uW(units())} × ${st.r}` : ex.kind === 'time' ? ` · ${st.r}s hold` : ` · ${st.r} reps`) : 'All sets done — next exercise';
+  const resting = restEnd && restEnd > Date.now();
+  wkShow({ title: a.name + ' · ' + (a.idx + 1) + '/' + a.items.length, exercise: ex.name, detail: resting ? 'Resting — ' + detail : detail, setLabel: detail, restEndsAtEpochMs: resting ? restEnd : null, actions: resting ? [{ id: 'rest+30', label: '+30s' }, { id: 'skiprest', label: 'Skip rest' }] : st ? [{ id: 'setdone', label: 'Set done ✓' }] : [{ id: 'nextex', label: 'Next ›' }] });
+}
+function onAction(id) {
+  const a = ac(); if (!a || !ov || a.step !== 'ex') return; const it = a.items[a.idx];
+  if (id === 'setdone') { const i = it.sets.findIndex(x => !x.done); if (i < 0) return; const st = it.sets[i]; mutate(() => { st.done = true; }); haptic(25); refreshSets(); if (!it.sets.every(x => x.done)) startRest(st.warm ? 45 : it.rx.rest); else { clearRest(); notif(); } }
+  else if (id === 'skiprest') clearRest();
+  else if (id === 'rest+30' && $('.restbar')) { const b = $('.restbar [data-r="15"]'); b?.click(); b?.click(); }
+  else if (id === 'nextex') finishEx();
+}
 function draw() {
   const a = ac(); if (!a || !ov) return;
   fig?.destroy(); fig = null; clearInterval(holdT);
@@ -56,7 +74,7 @@ function draw() {
   if (a.step === 'cardio') return drawCardio(a);
   if (a.step === 'done') return drawDone(a);
   drawEx(a);
-  ov.scrollTop = 0;
+  ov.scrollTop = 0; notif();
 }
 const topbar = (a, label) => `<div class="wk-top"><button class="iconbtn" data-w="menu" aria-label="Menu">${I.close}</button><div class="wk-prog"><i style="width:${a.type === 'lift' && a.items ? Math.round((a.idx + (a.step === 'ex' ? 0 : 0)) / a.items.length * 100) : 0}%"></i></div><span class="muted small" style="min-width:42px;text-align:right">${label}</span></div>`;
 
@@ -129,6 +147,7 @@ function onClick(e) {
     mutate(() => { st.done = !st.done; });
     if (st.done) { haptic(25); const lastSet = it.sets.every(x => x.done); refreshSets(); if (!lastSet) startRest(st.warm ? 45 : it.rx.rest); else { clearRest(); toast('Exercise complete — nice work!'); } }
     else refreshSets();
+    notif();
     return;
   }
   if (w === 'addset') { const l = it.sets[it.sets.length - 1]; mutate(() => it.sets.push({ w: l.w, r: l.r, done: false })); return refreshSets(); }
@@ -170,20 +189,20 @@ function swap(it) {
 }
 
 // ----- rest timer -----
-function clearRest() { clearInterval(restT); $('.restbar')?.remove(); restCancel(); }
+function clearRest() { clearInterval(restT); $('.restbar')?.remove(); restCancel(); const had = restEnd; restEnd = null; if (had && ov) notif(); }
 function startRest(secs) {
   clearRest();
   const el = document.createElement('div'); el.className = 'restbar';
   let end = Date.now() + secs * 1000, total = secs;
   el.innerHTML = `<div class="grow"><div class="tiny" style="color:var(--acc)">REST</div><div class="t" id="rt">${C.mmss(secs)}</div></div><button class="btn sec sm" data-r="-15">−15</button><button class="btn sec sm" data-r="15">+15</button><button class="btn sm" data-r="0">Skip</button>`;
-  document.body.appendChild(el); restNotify(secs);
+  document.body.appendChild(el); restNotify(secs); restEnd = end; notif();
   const tick = () => {
     const left = Math.ceil((end - Date.now()) / 1000);
-    if (left <= 0) { clearInterval(restT); const t = $('#rt'); if (t) { t.textContent = 'Go!'; } if (getState().settings.sound) beep(988, .18, 2); if (getState().settings.vibrate) buzz([200, 80, 200]); restCancel(); setTimeout(() => el.remove(), 1800); return; }
+    if (left <= 0) { clearInterval(restT); const t = $('#rt'); if (t) { t.textContent = 'Go!'; } if (getState().settings.sound) beep(988, .18, 2); if (getState().settings.vibrate) buzz([200, 80, 200]); restCancel(); restEnd = null; notif(); setTimeout(() => el.remove(), 1800); return; }
     const t = $('#rt'); if (t) t.textContent = C.mmss(left);
     if (left <= 3 && left > 0 && getState().settings.sound) beep(660, .06);
   };
-  el.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const d = +b.dataset.r; if (d === 0) return clearRest(); end += d * 1000; restNotify(Math.max(1, Math.ceil((end - Date.now()) / 1000))); tick(); };
+  el.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; const d = +b.dataset.r; if (d === 0) return clearRest(); end += d * 1000; restEnd = end; notif(); restNotify(Math.max(1, Math.ceil((end - Date.now()) / 1000))); tick(); };
   restT = setInterval(tick, 250);
 }
 // ----- timed hold -----

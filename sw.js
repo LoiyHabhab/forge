@@ -1,5 +1,5 @@
 const V = 'forge-v3';
-const FILES = ['./','index.html','manifest.json','css/app.css','css/figure.css','icons/icon.svg','icons/icon-192.png','icons/icon-512.png','js/main.js','js/core.js','js/ui.js','js/store.js','js/calc.js','js/exercises.js','js/plan.js','js/charts.js','js/figure.js','js/onboarding.js','js/views1.js','js/views2.js','js/workout.js','js/health.js','js/native.js','js/anim-a.js','js/anim-b.js','js/anim-c.js','js/anim3d.js','js/fig3d.js'];
+const FILES = ['./','index.html','manifest.json','css/app.css','css/figure.css','icons/icon.svg','icons/icon-192.png','icons/icon-512.png','js/main.js','js/core.js','js/ui.js','js/store.js','js/calc.js','js/exercises.js','js/plan.js','js/charts.js','js/figure.js','js/onboarding.js','js/views1.js','js/views2.js','js/workout.js','js/health.js','js/native.js','js/ai.js','js/coach.js','js/anim-a.js','js/anim-b.js','js/anim-c.js','js/anim3d.js','js/fig3d.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

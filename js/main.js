@@ -4,12 +4,13 @@ import * as C from './calc.js';
 import { EX, EXERCISES } from './exercises.js';
 import { generatePlan, weekNumber, prescribe, isDeload, weeklyReview, trendSeries, mondayOf } from './plan.js';
 import { onboarding } from './onboarding.js';
+import { coachView } from './coach.js';
 import { todayView, planView, sessionView } from './views1.js';
 import { progressView, libraryView, exerciseView, settingsView, logView } from './views2.js';
 import { startWorkout, resumeWorkout } from './workout.js';
 import { A, go, render, setRender } from './core.js';
 import { syncSteps, syncWeight } from './health.js';
-import { syncReminders } from './native.js';
+import { syncReminders, pushWidgets, launchRoute } from './native.js';
 setRender(renderImpl);
 
 const root = $('#app'), nav = $('#nav');
@@ -22,7 +23,7 @@ function renderImpl() {
   const view = s.profile ? route : 'onboarding';
   nav.classList.toggle('hide', view === 'onboarding');
   nav.innerHTML = `<div class="nav-in">${NAV.map(([k, l, ic]) => `<a href="#/${k}" class="${view === k || (k === 'library' && view === 'ex') || (k === 'plan' && view === 'session') || (k === 'progress' && view === 'log') ? 'on' : ''}">${ic}<span>${l}</span></a>`).join('')}</div>`;
-  const map = { onboarding, today: todayView, plan: planView, session: sessionView, progress: progressView, library: libraryView, ex: exerciseView, settings: settingsView, log: logView };
+  const map = { onboarding, today: todayView, plan: planView, session: sessionView, progress: progressView, library: libraryView, ex: exerciseView, settings: settingsView, log: logView, coach: coachView };
   const fn = map[view] || todayView;
   root.innerHTML = '<div class="view"></div>';
   const host = root.firstElementChild;
@@ -61,7 +62,10 @@ A.addWater = (t) => { mutate(st => { daily(st).water = +(daily(st).water + .25).
 load();
 if (!location.hash) location.hash = '#/today';
 render();
-onChange(() => {});
+onChange(() => pushWidgets());
+launchRoute(r => { location.hash = '#' + r; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pushWidgets(); });
+setTimeout(pushWidgets, 1200);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
 const resync = async () => { if (!getState().profile) return; await syncWeight(); if (await syncSteps()) { const h = location.hash; if (!document.querySelector('.wk') && !document.querySelector('.sheet') && /^#\/(today|progress)?$/.test(h)) render(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resync(); });

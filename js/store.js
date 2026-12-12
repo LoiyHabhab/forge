@@ -20,7 +20,7 @@ export const onChange = f => (subs.add(f), () => subs.delete(f));
 export function mutate(fn) { fn(state); save(); }
 export function replaceAll(s) { state = { ...blank(), ...s }; save(true); }
 export function reset() { state = blank(); save(true); }
-export const exportJSON = () => JSON.stringify(state, null, 1);
+export const exportJSON = () => JSON.stringify({ ...state, settings: { ...state.settings, aiKey: undefined } }, null, 1);
 export function addWeight(kg, d = dayKey()) {
   mutate(s => { const i = s.weights.findIndex(w => w.d === d); if (i >= 0) s.weights[i].kg = kg; else s.weights.push({ d, kg }); s.weights.sort((a, b) => a.d.localeCompare(b.d)); if (s.profile) s.profile.weightKg = s.weights[s.weights.length - 1].kg; });
 }
