@@ -80,6 +80,25 @@ Extra entry fields (used by `js/anim3d-d.js`, the set-D machines): `anim: { pose
 (needed when the 2D drawing is a front/back view, e.g. pec deck, hip abduction); `spine: n | J => n` = rounded (flexed) spine,
 n = how far the mid-back bows out in units (ab crunch ~6.5; `J.t` = pose time); `footY: y` = height of a raised surface the
 feet stand on (step, calf block) so the forefoot plants on it; `plant: false` = no forefoot planting; muscle `adductors`.
+Heel drop (calf raises on a step / calf block): with `footY` set, a foot whose ankle sits 0.2–5.9 above the surface with the
+toes pointing up (heel hanging below the edge) keeps the ball of the foot planted and the toe box flat on the surface, exactly
+like the on-the-toes case (ankle 7.2–12.6 above it). Author the 2D ankle so it swings around the fixed ball of the foot
+(11.4 from the ankle) and nudge it with per-pose `footD: [dx, 0]` if the shoe creeps; the block edge goes just behind the ball.
+On the leg press (`leg-press-calf-raise`) there is no floor, so `plant: false` and the sled is driven from the ball contact
+(11 along the sole, 6.2 below the ankle; sole direction = ankle→toe direction − 15.26°).
+`xf: { from, to, up, fwd }` = rigid placement of the whole figure for side-lying exercises (side plank): author the pose upright
+in the sagittal plane as usual (use `anim` for a 3D-only timeline); joints and skin are then moved so that S-space point `from`
+lands on `to`, the body's up axis points along `up` and its facing direction along `fwd`. `dyn`/`ctx.J` see the placed joints.
+Muscles also include `obliques` and `forearms`.
+Weight stacks: `stack(P, x, yb, w, n, lift, pulleyY, drv)` returns `{ st, dyn(rise) }` (cached; `rise` = how far the selected
+plates are lifted this frame, usually handle travel × 0.5–0.6). `drv = [side, yEnd]` adds the drive cable: from the top pulley
+over a second pulley on the `side` (+1 = +x, −1 = −x) edge of the stack and down beside it to height `yEnd`, where the
+machine's linkage or low pulley meets the tower (if `yEnd` is above `pulleyY` it is a short run up from the pulley instead).
+Pass the same `x, yb, w, n, lift, pulleyY` (without `drv`) when calling `.dyn` so plates and cable line up.
+Cable column (`js/anim3d-d.js`): `column(P, tx, [px, py])` = stack tower at `tx` plus an upright with a pulley carriage at
+height `py` (face pull 42, straight-arm pulldown 18, Pallof press 67), `colStack(P, tx).dyn(rise)` its moving plates,
+`exit(pul, target)` the point where the cable leaves the pulley, and `place(items, px, yaw, dz)` turns/shifts finished items
+(the Pallof press column stands beside the athlete: yaw 90 about x = px, then dz).
 An exercise that draws equipment in 2D needs an `ANIMS3D` entry, otherwise it stays 2D.
 Verify with `node dev/anim3d-check.js <outDir> [ids]` (contact sheets of every pose from side/front/back, console errors,
 reach check, frame cost; env `CW` = tile width, `Q='&v=yaw:pitch:zoom:ox:oy:oz,...&p=0,1'` = custom cameras / poses for

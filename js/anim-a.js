@@ -99,6 +99,34 @@
         move: [{ svg: sled, to: off, z: 'back' }],
       },
     };
+
+    /* ---- LEG PRESS CALF RAISE: legs stay long, only the ankles move; balls of the feet on the bottom edge of the platform ---- */
+    // sg = direction the sole faces along the foot (heel -> toe), in degrees. -135 = flat on the 45° platform.
+    // The ball of the foot stays on the same spot of the platform, so the ankle swings around it and the sled follows.
+    const ball = sg => { const c = Math.cos(sg * R), q = Math.sin(sg * R); return [11 * c - 6.2 * q, 11 * q + 6.2 * c]; }; // ankle -> contact point under the ball
+    const dotv = (a, b) => a[0] * b[0] + a[1] * b[1];
+    const SG = [-148, -128, -106], b0 = ball(SG[0]);
+    const A0 = ext, nb = dotv(b0, n) + 3; // legs as in the leg press; the platform is mounted higher on the sled so its bottom edge is 3 below the ball of the foot
+    const cc = ['Let your heels come back slowly to a comfortable stretch', 'Push the platform away with the balls of your feet — knees stay still', 'Pause at the top, calves tight, exhale'];
+    const cp = SG.map((sg, i) => {
+      const b = ball(sg), sh = dotv(b0, n) - dotv(b, n), foot = pt(A0[0] + n[0] * sh, A0[1] + n[1] * sh);
+      const p = pose({ hip: H, ta, ht: 10, foot, hand: hands, es: -1, toe: [f2(11.4 * Math.cos((sg + 15.3) * R)), f2(11.4 * Math.sin((sg + 15.3) * R))], cue: cc[i], hold: i === 0 ? 250 : i === 2 ? 300 : 0 });
+      p.focus = add(mid(p.knee, p.foot, 0.4), [-3, 4]);
+      return p;
+    });
+    const trav = SG.map(sg => dotv(ball(sg), s) - dotv(b0, s));
+    const S2 = L(ext, dotv(b0, s) - 2.2, 0); // sled origin; platform face 2.2 inside the 3D contact (the 2D foot is a thin line)
+    const sledAt = p0 => rr(L(p0, 2.5, nb - 34), L(p0, 2.5, nb), 5, 'p-pad')
+      + rr(L(p0, 6, -15), L(p0, 24, -15), 4, 'p-frame-thin') + rr(L(p0, 6, 11), L(p0, 24, 11), 4, 'p-frame-thin') + rr(L(p0, 24, -15), L(p0, 24, 11), 4, 'p-frame-thin')
+      + rr(L(p0, 14, -2), L(p0, 14, -12), 3, 'p-metal') + circ(L(p0, 14, -2), 12, 'p-weight') + circ(L(p0, 14, -2), 2.5, 'p-metal')
+      + circ(L(p0, 8, 15), 2.5, 'p-metal') + circ(L(p0, 22, 15), 2.5, 'p-metal');
+    A['leg-press-calf-raise'] = {
+      dur: 1100, thumb: 2, poses: cp,
+      props: {
+        back: A['leg-press'].props.back,
+        move: [{ svg: sledAt(S2), to: trav.map(t => pt(s[0] * t, s[1] * t)), z: 'back' }],
+      },
+    };
   }
 
   /* ---------------- CHEST PRESS MACHINE ---------------- */

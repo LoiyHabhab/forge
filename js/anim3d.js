@@ -109,15 +109,18 @@
   const A = {};
 
   /* ================= machines ================= */
-  A['leg-press'] = (() => {
+  // calf = calf raise on the same machine: feet low on the platform, the sled follows the balls of the feet
+  const legPress = calf => {
     const s = [Math.SQRT1_2, -Math.SQRT1_2], n = [Math.SQRT1_2, Math.SQRT1_2], H = [92, 138];
     const L = (o, a, b, z) => [o[0] + s[0] * a + n[0] * b, o[1] + s[1] * a + n[1] * b, z || 0];
-    const u = [Math.cos(-140 * R), Math.sin(-140 * R)], bn = [-.643, .766];
+    const u = [Math.cos(-140 * R), Math.sin(-140 * R)], bn = [-.643, .766], E = [H[0] + 64 * Math.cos(-38 * R), H[1] + 64 * Math.sin(-38 * R)];
+    // contact point under the ball of the foot (11 along the sole from the ankle, 6.2 below it), as distance along the sled travel from E
+    const ballS = J => { const a = Math.atan2(J.toe[1] - J.foot[1], J.toe[0] - J.foot[0]) - 15.26 * R, c = Math.cos(a), q = Math.sin(a); return (J.foot[0] + 11 * c - 6.2 * q - E[0]) * s[0] + (J.foot[1] + 11 * q + 6.2 * c - E[1]) * s[1]; };
     return {
-      mus: { quads: 1, glutes: .7 }, grip: { ax: [3, 12, 0], pn: MED, r: 1.7 },
-      all: { foot: 11, knee: 13, toeOut: 8, hand: 20, elbow: 22 },
+      mus: calf ? { calves: 1 } : { quads: 1, glutes: .7 }, grip: { ax: [3, 12, 0], pn: MED, r: 1.7 }, plant: calf ? false : undefined,
+      all: calf ? { foot: 9, knee: 10, hand: 20, elbow: 22 } : { foot: 11, knee: 13, toeOut: 8, hand: 20, elbow: 22 },
       st(P, c) {
-        const S = L(c.J[0].foot, 6, 0), r0 = L(S, -46, 19), r1 = L(S, 56, 19);
+        const S = L(E, 6, 0), r0 = L(S, -46, 19), r1 = L(S, 56, 19);
         const bp0 = [H[0] + bn[0] * 15 + u[0] * 2, H[1] + bn[1] * 15 + u[1] * 2], bp1 = [bp0[0] + u[0] * 52, bp0[1] + u[1] * 52];
         return [
           both(g => [railX(P, 30, 238, g * 23), rt(P, v(r0, g * 23), v(r1, g * 23), 4.4, 5.6, P.col.frame), P.cap(v(L(r0, 3, -3.2), g * 23), v(L(r1, -3, -3.2), g * 23), 1.1, P.col.chrome),
@@ -131,8 +134,9 @@
         ];
       },
       dyn(P, J, c) {
-        const d = d2(J, c.J[0], 'foot'), S = off(L(c.J[0].foot, 6.3, 0), d), o = [];
-        o.push(P.slab(L(S, 1.1, -23), L(S, 1.1, 17), 2.2, 52, .8, P.col.tread), P.slab(L(S, 3, -22), L(S, 3, 16), 2, 48, .8, P.col.frame2));
+        const d = d2(J, c.J[0], 'foot'), S = calf ? L(E, ballS(J), 0) : off(L(c.J[0].foot, 6.3, 0), d), o = [];
+        const pe = calf ? -9.1 : 17; // bottom edge of the footplate: for calf raises it is mounted higher, so the heels hang free below it
+        o.push(P.slab(L(S, 1.1, pe - 40), L(S, 1.1, pe), 2.2, 52, .8, P.col.tread), P.slab(L(S, 3, pe - 39), L(S, 3, pe - 1), 2, 48, .8, P.col.frame2));
         for (const g of [1, -1]) {
           o.push(rt(P, L(S, 4, -15, g * 23), L(S, 27, -15, g * 23), 3.4, 4.6, P.col.frame2), rt(P, L(S, 4, 12, g * 23), L(S, 27, 12, g * 23), 3.4, 4.6, P.col.frame2), rt(P, L(S, 27, -16, g * 23), L(S, 27, 13, g * 23), 3.4, 4.6, P.col.frame2),
             P.cap(L(S, 15, -2, g * 23), L(S, 15, -2, g * 40), 1.9, P.col.chrome),
@@ -144,7 +148,9 @@
         return o;
       },
     };
-  })();
+  };
+  A['leg-press'] = legPress(false);
+  A['leg-press-calf-raise'] = legPress(true);
 
   // seat on a chrome post with a lime adjuster, standing on a base rail
   const seatBase = (P, xs, y, x0, x1, xf) => [P.cap([xs, y, 0], [xs, y + 10, 0], 1.8, P.col.chrome), rt(P, [xs, y + 8, 0], [xs, FL, 0], 5, 6.4), knob(P, [xs + 3.6, y + 12, 0], 1.5),

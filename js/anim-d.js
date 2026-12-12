@@ -415,5 +415,181 @@
     A['incline-db-press'] = { dur: 1300, thumb: 2, poses, props };
   }
 
+
+  /* ======== set E: cable, dumbbell and bodyweight accessories ======== */
+  const dbSide = c => ln(add(c, [-9, 0]), add(c, [9, 0]), 'p-bar') + box(f2(c[0] - 12), f2(c[1] - 5.5), 5, 11, 'p-weight', 1.5) + box(f2(c[0] + 7), f2(c[1] - 5.5), 5, 11, 'p-weight', 1.5);
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // adjustable cable column on the right: weight stack tower, upright with the pulley carriage at height py
+  const column = (props, tx, pul, rise) => {
+    props.back = (props.back || '') + ln([tx - 40, 168], [tx + 34, 168]) + tower(tx, tx + 30, 8) + ln([pul[0] + 5, 168], [pul[0] + 5, 8]) + ln([pul[0] + 5, 8], [tx, 8])
+      + box(pul[0] + 1, pul[1] - 6, 8, 12, 'p-metal', 2) + circ(pul, 4, 'p-frame-thin');
+    return addStack(props, tx + 4, 166, 22, 9, 3, rise, 14);
+  };
+
+  /* ---------------- CABLE FACE PULL (rope, pulley at face height) ---------------- */
+  {
+    const H = [80, 99], foot = [82, 166], neck = P(H, -90, 46), pul = [170, 42];
+    const h0 = P(neck, Math.atan2(pul[1] - neck[1], pul[0] - neck[0]) / R, 51.4);
+    const e2 = P(neck, 192, 27), h2 = P(e2, -12, 25);
+    const fc = add(neck, [-7, 6]);
+    const poses = [
+      pose({ hip: H, ta: -90, foot, hand: h0, es: 1, cue: 'Return slowly until your arms are straight, inhale', hold: 200, focus: fc }),
+      pose({ hip: H, ta: -90, foot, hand: [107, 47], es: 1, cue: 'Pull the rope toward your eyes, elbows high and wide', focus: fc }),
+      pose({ hip: H, ta: -90, foot, hand: h2, elbow: e2, cue: 'Rope ends apart beside your ears — squeeze your shoulder blades', hold: 300, focus: fc }),
+    ];
+    const hands = poses.map(p => p.hand);
+    const rope = ln(h0, add(h0, [9, -1]), 'p-bar') + circ(add(h0, [-2.5, 0.3]), 2.4, 'p-metal');
+    const props = { cables: [{ from: add(pul, [-3, 1]), to: 'hand' }], move: [] };
+    column(props, 184, pul, hands.map(h => (dist(pul, hands[0]) - dist(pul, h)) * -0.5));
+    props.move.push({ svg: rope, to: offs(hands), z: 'front' });
+    A['cable-face-pull'] = { dur: 1200, thumb: 2, poses, props };
+  }
+
+  /* ---------------- STRAIGHT-ARM CABLE PULLDOWN (high pulley, slight hip hinge) ---------------- */
+  {
+    const H = [88, 101], ta = -72, foot = [90, 166], neck = P(H, ta, 46), pul = [168, 18];
+    const angs = [-16, 38, 91];
+    const cues = ['Let the bar rise slowly to about head height, inhale', 'Sweep the bar down in an arc — elbows almost straight', 'Bar to your thighs, shoulders down, chest up, exhale'];
+    const fc = add(mid(H, neck, 0.62), [-6, 2]);
+    const poses = angs.map((a, i) => pose({ hip: H, ta, ht: 4, foot, hand: P(neck, a, 51), es: 1, cue: cues[i], hold: i === 0 ? 200 : i === 2 ? 250 : 0, focus: fc }));
+    const hands = poses.map(p => p.hand);
+    const props = { cables: [{ from: add(pul, [-3, 2]), to: 'hand' }], move: [] };
+    column(props, 182, pul, hands.map(h => (dist(pul, h) - dist(pul, hands[0])) * 0.5));
+    props.move.push({ svg: circ(hands[0], 3, 'p-metal'), to: offs(hands), z: 'front' });
+    A['straight-arm-pulldown'] = { dur: 1400, thumb: 1, poses, props };
+  }
+
+  /* ---------------- CABLE PALLOF PRESS (you stand side-on: the machine is beside you, drawn behind the figure) ---------------- */
+  {
+    const H = [110, 100], foot = [112, 166], neck = P(H, -90, 46), pul = [121, 68];
+    const h0 = [121, 69], h1 = [160.5, 67], fc = [114, 84];
+    const poses = [
+      pose({ hip: H, ta: -90, foot, hand: h0, es: 1, cue: 'Bring the handle back to your chest slowly, inhale', hold: 300, focus: fc }),
+      pose({ hip: H, ta: -90, foot, hand: h1, es: 1, cue: 'Press straight out — don’t let the cable twist you, stay square', hold: 1500, focus: fc }),
+    ];
+    const hands = poses.map(p => p.hand);
+    const props = {
+      back: ln([70, 168], [170, 168]) + tower(104, 134, 16) + rr([pul[0], 22], [pul[0], 164], 3, 'p-metal') + box(pul[0] - 4, pul[1] - 6, 8, 12, 'p-metal', 2) + circ(pul, 4, 'p-frame-thin'),
+      cables: [{ from: pul, to: 'hand' }], move: [],
+    };
+    addStack(props, 108, 166, 22, 8, 3, [0, 10], 24);
+    props.move.push({ svg: rr(add(h0, [1, -5]), add(h0, [1, 5]), 4, 'p-metal'), to: offs(hands), z: 'front' });
+    A['pallof-press'] = { dur: 1000, thumb: 1, poses, props };
+  }
+
+  /* ---------------- CHEST-SUPPORTED DUMBBELL ROW (face down on a ~40° incline bench) ---------------- */
+  {
+    const H = [100, 118], ta = -40, neck = P(H, ta, 46), { u, f } = frame(ta);
+    const foot = [57, 160], toe = [5, 9];
+    const el = [null, P(neck, 128, 27), P(neck, 165, 27)];
+    const hands = [add(neck, [1, 51]), add(el[1], [1, 25]), add(el[2], [1, 25])];
+    const cues = ['Lower slowly to straight arms, inhale', 'Pull your elbows up and back toward your hips', 'Squeeze your shoulder blades — chest stays on the pad, exhale'];
+    const fc = add(mid(H, neck, 0.7), [-4, -6]);
+    const poses = hands.map((h, i) => pose({ hip: H, ta, ht: 6, foot, toe, hand: h, elbow: el[i] || undefined, es: 1, cue: cues[i], hold: i === 0 ? 200 : i === 2 ? 250 : 0, focus: fc }));
+    const pa = at(H, u, 9, f, 9.5), pb = at(H, u, 44, f, 9.5), pm = at(H, u, 28, f, 13);
+    const props = {
+      back: ln([96, 168], [166, 168]) + rr(pa, pb, 8, 'p-pad') + ln(pm, [pm[0] + 6, 168]) + ln(at(H, u, 12, f, 13), [pm[0] + 6, 150]) + ln([104, 164], [104, 168]) + ln([160, 164], [160, 168]),
+      move: [{ svg: dumbbell(hands[0]), to: offs(hands), z: 'front' }],
+    };
+    A['chest-supported-row'] = { dur: 1300, thumb: 2, poses, props };
+  }
+
+  /* ---------------- FARMER'S CARRY (walk with a dumbbell in each hand) ---------------- */
+  {
+    const X = 120, ta = -89;
+    const mk = (hy, foot, toe, footB, toeB, sw, cue) => {
+      const hip = [X, hy], neck = P(hip, ta, 46);
+      return pose({ hip, ta, foot, toe, footB, toeB, ksB: -1, hand: add(neck, [1.5 - sw, 51.3]), handB: add(neck, [1.5 + sw, 51.3]), es: 1, esB: 1, cue, focus: add(neck, [3, 44]) });
+    };
+    const front = [X + 13, 165.6], back = [X - 13, 164.6], st = [X, 166], swg = [X + 3, 160.5];
+    const A0 = mk(99.7, front, [10.6, -2.8], back, [9.4, 5.6], 1.5, 'Short, steady steps, eyes forward');
+    const B0 = mk(98.5, st, [11, 3], swg, [10.4, 4.4], 0, 'Stand tall, shoulders back and down');
+    const C0 = mk(99.7, back, [9.4, 5.6], front, [10.6, -2.8], -1.5, 'Squeeze the handles hard — the weights don’t swing');
+    const B1 = mk(98.5, swg, [10.4, 4.4], st, [11, 3], 0, 'Breathe steadily, don’t lean to one side');
+    const poses = [A0, B0, C0, B1, A0];
+    const props = {
+      move: [{ svg: dbSide(A0.handB), to: offs(poses.map(p => p.handB)), z: 'back' }, { svg: dbSide(A0.hand), to: offs(poses.map(p => p.hand)), z: 'front' }],
+    };
+    A['farmers-carry'] = { cycle: true, dur: 640, thumb: 0, poses, props };
+  }
+
+  /* ---------------- LYING LEG CURL (face down, knees just off the end of the bench) ---------------- */
+  {
+    const H = [128, 112], K = P(H, 170, 35), hand = [172, 141];
+    const angs = [176, 234, 291];
+    const cues = ['Lower slowly until your legs are almost straight, inhale', 'Curl your heels toward your butt — hips stay down on the pad', 'Squeeze for a moment at the top, exhale'];
+    const pads = [];
+    const poses = angs.map((a, i) => {
+      const foot = P(K, a, 33), d = [Math.cos(a * R), Math.sin(a * R)];
+      pads.push(pt(foot[0] + d[1] * -7.5 - d[0] * 3, foot[1] + d[0] * 7.5 - d[1] * 3));
+      return pose({ hip: H, ta: 0, ht: -10, knee: K, foot, toe: P([0, 0], a - 82, 11.4), hand, es: 1, cue: cues[i], hold: i === 0 ? 200 : i === 2 ? 250 : 0, focus: add(mid(H, K), [0, -6]) });
+    });
+    const off = offs(pads);
+    const props = {
+      back: ln([10, 168], [186, 168]) + tower(14, 44, 50) + rr([125, 123.5], [177, 123.5], 8, 'p-pad') + rr([122, 126], [102, 129.6], 8, 'p-pad')
+        + ln([114, 130], [114, 168]) + ln([166, 128], [166, 168]) + ln([44, 150], [114, 150]) + ln([K[0], K[1] + 4], [K[0] + 12, 150])
+        + ln([166, 136], [172, 141], 'p-frame-thin') + rr([168, 141], [176, 141], 4, 'p-metal'),
+      front: circ(K, 3, 'p-metal'),
+      cables: [], move: [],
+    };
+    addStack(props, 18, 166, 22, 8, 3, angs.map(a => (a - angs[0]) * 0.2), 56);
+    props.cables.push({ from: pads[0], fromMove: props.move.length, to: K });
+    props.move.push({ svg: circ(pads[0], 5.5, 'p-pad'), to: off, z: 'front' });
+    A['lying-leg-curl'] = { dur: 1300, thumb: 1, poses, props };
+  }
+
+  /* ---------------- SIDE PLANK (seen from the front of the body; forearm of the lower arm on the floor) ---------------- */
+  {
+    const foot = [58, 158.5], footB = [58, 164.5], elB = [169.3, 165.5], hdB = [194.3, 166];
+    const mk = (hy, cue, hold) => {
+      const hip = [124.4, hy];
+      let th = -40; // torso angle so that the shoulder stays exactly above the planted elbow
+      for (let i = 0; i < 400 && dist(P(hip, th, 46), elB) < 27; i++) th += 0.1;
+      const neck = P(hip, th, 46);
+      return pose({ hip, neck, ta: th, foot, footB, ks: 1, ksB: 1, toe: [2.5, 5.5], toeB: [2.5, 4], hand: add(hip, [7, -9]), es: -1, handB: hdB, elbowB: elB, cue, hold, focus: add(mid(hip, neck, 0.35), [1, 6]) });
+    };
+    A['side-plank'] = {
+      dur: 1500, thumb: 1, props: {},
+      poses: [mk(160, 'Elbow under your shoulder, feet stacked', 300), mk(148.4, 'Lift your hips until your body is a straight line', 1200), mk(147.4, 'Hips stacked — push the floor away and breathe', 1200)],
+    };
+  }
+
+  /* ---------------- SPLIT SQUAT (long fixed stance, dumbbells at the sides) ---------------- */
+  {
+    const foot = [140, 166], footB = [70, 160], toeB = [5.5, 9.5];
+    const hy = [106, 118, 130], tas = [-88, -86, -84];
+    const cues = ['Push through the front foot to rise, exhale', 'Drop the back knee straight down, torso upright', 'Front heel flat, knee in line with your toes, inhale'];
+    const poses = hy.map((y, i) => {
+      const hip = [110, y], neck = P(hip, tas[i], 46), h = add(neck, [1.5, 51.3]);
+      const p = pose({ hip, ta: tas[i], foot, footB, toeB, ksB: -1, hand: h, es: 1, cue: cues[i], hold: i === 1 ? 0 : 200 });
+      p.focus = add(mid(p.hip, p.knee), [0, -5]);
+      return p;
+    });
+    const hands = poses.map(p => p.hand);
+    A['split-squat'] = { dur: 1200, thumb: 2, poses, props: { move: [{ svg: dbSide(hands[0]), to: offs(hands), z: 'front' }] } };
+  }
+
+  /* ---------------- DUMBBELL STEP-UP (whole working foot on a low box) ---------------- */
+  {
+    const foot = [142, 140];
+    const P3 = [
+      { hip: [112, 99], ta: -82, footB: [108, 166], cue: 'Step down slowly with control, inhale', hold: 200 },
+      { hip: [128, 86], ta: -76, footB: [118, 151], toeB: [8, 8], cue: 'Push through the heel on the box — don’t push off the back foot' },
+      { hip: [140, 72.4], ta: -88, footB: [129, 136.5], toeB: [10, 4.5], cue: 'Stand up tall, knee in line with your toes, exhale', hold: 250 },
+    ];
+    const poses = P3.map(o => {
+      const neck = P(o.hip, o.ta, 46);
+      const p = pose(Object.assign({ foot, ksB: -1, hand: add(neck, [1.5, 51.3]), es: 1 }, o));
+      p.focus = add(mid(p.hip, p.knee), [0, -5]);
+      return p;
+    });
+    const hands = poses.map(p => p.hand);
+    const props = {
+      back: ln([60, 168], [200, 168]) + box(128, 144, 50, 24, 'p-pad', 3),
+      move: [{ svg: dbSide(hands[0]), to: offs(hands), z: 'front' }],
+    };
+    A['step-up'] = { dur: 1200, thumb: 1, poses, props };
+  }
+
   window.ANIMS = Object.assign(window.ANIMS || {}, A);
 })();

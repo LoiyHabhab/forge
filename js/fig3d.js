@@ -402,6 +402,22 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   } catch (e) { gl.getExtension('WEBGL_lose_context')?.loseContext(); throw e; }
 
   /* ----- poses / props ----- */
+  // a3.xf = { from, to, up, fwd }: rigid placement of the whole figure (S-space). The pose is authored upright in the sagittal plane
+  // as usual; the solved joints and the skinned body are then moved so that `from` lands on `to`, the figure's up axis (hip->neck
+  // of an upright pose) points along `up` and its facing direction along `fwd` (side-lying exercises such as the side plank).
+  const XF = a3.xf ? (() => {
+    const u = unit(a3.xf.up), f0 = a3.xf.fwd, f = unit(sub(f0, mul(u, dot(f0, u)))), r = cross(u, f), o = a3.xf.from, t = a3.xf.to;
+    const M = [f, mul(u, -1), r]; // images of the S-space axes x (forward), y (down), z (right)
+    const pt = p => { const d = [p[0] - o[0], p[1] - o[1], (p[2] || 0) - (o[2] || 0)]; return [0, 1, 2].map(k => t[k] + M[0][k] * d[0] + M[1][k] * d[1] + M[2][k] * d[2]); };
+    const g = [1, -1, 1], Mw = M.map((c, i) => c.map((v, k) => v * g[i] * g[k])), ow = W(o), tw = W(t); // same transform in world space (y up)
+    const verts = b => {
+      for (let i = 0; i < b.length; i += 6) {
+        const x = b[i] - ow[0], y = b[i + 1] - ow[1], z = b[i + 2] - ow[2], nx = b[i + 3], ny = b[i + 4], nz = b[i + 5];
+        for (let k = 0; k < 3; k++) { b[i + k] = tw[k] + Mw[0][k] * x + Mw[1][k] * y + Mw[2][k] * z; b[i + 3 + k] = Mw[0][k] * nx + Mw[1][k] * ny + Mw[2][k] * nz; }
+      }
+    };
+    return { pt, verts };
+  })() : null;
   const src = a3.anim ? Object.assign({}, anim, a3.anim) : anim;
   const poses = src.poses, np = poses.length;
   const s2 = poses.map(p => deps.solve(p));
@@ -412,6 +428,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     const s = e <= 0 ? s2[a] : e >= 1 ? s2[b] : deps.solve(deps.mix(poses[a], poses[b], e));
     const J = pose3D(s, e <= 0 ? ovs[a] : e >= 1 ? ovs[b] : mixD(ovs[a], ovs[b], e));
     J.focus = s.focus; J.t = a + (b - a) * e;
+    if (XF) { const r = J.raw = {}; for (const k of JK) { r[k] = J[k]; J[k] = XF.pt(J[k]); } r.t = J.t; }
     return J;
   };
   const ctx = { anim: src, J: poses.map((_, i) => poseAt(i, i, 0)) };
@@ -533,7 +550,8 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     const J = poseAt(cur.a, cur.b, cur.e), cam = camera(), items = frameItems;
     items.length = statics.length;
     if (a3.dyn) for (const it of dynItems(J)) items.push(it);
-    poseBody(toW(J), bodyOpts(J), bverts);
+    poseBody(toW(J.raw || J), bodyOpts(J.raw || J), bverts);
+    if (XF) XF.verts(bverts);
     gl.bindBuffer(gl.ARRAY_BUFFER, bdyn); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bverts);
     gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
     // 1. contact-shadow map: coverage of everything seen from above, then a separable blur
