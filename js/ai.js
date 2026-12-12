@@ -5,7 +5,7 @@ import { EX, EXERCISES } from './exercises.js';
 import { allowed, weekNumber, prescribe, trendSeries, mondayOf } from './plan.js';
 import { streak } from './views1.js';
 
-export const MODELS = [['claude-sonnet-5-5', 'Sonnet 5.5 (recommended)'], ['claude-opus-5-5', 'Opus 5.5 (deepest, slower)'], ['claude-haiku-5-5', 'Haiku 5.5 (fastest, cheapest)']];
+export const MODELS = [['claude-haiku-5-5', 'Haiku 5.5 (cheapest, default)'], ['claude-sonnet-5-5', 'Sonnet 5.5 (smarter, costs more)'], ['claude-opus-5-5', 'Opus 5.5 (deepest, most expensive)']];
 export const hasKey = () => !!getState().settings.aiKey;
 
 export function buildContext(s) {
