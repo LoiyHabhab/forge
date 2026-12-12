@@ -36,7 +36,8 @@ export const buzz = pat => { const p = P(); if (p) p.vibrate({ pattern: pat }).c
 // ---- ongoing workout notification (mirrors to Galaxy Watch) ----
 let wkOn = false;
 export function wkShow(p) { const n = P(); if (!n) return; (wkOn ? n.updateWorkout(p) : n.showWorkout(p)).catch(() => {}); wkOn = true; }
-export function wkHide() { const n = P(); if (n && wkOn) n.hideWorkout().catch(() => {}); wkOn = false; }
+// force: also clear a notification / watch workout screen left behind by an earlier process (app killed mid-workout).
+export function wkHide(force) { const n = P(); if (n && (wkOn || force)) n.hideWorkout().catch(() => {}); wkOn = false; }
 export async function wkActions(cb) {
   const n = P(); if (!n) return () => {};
   const h = n.addListener?.('workoutAction', e => cb(e.id));

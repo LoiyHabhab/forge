@@ -200,6 +200,7 @@ const recSync = () => H.syncRecovery().then(ch => { if (ch && !busyUI() && /^#\/
 export function initNative() {
   const np = NP(); if (!np) return;
   N.onRouteAction(routeAction);
+  if (!document.querySelector('.wk')) N.wkHide(true); // a killed process leaves its ongoing notification + watch state; resume re-shows it
   consumeQuick();
   // consume (not just apply) on the live event too, so a tap is never replayed from the queue after a restart
   try { np.addListener?.('quickAction', () => consumeQuick()); } catch (e) {}
