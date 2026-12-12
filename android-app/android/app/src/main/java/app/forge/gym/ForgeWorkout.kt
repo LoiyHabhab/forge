@@ -153,20 +153,34 @@ object ForgeWorkout {
 
     // ---- action queue --------------------------------------------------------------------
 
+    /** Taps older than this are not replayed into a later workout (see [consume]). */
+    private const val MAX_AGE_MS = 6L * 3600_000L
+
+    // Synchronized + commit(): taps arrive from notification buttons (main thread) and from the watch
+    // (ForgeWearListenerService, a binder thread) and must not overwrite each other.
+    @Synchronized
     fun enqueue(ctx: Context, id: String, at: Long) {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val arr = try { JSONArray(prefs.getString(KEY_QUEUE, "[]")) } catch (e: Exception) { JSONArray() }
         arr.put(JSONObject().put("id", id).put("at", at))
         val trimmed = JSONArray()
         for (i in maxOf(0, arr.length() - MAX_QUEUE) until arr.length()) trimmed.put(arr.get(i))
-        prefs.edit().putString(KEY_QUEUE, trimmed.toString()).apply()
+        prefs.edit().putString(KEY_QUEUE, trimmed.toString()).commit()
     }
 
+    /** Queued taps, oldest first, without ones older than [MAX_AGE_MS]; clears the queue. */
+    @Synchronized
     fun consume(ctx: Context): JSONArray {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val arr = try { JSONArray(prefs.getString(KEY_QUEUE, "[]")) } catch (e: Exception) { JSONArray() }
-        prefs.edit().putString(KEY_QUEUE, "[]").apply()
-        return arr
+        prefs.edit().putString(KEY_QUEUE, "[]").commit()
+        val cutoff = System.currentTimeMillis() - MAX_AGE_MS
+        val out = JSONArray()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optLong("at", 0L) >= cutoff) out.put(o)
+        }
+        return out
     }
 }
 
@@ -175,10 +189,14 @@ class ForgeWorkoutActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra(ForgeWorkout.EXTRA_ACTION_ID) ?: return
         val at = System.currentTimeMillis()
-        ForgeWorkout.enqueue(context.applicationContext, id, at)
+        // Live event when the workout screen is listening, otherwise queued for consumeActions() (read
+        // when the workout screen opens). Never both: a tap that was delivered live and also queued
+        // would be replayed (e.g. a second "Done set") the next time the workout screen opens.
         val data = JSObject()
         data.put("id", id)
         data.put("at", at)
-        ForgeNativePlugin.emit("workoutAction", data)
+        if (!ForgeNativePlugin.emitIfListening("workoutAction", data)) {
+            ForgeWorkout.enqueue(context.applicationContext, id, at)
+        }
     }
 }

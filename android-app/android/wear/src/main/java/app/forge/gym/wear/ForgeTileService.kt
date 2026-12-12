@@ -29,7 +29,7 @@ class ForgeTileService : TileService() {
         CallbackToFutureAdapter.getFuture { c ->
             val tile = TileBuilders.Tile.Builder()
                 .setResourcesVersion(RES_VERSION)
-                .setFreshnessIntervalMillis(15 * 60 * 1000L)
+                .setFreshnessIntervalMillis(freshness())
                 .setTileTimeline(TimelineBuilders.Timeline.fromLayoutElement(layout()))
                 .build()
             c.set(tile)
@@ -43,6 +43,17 @@ class ForgeTileService : TileService() {
             c.set(ResourceBuilders.Resources.Builder().setVersion(RES_VERSION).build())
             "forge-tile-res"
         }
+
+    /**
+     * New phone state re-renders the tile right away (WearDataService.requestUpdate), so the timer is
+     * only for what changes on its own: the end of a rest ("Rest until" must go) and the day rolling over.
+     */
+    private fun freshness(): Long {
+        val now = System.currentTimeMillis()
+        val rest = WatchState.load(this)?.workout?.restEndsAt
+        if (rest != null && rest > now) return (rest - now + 1_000L).coerceAtLeast(5_000L)
+        return 60 * 60 * 1000L
+    }
 
     private fun text(s: String, size: Float, color: Int, bold: Boolean = false, lines: Int = 1): LayoutElementBuilders.LayoutElement =
         LayoutElementBuilders.Text.Builder()

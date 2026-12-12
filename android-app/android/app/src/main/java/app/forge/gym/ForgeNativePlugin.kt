@@ -319,6 +319,9 @@ class ForgeNativePlugin : Plugin() {
         try {
             val dir = File(context.cacheDir, "shared")
             dir.mkdirs()
+            // Earlier shares (photos, backups) are only needed while the receiving app reads them.
+            val dayAgo = System.currentTimeMillis() - 24L * 3600_000L
+            dir.listFiles()?.forEach { if (it.isFile && it.lastModified() < dayAgo) it.delete() }
             val file = File(dir, name)
             file.writeBytes(bytes)
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
@@ -501,6 +504,9 @@ class ForgeNativePlugin : Plugin() {
         val ms = ArrayList<Long>()
         if (arr != null) {
             for (i in 0 until arr.length()) ms.add(arr.optLong(i, 0L).coerceIn(0L, 10_000L))
+        } else {
+            // navigator.vibrate(200) style single duration
+            (call.data.opt("pattern") as? Number)?.let { ms.add(it.toLong().coerceIn(0L, 10_000L)) }
         }
         if (ms.isEmpty()) ms.add(200L)
         val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -516,8 +522,18 @@ class ForgeNativePlugin : Plugin() {
         // Same meaning as navigator.vibrate: [on, off, on, ...]; Android's waveform starts with "off".
         val timings = LongArray(ms.size + 1)
         for (i in ms.indices) timings[i + 1] = ms[i]
-        vibrator.vibrate(VibrationEffect.createWaveform(timings, -1))
-        call.resolve(JSObject().put("vibrated", true))
+        // createWaveform throws for an all-zero pattern (e.g. navigator.vibrate(0) semantics = stop).
+        if (timings.all { it == 0L }) {
+            vibrator.cancel()
+            call.resolve(JSObject().put("vibrated", false))
+            return
+        }
+        try {
+            vibrator.vibrate(VibrationEffect.createWaveform(timings, -1))
+            call.resolve(JSObject().put("vibrated", true))
+        } catch (e: Exception) {
+            call.resolve(JSObject().put("vibrated", false))
+        }
     }
 
     companion object {

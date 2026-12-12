@@ -307,7 +307,10 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
             // Only buzz for a rest that actually ran on screen (not a stale one from long ago).
             if (now - end < 10_000L) haptic(longArrayOf(0, 400, 150, 400, 150, 400))
         }
-        if (state?.workout != null || sentAt != 0L) render()
+        // Redraw only while something moves: the rest countdown (plus one tick after it ends, to swap
+        // the buttons) or a tap waiting for the phone's answer. Otherwise the screen is static.
+        val resting = end != null && state?.workout != null && now < end + 1_000L
+        if (resting || sentAt != 0L) render()
     }
 
     private fun haptic(pattern: LongArray) {

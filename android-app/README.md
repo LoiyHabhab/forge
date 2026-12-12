@@ -103,12 +103,12 @@ Both file calls also accept `base64` instead of `text` for binary files (progres
 | `cancelReminders()` | `{}` |
 | `notifyAt({id, atEpochMs, title, body})` | `{}`; one-off notification (e.g. rest timer done), same `id` replaces |
 | `cancelNotify({id})` | `{}`; cancels the alarm and removes the notification if shown |
-| `vibrate({pattern: [ms, ...]})` | `{vibrated: boolean}`; same meaning as `navigator.vibrate` (on, off, on, ...) |
+| `vibrate({pattern: [ms, ...] \| ms})` | `{vibrated: boolean}`; same meaning as `navigator.vibrate` (on, off, on, ...; all zeros = stop) |
 | `setWidgetData(data)` | `{}`; stores the snapshot and redraws all widgets (see below) |
 | `getLaunchRoute()` | `{route: string \| null}`: route from the widget tap that launched the app, returned once |
 | `showWorkout(w)` / `updateWorkout(w)` | `{shown: boolean}` (`false` = notifications not allowed) |
 | `hideWorkout()` | `{}` |
-| `consumeActions()` | `{actions: [{id, at}]}`: every workout-notification button tap since the last call, oldest first; clears the queue |
+| `consumeActions()` | `{actions: [{id, at}]}`: workout-notification / watch taps that no live listener received (last 6 h), oldest first; clears the queue |
 | `consumeQuickActions()` | `{actions: [{id: 'water', at}]}`: Quick-log widget taps since the last call, oldest first; clears the queue (separate from the workout queue) |
 
 Events (`ForgeNative.addListener(name, cb)`):
@@ -116,8 +116,9 @@ Events (`ForgeNative.addListener(name, cb)`):
 - `quickAction` → `{id, at}` when a Quick-log widget button is tapped and the app is alive. The tap is also queued;
   the web app reacts by calling `consumeQuickActions()` (never applying the event alone), so a tap is applied exactly once
   even if the app is killed right after.
-- `workoutAction` → `{id, at}` when a workout notification button is tapped (phone or watch) and the app is alive.
-  Taps are *also* queued for `consumeActions()`; dedupe by `at`.
+- `workoutAction` → `{id, at}` when a workout notification button is tapped (phone or watch) and a JS listener is
+  registered (the workout screen is open). Otherwise the tap is queued for `consumeActions()` instead — never both, so a
+  tap is applied exactly once. Queued taps older than 6 h are dropped.
 
 **Widget data** (`setWidgetData`):
 `{name, streak, trainedToday, todayTitle, todaySub, todayType: 'lift'|'cardio'|'rest', todayDone, todayRoute,
@@ -132,7 +133,10 @@ today's queued taps to the snapshot so the count updates at once, and the app ap
 start/resume (to the day of the tap). The second button is context-aware: **Start** (`/do/start`), **Resume** while a
 workout is unfinished, **Weigh in** on rest days (`/do/weight`), **Done ✓** once trained; "Open" without a fresh snapshot. If the snapshot is
 from an earlier day the widgets stop claiming "trained today" and ask to open the app. They redraw
-on each push, on app start and every 30 min. Mascot art: `scripts/gen-widget-art.py` renders `js/mascot.js` (the in-app mascot) to WebP frames in
+on each push, on app start, at 18:00 and just after midnight (a non-waking alarm, so the widgets never wake the
+phone), with a 6 h `updatePeriodMillis` fallback. On Android 12+ the Streak widget hands the launcher both layouts
+(2×1 wide, 2×2 tall) and the launcher picks the one that fits. The mascot `ViewFlipper` animates only while the
+home screen is visible and the screen is on (the platform stops it otherwise). Mascot art: `scripts/gen-widget-art.py` renders `js/mascot.js` (the in-app mascot) to WebP frames in
 `res/drawable-nodpi` and writes `MascotFrames.kt`; run it locally (needs Pillow + Playwright) and commit the output.
 
 **Workout notification** `w` = `{title, exercise, detail, setLabel, restEndsAtEpochMs: number|null,

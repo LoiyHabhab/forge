@@ -162,5 +162,8 @@ class QuickWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val v = ForgeQuick.views(context)
         for (id in ids) manager.updateAppWidget(id, v)
+        ForgeWidgets.scheduleRefresh(context, true)
     }
+
+    override fun onDisabled(context: Context) = ForgeWidgets.refreshAll(context)
 }

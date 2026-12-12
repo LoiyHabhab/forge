@@ -3,10 +3,9 @@ on:
   push:
     branches: [main, claude/practical-euler-fnxtdu]
   workflow_dispatch:
+# Least privilege: the build jobs only read the repo; the Pages permissions are granted to deploy alone.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 jobs:
   apk:
     name: Build Android APK
@@ -21,7 +20,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: android-app/package-lock.json
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -66,7 +65,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: android-app/package-lock.json
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -101,6 +100,10 @@ jobs:
     # A failed watch build never blocks publishing the phone app and web app.
     if: always() && github.ref == 'refs/heads/main' && needs.apk.result == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     # Only the deploy is serialized: the slow APK build of a newer push is never cancelled
     # by an older one, and the newest pending deploy wins.
     concurrency: { group: pages, cancel-in-progress: false }

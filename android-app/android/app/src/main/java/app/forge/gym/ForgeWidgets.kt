@@ -1,5 +1,6 @@
 package app.forge.gym
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -12,19 +13,28 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
+import android.os.Build
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZonedDateTime
 import java.util.Locale
 
 /**
  * Home-screen widgets. The web app pushes a snapshot with ForgeNative.setWidgetData(); it is kept in
- * SharedPreferences and rendered with RemoteViews. Widgets refresh on every push, on app start and
- * every 30 minutes (updatePeriodMillis), which also handles the day rolling over.
+ * SharedPreferences and rendered with RemoteViews. Widgets refresh on every push and on app start.
+ * The two moments the content changes without new data (18:00, when the streak mascot gets sleepy,
+ * and midnight, when the snapshot goes stale) use a non-waking alarm ([scheduleRefresh]): it is
+ * delivered the next time the phone is awake anyway, i.e. before anyone can look at the widget, so
+ * the widgets never wake the phone. updatePeriodMillis (6 h) is only a fallback.
  */
 object ForgeWidgets {
     const val EXTRA_ROUTE = "app.forge.gym.extra.ROUTE"
+    const val ACTION_REFRESH = "app.forge.gym.action.WIDGET_REFRESH"
+    private const val REFRESH_REQUEST = 7001
     private const val PREFS = "forge_widgets"
     private const val KEY_DATA = "data"
     private const val KEY_DAY = "day"
@@ -82,6 +92,31 @@ object ForgeWidgets {
             val v = ForgeQuick.views(ctx)
             for (id in quickIds) mgr.updateAppWidget(id, v)
         }
+        scheduleRefresh(ctx, streakIds.isNotEmpty() || todayIds.isNotEmpty() || quickIds.isNotEmpty())
+    }
+
+    /**
+     * Next re-render at 18:00 or just after midnight, whichever comes first. AlarmManager.RTC (not
+     * RTC_WAKEUP): never wakes the phone, fires when it is next awake. Cancelled when no widget is placed.
+     */
+    fun scheduleRefresh(ctx: Context, anyWidget: Boolean) {
+        try {
+            val am = ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val i = Intent(ctx, ForgeAlarmReceiver::class.java).setAction(ACTION_REFRESH)
+            val pi = PendingIntent.getBroadcast(
+                ctx, REFRESH_REQUEST, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            if (!anyWidget) {
+                am.cancel(pi)
+                return
+            }
+            val now = ZonedDateTime.now()
+            val evening = now.with(LocalTime.of(18, 0, 5))
+            val midnight = now.toLocalDate().plusDays(1).atTime(0, 0, 30).atZone(now.zone)
+            val next = if (evening.isAfter(now)) evening else midnight
+            am.set(AlarmManager.RTC, next.toInstant().toEpochMilli(), pi)
+        } catch (_: Exception) {
+        }
     }
 
     // ---- intents -------------------------------------------------------------------------
@@ -101,6 +136,16 @@ object ForgeWidgets {
 
     /** Wide (2x1) layout when the widget is one row tall, otherwise the tall (2x2) layout. */
     fun streakViewsFor(ctx: Context, mgr: AppWidgetManager, id: Int): RemoteViews {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Android 12+: the launcher picks the layout for the real size in each orientation (the
+            // largest entry that fits), so a resize or rotation never shows the wrong one.
+            return RemoteViews(
+                mapOf(
+                    SizeF(80f, 40f) to streakViews(ctx, R.layout.widget_streak_wide),
+                    SizeF(80f, 120f) to streakViews(ctx, R.layout.widget_streak)
+                )
+            )
+        }
         val h = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
         return streakViews(ctx, if (h in 1..119) R.layout.widget_streak_wide else R.layout.widget_streak)
     }
@@ -239,16 +284,22 @@ object ForgeWidgets {
 class StreakWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         for (id in ids) manager.updateAppWidget(id, ForgeWidgets.streakViewsFor(context, manager, id))
+        ForgeWidgets.scheduleRefresh(context, true)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle) {
         manager.updateAppWidget(id, ForgeWidgets.streakViewsFor(context, manager, id))
     }
+
+    override fun onDisabled(context: Context) = ForgeWidgets.refreshAll(context)
 }
 
 class TodayWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val v = ForgeWidgets.todayViews(context)
         for (id in ids) manager.updateAppWidget(id, v)
+        ForgeWidgets.scheduleRefresh(context, true)
     }
+
+    override fun onDisabled(context: Context) = ForgeWidgets.refreshAll(context)
 }
