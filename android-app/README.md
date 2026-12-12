@@ -24,9 +24,10 @@ notifications, vibration, three home-screen widgets and the launcher shortcuts.
 - `android/app/src/main/java/app/forge/gym/ForgeHealthPlugin.kt` is the bridge; it is registered in
   `MainActivity.java`. Steps are aggregated per local calendar day with
   `aggregateGroupByPeriod(StepsRecord.COUNT_TOTAL)`, so Health Connect de-duplicates phone + watch.
-- CI (`.github/workflows/pages.yml`) runs `npm ci && npm run sync && ./gradlew assembleRelease`,
-  signs with `forge-release.keystore` (personal sideload key, password `forgegym`, alias `forge`)
-  and publishes the APK next to the web app.
+- CI (`.github/workflows/pages.yml`) runs `npm ci && npm run sync && ./gradlew :app:assembleRelease`
+  (phone) and, in a separate job, `./gradlew :wear:assembleRelease` (Galaxy Watch), signs both with
+  `forge-release.keystore` (personal sideload key, password `forgegym`, alias `forge`) and, from `main` only,
+  publishes `forge.apk` and `forge-wear.apk` next to the web app.
 
 ## Install
 
@@ -123,10 +124,80 @@ on each push, on app start and every 30 min. Mascot art: `scripts/gen-widget-art
 **Workout notification** `w` = `{title, exercise, detail, setLabel, restEndsAtEpochMs: number|null,
 actions: [{id, label}] (max 3), ongoing?: boolean (default true)}`. Silent channel `workout`; when
 `restEndsAtEpochMs` is in the future it shows a self-ticking countdown. Tapping the body opens the
-app. Galaxy Watch shows it through normal notification mirroring (no Wear app); Wear OS usually
+app. Galaxy Watch shows it through normal notification mirroring (and the Forge watch app, below, shows the same data); Wear OS usually
 does not mirror *ongoing* notifications, so pass `ongoing: false` if it doesn't appear on the watch.
 
 Notifications use the `reminders` channel and open the app when tapped.
+
+### `ForgeNative` → Galaxy Watch app
+
+| Call | Resolves to |
+| --- | --- |
+| `getWatchStatus()` | `{available, connected, watchName: string\|null, appInstalled, reason?}`; `available: false` = no Google Play services / Wear OS support on the phone; `appInstalled` = the Forge watch app is reachable (capability `forge_watch`) |
+| `syncWatch()` | `{}`; re-sends the current state to the watch |
+
+Used by Settings → **Galaxy Watch** (`js/watchui.js`, Android app only): status chip, "Sync now", the install steps
+below and a download link to `forge-wear.apk`.
+
+## Galaxy Watch app (Wear OS)
+
+`android/wear` is a small Wear OS app (Kotlin, plain Views + a Tile, minSdk 30 = Wear OS 3+, i.e. Galaxy Watch4 and
+newer). CI builds it as **forge-wear.apk**, signed with the same throwaway key and with the same applicationId
+(`app.forge.gym`) as the phone APK; the Wearable Data Layer only connects apps that match on both.
+
+- **During a workout** (whenever the phone shows its "workout in progress" notification): workout name and exercise
+  x/y, current exercise, set x/y with target weight × reps, a rest ring around the screen edge with a big countdown,
+  and buttons **Done set ✓**, **Skip rest**, **+30 s** and **Next ›**. The watch buzzes when the rest ends and keeps
+  its screen on during a rest while the app is open.
+- **Otherwise**: today's plan (or rest day), streak, steps vs goal and water with a **+250 ml** button.
+- **Tile** "Forge workout": current exercise and set (plus the clock time the rest ends) or today's plan, streak and
+  steps; tap opens the app. Static text only (no live countdown in the tile). No watch-face complication.
+- **Banner** "Open Forge on phone" when the Forge phone app is not running (taps are still saved and applied when you
+  open it), "Phone not connected" when no phone is reachable, "No answer" if a tap got no update within 5 s, and
+  "… to refresh" when the snapshot is from an earlier day.
+
+**Transport** (`app/.../ForgeWear.kt` ↔ `wear/.../WatchState.kt`), no new contract for the web app:
+- Phone → watch: one DataItem `/forge/state`, key `json` = `{v, ts, appAlive, workout, today}`. `workout` is exactly
+  the payload JS passes to `showWorkout`/`updateWorkout` (`null` after `hideWorkout`); `today` is the widget snapshot
+  from `setWidgetData` (+ water taps not applied yet, + the day it was saved). Published on every change, on app start
+  and when the app's bridge is destroyed (`appAlive: false`). DataItems persist, so the watch shows the last state
+  even when the phone app is closed.
+- Watch → phone: messages `/forge/action` (payload = action id) and `/forge/hello` (on every watch-app resume; the
+  phone re-publishes, which also refreshes `appAlive`). `ForgeWearListenerService` (started by Play services even if
+  the app is closed) routes `setdone | skiprest | rest+30 | nextex` into the **workout-notification path**: the
+  `workoutAction` event if the workout screen is listening, otherwise the `consumeActions()` queue (never both).
+  `water` goes into the **Quick-log widget path** (queued + `quickAction` → `consumeQuickActions()`), so it is
+  credited exactly once to the day of the tap. The web app needed no changes for this.
+- Without Google Play services or a paired watch every call fails quietly. The phone notification is still mirrored
+  to the watch as before, so with the app installed you may see both; that's expected.
+
+### Install the watch app without the Play Store
+
+You need a computer (Windows, Mac or Linux) once. Phone and watch apps must both come from this site.
+
+1. On the computer install Google's **SDK Platform-Tools** (contains `adb`) and download
+   <https://loiyhabhab.github.io/gym-app/forge-wear.apk>.
+2. **Watch:** Settings → About watch → Software information → tap **Software version** 5 times until "Developer mode
+   turned on".
+3. **Watch:** Settings → Developer options → turn on **ADB debugging** and **Wireless debugging**. Put the watch and
+   the computer on the same Wi-Fi (if the watch shows no IP address, connect it to Wi-Fi in Settings → Connections;
+   briefly turning Bluetooth off forces it onto Wi-Fi).
+4. **Watch:** Wireless debugging → **Pair new device**. On the computer: `adb pair 192.168.x.x:PAIRPORT` and type the
+   6-digit code shown on the watch.
+5. On the computer: `adb connect 192.168.x.x:PORT` (the address on the main Wireless debugging screen, a different
+   port from pairing), then `adb install -r forge-wear.apk`. Check with `adb devices` if it complains.
+6. Turn Wireless debugging off again (it drains the battery). Open **Forge** from the watch's app list. Tile: swipe left from the watch
+   face to the end of the tiles, tap **+ Add tile** and pick **Forge workout**.
+
+**Limitation:** a Play-less install never updates itself. To update, download the new `forge-wear.apk` and repeat
+step 5 (pairing is usually remembered; `-r` keeps the app's data). Update the phone APK as usual.
+
+### What is verified where (watch)
+
+CI compiles and signs the watch APK (`:wear:assembleRelease`, separate job; a failing watch build does not block the
+phone APK or the Pages deploy). The Settings card is tested in Chromium with a mocked `ForgeNative`. **Nothing of the
+watch app has run on a real watch or emulator yet**: Data Layer delivery, the listener services waking up, the layout
+on a round 40/44 mm screen, the haptic, the tile and the adb install steps all need an on-device check.
 
 ### Reminder / rest-timer reliability (Android 12–14)
 
@@ -178,5 +249,6 @@ Needs Node 24+, JDK 21 and the Android SDK:
 ```sh
 npm ci
 npm run sync
-cd android && ./gradlew assembleRelease   # -> app/build/outputs/apk/release/app-release.apk
+cd android && ./gradlew :app:assembleRelease   # -> app/build/outputs/apk/release/app-release.apk
+./gradlew :wear:assembleRelease                 # -> wear/build/outputs/apk/release/wear-release.apk
 ```

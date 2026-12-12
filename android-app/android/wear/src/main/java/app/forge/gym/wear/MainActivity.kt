@@ -159,9 +159,12 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
             val now = System.currentTimeMillis()
             if (end == null) {
                 restStart = 0L
-            } else if (prev == null || prev <= now || end < prev || restStart == 0L) {
-                // A new rest starts now; "+30 s" only moves the end, so the ring keeps its start.
-                restStart = now
+            } else {
+                // The phone's −15/+15/+30 buttons move the end by whole 15 s steps: keep the ring's start.
+                // Anything else is a new rest that starts now.
+                val step = if (prev == null) -1L else Math.abs(end - prev) % 15_000L
+                val adjusted = prev != null && prev > now && (step < 50L || step > 14_950L)
+                if (!adjusted || restStart == 0L) restStart = now
             }
             restEnd = end
         }
@@ -224,7 +227,7 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         wExercise.text = w.exercise.ifEmpty { "Workout" }
         val end = restEnd
         val resting = end != null && end > now
-        if (resting && end != null) {
+        if (resting) {
             wRest.visibility = View.VISIBLE
             wRest.text = WatchState.clock(end - now)
             wSet.text = "Rest · next: " + w.setLabel
@@ -241,9 +244,15 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
 
         // Buttons: the notification's own actions (context-aware), plus "Next ›" so it is always reachable.
         val acts = ArrayList(w.actions)
-        if (resting && acts.none { it.first == "skiprest" }) acts.add(0, "skiprest" to "Skip rest")
-        if (!resting) acts.removeAll { it.first == "skiprest" || it.first == "rest+30" }
-        if (acts.none { it.first == "nextex" } && !resting) acts.add("nextex" to "Next ›")
+        if (resting) {
+            if (acts.none { it.first == "skiprest" }) acts.add(0, "skiprest" to "Skip rest")
+        } else {
+            // Rest ran out on the watch before the phone re-published: offer the next set right away.
+            val wasRest = acts.any { it.first == "skiprest" || it.first == "rest+30" }
+            acts.removeAll { it.first == "skiprest" || it.first == "rest+30" }
+            if (wasRest && acts.none { it.first == "setdone" }) acts.add(0, "setdone" to "Done set ✓")
+            if (acts.none { it.first == "nextex" }) acts.add("nextex" to "Next ›")
+        }
         bind(wPrimary, acts.getOrNull(0))
         bind(wSecondary, acts.getOrNull(1))
     }
