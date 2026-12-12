@@ -149,7 +149,7 @@ function decision(ex, ref, prev, rx, units, prefs) {
   const rel = step / Math.max(w, 1e-6);
   if (allTop) {
     const prevTop = prev && prev.topW >= w - 0.01 && atTop(prev, rx, w);
-    if (rel > 0.2 && !prevTop && ref.feel !== 'easy') return hold(`Top reps hit! The next jump (+${r2(step)} kg) is big for this weight, so one more session here first — make every rep look the same.`, { ready: true });
+    if (rel > 0.2 && !prevTop && ref.feel !== 'easy') return hold(`Top reps hit! The next jump (+${units === 'lb' ? Math.round(step / 0.45359237 * 10) / 10 + ' lb' : r2(step) + ' kg'}) is big for this weight, so one more session here first — make every rep look the same.`, { ready: true });
     if (ref.feel === 'easy' && prevTop && prev.feel === 'easy' && 2 * step <= 0.1 * w) return upTo(2, 'Top reps two sessions running and it felt easy — jumping two steps.');
     return upTo(1, 'You hit the top of the rep range on every set — time to go heavier!');
   }
