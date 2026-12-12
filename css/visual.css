@@ -30,3 +30,11 @@ a.btn{text-decoration:none}
 /* food summary: on very narrow layouts (large text) the macro bars drop under the ring instead of squeezing to one word per line */
 .fd-sum>.row:first-child{flex-wrap:wrap;justify-content:center}
 .fd-sum>.row:first-child>.grow{flex:1 1 150px}
+/* toasts move to the top while a sheet is open so they never cover the sheet's text or buttons */
+body:has(.sheet) .toast{bottom:auto;top:calc(var(--safe-t) + 14px)}
+/* rest bar: the countdown never gets clipped; buttons give up padding first */
+.restbar{gap:8px;padding:12px 12px 12px 16px}
+.restbar>.grow{flex:1 0 auto;min-width:auto}
+.restbar .btn.sm{flex:none;min-width:48px;min-height:44px;padding:10px}
+/* toasts size to their text (one line where it fits) */
+.toast{width:max-content;max-width:calc(100% - 32px);text-align:center}

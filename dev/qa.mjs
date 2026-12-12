@@ -345,6 +345,27 @@ T.a11y = async () => {
   noErrors(page, 'a11y'); await c.close();
 };
 
+// Visual layering & clipping on a small phone: sheets above the rest bar, last workout controls reachable while
+// resting, nothing clipped by its card, glossary words never split headings. Saves screenshots with --shots.
+T.visual = async () => {
+  const { c, page } = await ctx({ w: 360, h: 640 });
+  await page.clock.install({ time: new Date('2026-12-14T09:00:00') }); // Monday = lift day
+  await seed(page);
+  const clipped = () => page.evaluate(() => [...document.querySelectorAll('#app .card .btn, #app .card b, #app .card h3, #app .ex-row b')].filter(e => { const r = e.getBoundingClientRect(), cd = e.closest('.card,.ex-row').getBoundingClientRect(); return r.width && (r.right > cd.right + 1 || r.left < cd.left - 1); }).slice(0, 3).map(e => e.textContent.trim().slice(0, 30)));
+  const s = await state(page), key = Object.keys(s.plan.sessions)[0];
+  for (const r of ['#/today', '#/food', '#/progress', '#/session/' + key, '#/ex/leg-press', '#/settings', '#/coach']) { await goRoute(page, r); const bad = await clipped(); check(!bad.length, `${r}: clipped by its card: ${bad.join(', ')}`); await shot(page, 'visual-' + r.replace(/[#/]+/g, '_')); }
+  const split = await page.evaluate(() => [...document.querySelectorAll('h1 .gls, h2 .gls, h3 .gls, h4 .gls')].length); check(!split, 'glossary wrapped a heading');
+  await goRoute(page, '#/today'); await page.click('[data-act=startWorkout]'); await page.waitForSelector('[data-w=begin]'); await page.click('[data-w=begin]'); await settle(page, 300);
+  await page.click('.wk .setrow.cur [data-w=check]'); await page.waitForSelector('.restbar'); await settle(page, 300);
+  await page.evaluate(() => document.querySelector('.wk').scrollTo(0, 1e5)); await settle(page, 200);
+  const nextFree = await page.evaluate(() => { const b = document.querySelector('[data-w=next]').getBoundingClientRect(), bar = document.querySelector('.restbar').getBoundingClientRect(); return b.bottom <= bar.top; });
+  check(nextFree, 'rest bar covers the Next exercise button'); await shot(page, 'visual-rest');
+  await page.click('[data-w=menu]'); await page.waitForSelector('.sheet .btn'); await settle(page, 450);
+  const onTop = await page.evaluate(() => { const bs = [...document.querySelectorAll('.sheet .btn, .sheet button')]; const b = bs[bs.length - 1].getBoundingClientRect(); const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!el?.closest('.sheet'); });
+  check(onTop, 'rest bar is drawn over an open sheet'); await shot(page, 'visual-sheet-over-rest');
+  noErrors(page, 'visual'); await c.close();
+};
+
 // ---------- runner ----------
 const server = await startServer();
 browser = await chromium.launch();
