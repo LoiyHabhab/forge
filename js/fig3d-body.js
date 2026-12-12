@@ -401,7 +401,10 @@ export function poseBody(J, O, out) {
       const g = unit([s[0], 0, s[2]]), a = Math.asin(Hh / 12.63) - Math.atan2(6.2, 11), ca = Math.cos(a), sa = Math.sin(a);
       s = [g[0] * ca, -sa, g[2] * ca]; m = [g[0] * sa, ca, g[2] * sa]; tdir = g;
     }
-    const lat = cross(s, m), p0 = mad(ft, m, -6.2), p1 = mad(p0, s, 11), p2 = mad(p1, tdir, 6.3);
+    const lat = cross(s, m), p0 = mad(ft, m, -6.2), p1 = mad(p0, s, 11);
+    // a toe box that would point down through the floor (stepping back onto the toes) bends at the ball of the foot instead
+    if (O.plant !== false && p1[1] + tdir[1] * 6.3 < fy) { const ty = clamp((fy - p1[1]) / 6.3, -1, 1), g = unit([tdir[0], 0, tdir[2]]), h = Math.sqrt(1 - ty * ty); tdir = [g[0] * h, ty, g[2] * h]; }
+    const p2 = mad(p1, tdir, 6.3);
     ev('up' + sfx, [p0, p1, p2], lat); ev('sole' + sfx, [p0, p1, p2], lat);
   }
 }

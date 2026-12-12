@@ -41,6 +41,7 @@ const COL = {
   screen: mat('#0b0d12', .15, 0, 6, [1, 0, 0, 0]), cable: mat('#111216', .5), rack: mat('#d3d7de', .38, .3, 10), white: mat('#eceef1', .5),
   skin: { c: SKIN, ro: .55, me: 0, tx: 0, tp: [0, 0, 0, 0], sk: 1 },
 };
+for (const k in COL) COL[k].n = k; // material name, carried on every item as `mn` (dev/anim-sanity.js looks for pads, plates, mats)
 COL.metal = COL.chrome; COL.dark = COL.grip; COL.joint = COL.skin; COL.fig = COL.skin;
 function basis(Yv, hint) {
   const Y = unit(Yv);
@@ -52,7 +53,7 @@ function basis(Yv, hint) {
 }
 function item(mesh, B, T, h, r, c, o) {
   const [X, Y, Z] = B, m = c && c.c ? c : { c: c || COL.frame.c, ro: .5, me: 0, tx: 0, tp: COL.frame.tp };
-  const it = { mesh, M: new Float32Array([X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, T[0], T[1], T[2], 1]), h, r, c: m.c, ro: m.ro, me: m.me, tx: m.tx, tp: m.tp, sk: m.sk || 0 };
+  const it = { mesh, M: new Float32Array([X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, T[0], T[1], T[2], 1]), h, r, c: m.c, ro: m.ro, me: m.me, tx: m.tx, tp: m.tp, sk: m.sk || 0, mn: m.n || '' };
   return o ? Object.assign(it, o) : it;
 }
 const P = {
@@ -119,9 +120,10 @@ function mixD(a, b, t) {
   for (const k in a) out[k] = Array.isArray(a[k]) ? lerp3(a[k], b[k], t) : a[k] + (b[k] - a[k]) * t;
   return out;
 }
-export function pose3D(s, D) {
+// pin = { hand|handB|foot|footB: [x,y,z] }: exact targets that replace the interpolated ones (contacts that do not move between two poses)
+export function pose3D(s, D, pin) {
   const J = { hip: [s.hip[0], s.hip[1], 0], neck: [s.neck[0], s.neck[1], 0], head: [s.head[0], s.head[1], 0] };
-  const tg = k => [s[k][0] + D[k][0], s[k][1] + D[k][1], D[k][2]];
+  const tg = k => pin && pin[k] ? pin[k] : [s[k][0] + D[k][0], s[k][1] + D[k][1], D[k][2]];
   const u = unit(sub(J.neck, J.hip)), f = [-u[1], u[0], 0];
   for (const [sg, x] of [[1, ''], [-1, 'B']]) {
     // scapular motion: the shoulder girdle protracts / retracts with the reach and elevates when the arm goes overhead
@@ -297,12 +299,22 @@ const QFS = `precision mediump float;varying vec2 vU;uniform sampler2D uT;unifor
 void main(){float s=texture2D(uT,vU).a*.2+(texture2D(uT,vU+uD).a+texture2D(uT,vU-uD).a)*.17+(texture2D(uT,vU+uD*2.).a+texture2D(uT,vU-uD*2.).a)*.12+(texture2D(uT,vU+uD*3.2).a+texture2D(uT,vU-uD*3.2).a)*.07+(texture2D(uT,vU+uD*4.6).a+texture2D(uT,vU-uD*4.6).a)*.04;gl_FragColor=vec4(s);}`;
 // floor: speckled rubber gym flooring in a soft pool of light, blurred contact shadows, fading out into the card background
 const FVS = `attribute vec2 aP;uniform mat4 uVP;uniform vec4 uC;varying vec2 vP;void main(){vP=uC.xz+aP*uC.w;gl_Position=uVP*vec4(vP.x,uC.y,vP.y,1.);}`;
-const FFS = PREC + `varying vec2 vP;uniform vec4 uC,uSc;uniform sampler2D uSh,uNz;
+// uLn = (half width of a walking lane or 0, how far the ground has scrolled past, spacing of the lane's cross marks): for walking on
+// the spot the whole floor pattern slides backward under the feet and a turf lane with hash marks makes the travel readable.
+const FFS = PREC + `varying vec2 vP;uniform vec4 uC,uSc;uniform vec3 uLn;uniform sampler2D uSh,uNz;
 void main(){float r=length(vP-uC.xz)/uC.w,fade=smoothstep(1.,.5,r);
 vec2 uv=(vP-uSc.xy)*uSc.z+.5;float s=texture2D(uSh,uv).a*step(abs(uv.x-.5),.5)*step(abs(uv.y-.5),.5);
-float n=texture2D(uNz,vP*.031).r,n2=texture2D(uNz,vP*.23).g,n3=texture2D(uNz,vP*.11).b;
+vec2 q=vP+vec2(uLn.y,0.);
+float n=texture2D(uNz,q*.031).r,n2=texture2D(uNz,q*.23).g,n3=texture2D(uNz,q*.11).b;
 vec3 base=vec3(.021,.025,.039)*(.8+.4*n);base+=vec3(.07,.085,.12)*smoothstep(.62,.9,n2)*(.35+.65*n3);
-vec2 tl=abs(fract(vP/84.+.5)-.5);base*=1.-.45*smoothstep(.492,.499,max(tl.x,tl.y));
+vec2 tl=abs(fract(q/(uLn.x>0.?uLn.z*2.:84.)+.5)-.5);base*=1.-.45*smoothstep(.492,.499,max(tl.x,tl.y));
+if(uLn.x>0.){float az=abs(vP.y),in_=smoothstep(uLn.x+.6,uLn.x-.6,az);
+vec3 turf=vec3(.012,.05,.03)*(.55+.9*n2)+vec3(.0,.02,.008)*n;
+base=mix(base,turf,in_);
+float edge=smoothstep(1.3,.5,abs(az-uLn.x+2.2));
+float fx=abs(fract(q.x/uLn.z)-.5)*uLn.z,hash=smoothstep(1.4,.6,fx)*in_*smoothstep(uLn.x-2.2,uLn.x-7.,az)*step(uLn.x*.5,az);
+float mid=smoothstep(1.,.3,abs(fract(q.x/uLn.z+.5)-.5)*uLn.z)*smoothstep(4.5,3.5,az);
+base=mix(base,vec3(.42,.46,.44)*(.7+.5*n),max(max(edge,hash),mid)*.9);}
 float pool=smoothstep(1.1,0.,r);vec3 c=base*(.75+1.5*pool*pool)+vec3(.01,.013,.022)*pool;
 c*=1.-s*.86;gl_FragColor=vec4(sqrt(c)*fade,fade);}`;
 
@@ -405,30 +417,86 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   // a3.xf = { from, to, up, fwd }: rigid placement of the whole figure (S-space). The pose is authored upright in the sagittal plane
   // as usual; the solved joints and the skinned body are then moved so that `from` lands on `to`, the figure's up axis (hip->neck
   // of an upright pose) points along `up` and its facing direction along `fwd` (side-lying exercises such as the side plank).
+  const toW = J => { const o = {}; for (const k of JK) o[k] = W(J[k]); return o; };
   const XF = a3.xf ? (() => {
     const u = unit(a3.xf.up), f0 = a3.xf.fwd, f = unit(sub(f0, mul(u, dot(f0, u)))), r = cross(u, f), o = a3.xf.from, t = a3.xf.to;
     const M = [f, mul(u, -1), r]; // images of the S-space axes x (forward), y (down), z (right)
     const pt = p => { const d = [p[0] - o[0], p[1] - o[1], (p[2] || 0) - (o[2] || 0)]; return [0, 1, 2].map(k => t[k] + M[0][k] * d[0] + M[1][k] * d[1] + M[2][k] * d[2]); };
     const g = [1, -1, 1], Mw = M.map((c, i) => c.map((v, k) => v * g[i] * g[k])), ow = W(o), tw = W(t); // same transform in world space (y up)
-    const verts = b => {
-      for (let i = 0; i < b.length; i += 6) {
+    // a3.xf.bend = { ang: J => degrees, contact: [x,y,z] }: side bend at the waist for side-lying work (side plank hip raise). The
+    // supporting (far) arm stays where it is, the trunk + head + free arm turn about the supporting shoulder (so the hip sinks
+    // toward the floor) and the legs turn about the hip just enough to keep `contact` (the edge of the lower shoe) on the floor.
+    // All parts move rigidly, so segment lengths are unchanged; only the pelvis skin is blended between trunk and legs.
+    let bend = null;
+    if (a3.xf.bend) {
+      const dn = [0, -M[1][1], M[2][1]], C0 = W(a3.xf.bend.contact), grp = new Uint8Array(body.nv), wl = new Float32Array(body.nv); // dn: world "down" in the figure's own (Y up, Z right) frame
+      for (const nm in body.inst) {
+        const I = body.inst[nm], g = /^(leg|up|sole)/.test(nm) ? 1 : /^(armL|palm-1|fin-1|thumb-1)/.test(nm) ? 2 : 0;
+        for (let i = 0; i < I.T.nv; i++) { grp[I.v + i] = g; wl[I.v + i] = g === 1 ? 1 : nm === 'torso' ? .55 * (1 - ((t) => { t = clamp((t - 2) / 14, 0, 1); return t * t * (3 - 2 * t); })(I.T.meta[i * 3 + 1])) : 0; }
+      }
+      const KL = /^(hj|knee|foot|toe)/, KF = /^(elbowB|handB)$/;
+      bend = {
+        // state for one frame from the upright joints Jw (world frame): trunk rotation b about the shoulder, leg rotation g about the hip
+        at(J, Jw) {
+          const b = a3.xf.bend.ang(J) * D2R, cb = Math.cos(b), sb = Math.sin(b), S = Jw.shB, H = Jw.hip;
+          const hy = S[1] + (H[1] - S[1]) * cb - (H[2] - S[2]) * sb, hz = S[2] + (H[1] - S[1]) * sb + (H[2] - S[2]) * cb;
+          const vy = C0[1] - H[1], vz = C0[2] - H[2], A = vy * dn[1] + vz * dn[2], B = vy * dn[2] - vz * dn[1], K = (C0[1] - hy) * dn[1] + (C0[2] - hz) * dn[2];
+          const a0 = Math.atan2(B, A), da = Math.acos(clamp(K / Math.hypot(A, B), -1, 1)), g = Math.abs(a0 + da) < Math.abs(a0 - da) ? a0 + da : a0 - da;
+          return { cb, sb, S, H, hy, hz, cg: Math.cos(g), sg: Math.sin(g) };
+        },
+        // moves p (and a direction n, if given) in place: w = share of the leg transform (1 legs, 0 trunk)
+        mv(B, p, o, w, n) {
+          const y = p[o + 1], z = p[o + 2];
+          let ty = B.S[1] + (y - B.S[1]) * B.cb - (z - B.S[2]) * B.sb, tz = B.S[2] + (y - B.S[1]) * B.sb + (z - B.S[2]) * B.cb;
+          if (w > 0) { const ly = B.hy + (y - B.H[1]) * B.cg - (z - B.H[2]) * B.sg, lz = B.hz + (y - B.H[1]) * B.sg + (z - B.H[2]) * B.cg; ty += (ly - ty) * w; tz += (lz - tz) * w; }
+          p[o + 1] = ty; p[o + 2] = tz;
+          if (n) { const c = B.cb + (B.cg - B.cb) * w, q = B.sb + (B.sg - B.sb) * w, ny = p[o + 4], nz = p[o + 5]; p[o + 4] = ny * c - nz * q; p[o + 5] = ny * q + nz * c; }
+        },
+        joint(B, k, p) { if (KF.test(k)) return p; const w = W(p); bend.mv(B, w, 0, KL.test(k) ? 1 : 0); return [w[0] + 130, 170 - w[1], w[2]]; },
+        grp, wl,
+      };
+    }
+    const verts = (b, B) => {
+      for (let i = 0, v = 0; i < b.length; i += 6, v++) {
+        if (B && bend.grp[v] !== 2) bend.mv(B, b, i, bend.wl[v], 1);
         const x = b[i] - ow[0], y = b[i + 1] - ow[1], z = b[i + 2] - ow[2], nx = b[i + 3], ny = b[i + 4], nz = b[i + 5];
         for (let k = 0; k < 3; k++) { b[i + k] = tw[k] + Mw[0][k] * x + Mw[1][k] * y + Mw[2][k] * z; b[i + 3 + k] = Mw[0][k] * nx + Mw[1][k] * ny + Mw[2][k] * nz; }
       }
     };
-    return { pt, verts };
+    return { pt, verts, bend };
   })() : null;
   const src = a3.anim ? Object.assign({}, anim, a3.anim) : anim;
   const poses = src.poses, np = poses.length;
-  const s2 = poses.map(p => deps.solve(p));
+  // the 2D drawing may foreshorten arms (armLen); the 3D figure has real depth, so it always solves with the full limb lengths
+  const full = p => p.armLen || p.armLenB ? Object.assign({}, p, { armLen: null, armLenB: null }) : p;
+  const s2 = poses.map(p => deps.solve(full(p)));
   const ovs = poses.map((_, i) => resolve(s2[i], Object.assign({}, a3.all, a3.poses && a3.poses[i])));
   const order = src.cycle ? Array.from({ length: np - 1 }, (_, i) => i) : (() => { const a = []; for (let i = 0; i < np; i++) a.push(i); for (let i = np - 2; i >= 1; i--) a.push(i); return a; })();
   const dur = src.dur || 1300;
+  // Planted contacts: the 2D in-betweens are forward-kinematic (joint targets are blended, then the segment lengths re-applied),
+  // which lets a hand or foot wander a few units between two poses even when both poses put it on the same spot. Where the 3D
+  // target of a hand / foot is the same in two neighbouring poses it is held exactly there for the whole transition.
+  const PK = ['hand', 'handB', 'foot', 'footB'];
+  const absT = poses.map((_, i) => { const o = {}; for (const k of PK.concat('elbow', 'elbowB', 'knee', 'kneeB')) o[k] = [s2[i][k][0] + ovs[i][k][0], s2[i][k][1] + ovs[i][k][1], ovs[i][k][2]]; return o; });
+  const pins = new Map();
+  const pinOf = (a, b) => {
+    const key = a * 64 + b; let p = pins.get(key);
+    if (p === undefined) { p = null; for (const k of PK) if (vlen(sub(absT[a][k], absT[b][k])) < .8) (p = p || {})[k] = lerp3(absT[a][k], absT[b][k], .5); pins.set(key, p); }
+    return p;
+  };
   const poseAt = (a, b, e) => {
-    const s = e <= 0 ? s2[a] : e >= 1 ? s2[b] : deps.solve(deps.mix(poses[a], poses[b], e));
-    const J = pose3D(s, e <= 0 ? ovs[a] : e >= 1 ? ovs[b] : mixD(ovs[a], ovs[b], e));
+    const s = e <= 0 ? s2[a] : e >= 1 ? s2[b] : deps.solve(full(deps.mix(poses[a], poses[b], e)));
+    let pin = e > 0 && e < 1 ? pinOf(a, b) : null;
+    // a3.lin = ['hand', ...]: these contacts travel in a straight line between the two poses' 3D targets instead of following the 2D in-between
+    if (a3.lin && e > 0 && e < 1) { pin = Object.assign({}, pin); for (const k of a3.lin) pin[k] = lerp3(absT[a][k], absT[b][k], e); }
+    const J = pose3D(s, e <= 0 ? ovs[a] : e >= 1 ? ovs[b] : mixD(ovs[a], ovs[b], e), pin);
     J.focus = s.focus; J.t = a + (b - a) * e;
-    if (XF) { const r = J.raw = {}; for (const k of JK) { r[k] = J[k]; J[k] = XF.pt(J[k]); } r.t = J.t; }
+    if (XF) {
+      const r = J.raw = {}; for (const k of JK) r[k] = J[k];
+      r.t = J.t; r.miss = J.miss; r.missB = J.missB;
+      const B = J.bendS = XF.bend ? XF.bend.at(J, toW(r)) : null;
+      for (const k of JK) J[k] = XF.pt(B ? XF.bend.joint(B, k, r[k]) : r[k]);
+    }
     return J;
   };
   const ctx = { anim: src, J: poses.map((_, i) => poseAt(i, i, 0)) };
@@ -447,26 +515,43 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   // a3.footY = S-space y of a raised surface the feet stand on (step, calf block); a3.spine = spinal flexion (number or J => number)
   const footY = a3.footY != null ? 170 - a3.footY : FLOOR_Y;
   const bodyOpts = J => ({ hands: { '': handOf(J, ''), B: handOf(J, 'B') }, breath: .012 * Math.sin(clock * .0021), floorY: footY, plant: a3.plant, heel: a3.footY != null, spine: typeof a3.spine === 'function' ? a3.spine(J) : a3.spine || 0 });
-  const toW = J => { const o = {}; for (const k of JK) o[k] = W(J[k]); return o; };
 
-  // scene bounds over the whole movement -> camera framing
-  const bmin = [1e9, 1e9, 1e9], bmax = [-1e9, -1e9, -1e9];
-  const grow = (p, r) => { for (let k = 0; k < 3; k++) { bmin[k] = Math.min(bmin[k], p[k] - r); bmax[k] = Math.max(bmax[k], p[k] + r); } };
-  for (const J of ctx.J) {
-    const Jw = toW(J);
-    for (const k of JK) grow(Jw[k], k === 'head' ? 10 : /^(hand|toe)/.test(k) ? 4 : 7);
-    for (const it of statics.concat(dynItems(J))) {
-      if (it.nb) continue;
-      const M = it.M, r = Math.max(it.r[0], it.r[1]);
-      for (let k = 0; k < 3; k++) {
-        const e = Math.abs(M[k]) * it.h[0] + Math.abs(M[4 + k]) * it.h[1] + Math.abs(M[8 + k]) * it.h[2] + r;
-        bmin[k] = Math.min(bmin[k], M[12 + k] - e); bmax[k] = Math.max(bmax[k], M[12 + k] + e);
-      }
+  // Scene bounds over the whole movement -> camera framing. Three boxes: the athlete (every pose and the in-betweens), the
+  // moving equipment (bar, dumbbells, handles, sled) and the static equipment. The camera frames the athlete exactly and only
+  // part of what sticks out beyond them (a3.fit = [moving, static] shares, default [.7, .45]): a wide bar, a long machine base or
+  // a tall weight-stack tower may run off the edge of the picture, which keeps the person large instead of shrinking them to fit
+  // metal. a3.zoom (<1 = closer) and a3.look = [dx, dy, dz] (world units) fine-tune single exercises.
+  const mkBox = () => [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]];
+  const growB = (B, p, r) => { for (let k = 0; k < 3; k++) { B[0][k] = Math.min(B[0][k], p[k] - r); B[1][k] = Math.max(B[1][k], p[k] + r); } };
+  const growI = (B, it) => {
+    if (it.nb) return;
+    const M = it.M, r = Math.max(it.r[0], it.r[1]);
+    for (let k = 0; k < 3; k++) {
+      const e = Math.abs(M[k]) * it.h[0] + Math.abs(M[4 + k]) * it.h[1] + Math.abs(M[8 + k]) * it.h[2] + r;
+      B[0][k] = Math.min(B[0][k], M[12 + k] - e); B[1][k] = Math.max(B[1][k], M[12 + k] + e);
     }
+  };
+  const bF = mkBox(), bD = mkBox(), bS = mkBox(), bA = mkBox();
+  for (let i = 0; i < np; i++) for (const e of i < np - 1 ? [0, .5] : [0]) {
+    const J = e ? poseAt(i, i + 1, e) : ctx.J[i], Jw = toW(J);
+    for (const k of JK) growB(bF, Jw[k], k === 'head' ? 10.5 : /^(hand|toe)/.test(k) ? 4.5 : 7);
+    for (const it of dynItems(J)) growI(bD, it);
+  }
+  for (const it of statics) growI(bS, it);
+  const fitK = a3.fit || [.7, .45], bmin = [0, 0, 0], bmax = [0, 0, 0];
+  for (let k = 0; k < 3; k++) {
+    bmin[k] = bF[0][k] - fitK[0] * Math.max(0, bF[0][k] - bD[0][k]); bmax[k] = bF[1][k] + fitK[0] * Math.max(0, bD[1][k] - bF[1][k]);
+    bmin[k] = Math.min(bmin[k], bF[0][k] - fitK[1] * Math.max(0, bF[0][k] - bS[0][k])); bmax[k] = Math.max(bmax[k], bF[1][k] + fitK[1] * Math.max(0, bS[1][k] - bF[1][k]));
+    bA[0][k] = Math.min(bF[0][k], bD[0][k], bS[0][k]); bA[1][k] = Math.max(bF[1][k], bD[1][k], bS[1][k]);
   }
   bmin[1] = FLOOR_Y;
-  const ctr = mul(add(bmin, bmax), .5), hx = (bmax[0] - bmin[0]) / 2, hy = (bmax[1] - bmin[1]) / 2, hz = (bmax[2] - bmin[2]) / 2;
-  const floorR = Math.max(170, Math.hypot(hx, hz) * 1.5 + 50), shS = Math.hypot(hx, hz) + 34;
+  const ctr = add(mul(add(bmin, bmax), .5), a3.look || [0, 0, 0]), hx = (bmax[0] - bmin[0]) / 2, hy = (bmax[1] - bmin[1]) / 2, hz = (bmax[2] - bmin[2]) / 2, zoomK = a3.zoom || 1;
+  // floor disc and shadow map still cover everything that is drawn
+  const actr = mul(add(bA[0], bA[1]), .5), ahx = (bA[1][0] - bA[0][0]) / 2, ahz = (bA[1][2] - bA[0][2]) / 2;
+  const floorR = Math.max(170, Math.hypot(ahx, ahz) * 1.5 + 50), shS = Math.hypot(ahx, ahz) + 34;
+  // a3.scroll = ground travel per pose step (walking on the spot): the floor pattern and a marked lane slide past under the feet
+  const laneW = a3.scroll ? a3.lane || 30 : 0, laneS = a3.scroll ? Math.abs(a3.scroll) * 4 : 1;
+  let scrollX = 0, scrollT = null;
 
   /* ----- state ----- */
   const FOV = 26 * D2R;
@@ -502,14 +587,14 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
       const px = x * cy - z * sy, py = -x * sp * sy + y * cp - z * sp * cy, pz = x * sy * cp + y * sp + z * cy * cp;
       dist = Math.max(dist, pz + Math.abs(px) / kx, pz + Math.abs(py) / ky);
     }
-    dist *= zoom;
+    dist *= zoom * zoomK;
     const c = add(ctr, camOff), eye = [c[0] + dist * Math.sin(yaw) * cp, c[1] + dist * sp, c[2] + dist * Math.cos(yaw) * cp];
     return { eye, vp: mmul(persp(FOV, asp, Math.max(8, dist * .08), dist * 4 + 800), lookAt(eye, c)) };
   }
 
   // shadow projection: world -> shadow-map clip space, looking straight down with a slight shear along the key light
   const LS = unit([.2, 1, .24]), kx = LS[0] / LS[1], kz = LS[2] / LS[1];
-  const SHM = new Float32Array([1 / shS, 0, 0, 0, -kx / shS, -kz / shS, 0, 0, 0, 1 / shS, 0, 0, (kx * FLOOR_Y - ctr[0]) / shS, (kz * FLOOR_Y - ctr[2]) / shS, 0, 1]);
+  const SHM = new Float32Array([1 / shS, 0, 0, 0, -kx / shS, -kz / shS, 0, 0, 0, 1 / shS, 0, 0, (kx * FLOOR_Y - actr[0]) / shS, (kz * FLOOR_Y - actr[2]) / shS, 0, 1]);
   const ID3 = [0, 0, 0, 0];
 
   function bindMesh(m) {
@@ -551,7 +636,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     items.length = statics.length;
     if (a3.dyn) for (const it of dynItems(J)) items.push(it);
     poseBody(toW(J.raw || J), bodyOpts(J.raw || J), bverts);
-    if (XF) XF.verts(bverts);
+    if (XF) XF.verts(bverts, J.bendS);
     gl.bindBuffer(gl.ARRAY_BUFFER, bdyn); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bverts);
     gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
     // 1. contact-shadow map: coverage of everything seen from above, then a separable blur
@@ -578,8 +663,14 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texA);
     gl.enable(gl.BLEND);
     gl.useProgram(fprog.p);
-    gl.uniformMatrix4fv(fprog.u.uVP, false, cam.vp); gl.uniform4f(fprog.u.uC, ctr[0], FLOOR_Y, ctr[2], floorR);
-    gl.uniform4f(fprog.u.uSc, ctr[0], ctr[2], .5 / shS, 1); gl.uniform1i(fprog.u.uSh, 2); gl.uniform1i(fprog.u.uNz, 1);
+    gl.uniformMatrix4fv(fprog.u.uVP, false, cam.vp); gl.uniform4f(fprog.u.uC, actr[0], FLOOR_Y, actr[2], floorR);
+    if (laneW) { // ground travelled: follows the pose timeline (also backwards / when scrubbed), wrapped to a whole number of noise tiles
+      const per = (src.cycle ? np - 1 : np) || 1; let d = scrollT == null ? 0 : J.t - scrollT; scrollT = J.t;
+      if (src.cycle) d -= Math.round(d / per) * per;
+      scrollX = (scrollX + d * a3.scroll) % (laneS * 128);
+    }
+    gl.uniform3f(fprog.u.uLn, laneW, scrollX, laneS);
+    gl.uniform4f(fprog.u.uSc, actr[0], actr[2], .5 / shS, 1); gl.uniform1i(fprog.u.uSh, 2); gl.uniform1i(fprog.u.uNz, 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
     gl.useProgram(prog.p);
@@ -748,6 +839,12 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     // CPU-only part of a frame (pose solve + equipment items + skinning), ms
     benchCPU(n = 200) { const t = performance.now(); for (let i = 0; i < n; i++) { const J = poseAt(0, Math.min(1, np - 1), .37); statics.concat(dynItems(J)); poseBody(toW(J), bodyOpts(J), bverts); } return (performance.now() - t) / n; },
     np, items: () => statics.length + dynItems(ctx.J[0]).length,
+    // geometry probe for dev/anim-sanity.js: solved joints (S-space), every equipment item, the skinned body (world space) at pose time idxF
+    probe(idxF) {
+      const J = api.joints(idxF), R = J.raw || J;
+      poseBody(toW(R), bodyOpts(R), bverts); if (XF) XF.verts(bverts, J.bendS);
+      return { J, raw: R, items: statics.concat(dynItems(J)), verts: bverts, inst: body.inst, floorY: FLOOR_Y, footY, grips: { '': handOf(R, ''), B: handOf(R, 'B') }, box: { fig: bF, dyn: bD, st: bS, fit: [bmin, bmax] } };
+    },
   };
   return api;
 }

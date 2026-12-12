@@ -10,7 +10,8 @@ canvas.sheet{display:block;margin:8px 0;border-radius:8px}h4{margin:14px 0 4px}<
 <div id="root"></div>
 <script src="../js/anim-a.js"></script><script src="../js/anim-b.js"></script><script src="../js/anim-c.js"></script><script src="../js/anim-d.js"></script><script src="../js/anim3d.js"></script><script src="../js/anim3d-d.js"></script>
 <script type="module">
-import {mountFigure} from '../js/figure.js';
+import {mountFigure,solve,mix,LEN,frameSVG} from '../js/figure.js';
+window.__mount=mountFigure;window.__fig={solve,mix,LEN,frameSVG}; // ?probe=1: nothing is mounted, dev/anim-sanity.js drives the page
 const q=new URLSearchParams(location.search), root=document.getElementById('root');
 const all=Object.keys(window.ANIMS||{});
 const list=s=>s==='all'?all:s.split(',').filter(Boolean);
@@ -41,7 +42,7 @@ if(q.get('sheet')){
     root.insertAdjacentHTML('beforeend',`<h4>${id}</h4>`);root.appendChild(sh);f.destroy();
   }
   host.remove();
-}else{
+}else if(!q.get('probe')){
   for(const id of list(q.get('ids')||'goblet-squat').slice(0,6)){
     const d=document.createElement('div');d.innerHTML=`<h4>${id}</h4><div class="fig"><div class="cue"></div></div>`;root.appendChild(d);
     (window.__figs=window.__figs||[]).push(mountFigure(d.querySelector('.fig'),id,{cueEl:d.querySelector('.cue')}));

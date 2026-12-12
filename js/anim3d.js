@@ -184,7 +184,7 @@
     const st = P => stack(P, 26, 166, 22, 8, 3, 12);
     return {
       mus: { lats: 1, midback: .5, biceps: .4 }, grip: { ax: AX.z, pn: FWD, r: 1.6 },
-      all: { hand: 37, foot: 11, knee: 11 },
+      all: { hand: 37, foot: 11, knee: 11 }, lin: ['hand', 'handB', 'elbow', 'elbowB'],
       poses: [{ elbow: 30 }, { elbow: 41, elbowD: [-6, 4] }],
       st(P, c) {
         const px = c.J[0].hand[0] - 2;
@@ -254,7 +254,8 @@
     const st = P => stack(P, 22, 166, 22, 8, 3, 56), K = [133, 124];
     const pad = J => { // roller centre: in front of (extension) / behind (curl) the lower shin
       const d = P_unit([J.foot[0] - J.knee[0], J.foot[1] - J.knee[1]]), nrm = curl ? [-d[1], d[0]] : [d[1], -d[0]];
-      return [J.foot[0] + nrm[0] * 9 - d[0] * 3, J.foot[1] + nrm[1] * 9 - d[1] * 3];
+      const up = curl ? 3 : 8.5; // the extension roller sits on the lower shin, clear of the shoe
+      return [J.foot[0] + nrm[0] * 9 - d[0] * up, J.foot[1] + nrm[1] * 9 - d[1] * up];
     };
     return {
       mus: curl ? { hams: 1, calves: .3 } : { quads: 1 }, grip: { ax: [4, 9, 0], pn: MED, r: 1.7 }, plant: false,
@@ -264,7 +265,7 @@
           rt(P, [82, 142, 0], [82, FL, 0], 4.6, 6.4), rt(P, [48, 145, 0], [124, 145, 0], 4.4, 6.4), rt(P, [122, 145, 0], [122, FL, 0], 4.6, 6.4), footZ(P, 122, 25), knob(P, [88, 150, 3.6], 1.5),
           seatPad(P, 78, curl ? 120 : 126, 131.5, 34), backPad(P, [82.7, 127], [75.7, 75]), rt(P, [74, 80, 0], [80.5, 136, 0], 4.2, 6),
           both(g => [rt(P, [K[0], K[1], g * 23], [K[0] - 9, FL, g * 23], 4, 5), P.disc([K[0], K[1], g * 23], [0, 0, 1], 5, 3.6, P.col.frame2, { bevel: 1 }), P.disc([K[0], K[1], g * 25], [0, 0, 1], 2, 1.2, P.col.chrome, { bevel: .4 }),
-            grip(P, [106, 131, g * 21], [110, 140, g * 21], 1.7), tube(P, [110, 140, g * 21], [110, 145, g * 17], 1.4, P.col.frame2), rt(P, [K[0] - 9, 145, g * 23], [K[0] - 9, 145, 0], 4, 5)])];
+            grip(P, [106, 121.5, g * 21], [110, 130.5, g * 21], 1.7), tube(P, [110, 130.5, g * 21], [110, 145, g * 17], 1.4, P.col.frame2), rt(P, [K[0] - 9, 145, g * 23], [K[0] - 9, 145, 0], 4, 5)])];
         if (curl) it.push(P.slab([119, 112.5, 0], [133, 112.5, 0], 7, 38, 3.2, P.col.pad), both(g => [tube(P, [K[0], K[1], g * 23], [K[0], 108, g * 23], 1.7, P.col.frame2), tube(P, [K[0], 108, g * 23], [127, 110, g * 19], 1.7, P.col.frame2)]));
         return it;
       },
@@ -299,6 +300,7 @@
     const tn = Math.tan(7 * R), belt = x => 158 - tn * (x - 110) + 5.2; // top of the running belt
     return {
       all: { foot: 7, knee: 8, hand: 20.5, elbow: 20.5 }, grip: { pn: MED, curl: .55 },
+      poses: [{}, { footD: [0, 2.4] }, {}, { footDB: [0, 2.4] }, {}], // mid-stance: the flat foot rests on the belt
       st(P) {
         const a = [38, belt(38) + 2.4], b = [194, belt(194) + 2.4], sl = (x, dy) => [x, belt(x) + dy];
         return [P.slab(v(a), v(b), 4.8, 42, 1, P.col.belt), P.slab(v(sl(40, 4.4)), v(sl(196, 4.4)), 5.4, 50, 1.6, P.col.frame2),
@@ -426,18 +428,21 @@
   A['bicep-curl'] = {
     mus: { biceps: 1 }, grip: { ax: AX.z, pn: 'flex' },
     all: { foot: 9.5, knee: 10, toeOut: 10, elbow: 19.5 },
-    poses: [{ hand: 25.5 }, { hand: 23 }, { hand: 21.5 }],
+    poses: [{ hand: 27.6 }, { hand: 23 }, { hand: 21.5 }],
     dyn: (P, J) => dbs(P, J, [0, 0, 1]),
   };
   A['reverse-lunge'] = {
     mus: { quads: 1, glutes: .8 }, musSide: 1, grip: { ax: AX.x, pn: MED },
     all: { foot: 7.5, knee: 8.5, hand: 24, elbow: 21.5, toeOut: 4 },
+    poses: [{}, {}, { footDB: [0, 2.2] }], // back ankle low enough for the ball of the foot to plant
     dyn: (P, J) => dbs(P, J, [1, 0, 0]),
   };
 
   /* ================= bodyweight ================= */
   A['plank'] = { mus: { abs: 1, glutes: .4 }, grip: FLAT(2.1), all: { elbow: 19.5, hand: 14, foot: 6.5, knee: 7.5, handD: [0, 2.6], elbowD: [0, 2.6] }, st: P => mat(P, 46, 222) };
-  A['glute-bridge'] = { mus: { glutes: 1, hams: .5 }, grip: FLAT(1.9), all: { foot: 10.5, knee: 11, hand: 25, elbow: 23.5, handD: [0, 2.4], elbowD: [0, 2.4] }, st: P => mat(P, 26, 176) };
+  // lying figures are lifted a little (xf) so the back rests on the mat instead of sinking into it
+  const LIFT = d => ({ from: [0, 0, 0], to: [0, -d, 0], up: [0, -1, 0], fwd: [1, 0, 0] });
+  A['glute-bridge'] = { mus: { glutes: 1, hams: .5 }, grip: FLAT(1.9), xf: LIFT(2.6), all: { foot: 10.5, knee: 11, hand: 25, elbow: 23.5, handD: [0, 3.4], elbowD: [0, 2.8], footD: [0, 1.3] }, st: P => mat(P, 26, 176) };
   A['incline-pushup'] = {
     mus: { chest: 1, triceps: .5, delts: .35 }, grip: FLAT(2.5),
     all: { hand: 25, foot: 6.5, knee: 7.5 },
@@ -446,7 +451,7 @@
       P.box([189.4, FL, g * 44], [3.4, 4.8, 6.6], 1.3, P.col.rubber), P.box([224.6, FL, g * 44], [3.4, 4.8, 6.6], 1.3, P.col.rubber)]), rt(P, [207, 139, -44], [207, 139, 44], 4.4, 5.4)],
   };
   A['pushup'] = { mus: { chest: 1, triceps: .5, delts: .35 }, grip: FLAT(4.8), all: { hand: 25, foot: 6.5, knee: 7.5 }, poses: [{ elbow: 24 }, { elbow: 35 }], st: P => mat(P, 62, 226) };
-  A['dead-bug'] = { mus: { abs: 1 }, plant: false, all: { foot: 9, knee: 9.5 }, st: P => mat(P, 14, 200) };
+  A['dead-bug'] = { mus: { abs: 1 }, plant: false, xf: LIFT(2.7), all: { foot: 9, knee: 9.5 }, st: P => mat(P, 14, 200) };
   A['bird-dog'] = { mus: { lowback: 1, glutes: .7, abs: .4 }, grip: (J, x) => J['hand' + x][1] > 160 ? FLAT(4.3) : { pn: DOWN }, all: { hand: 17, elbow: 18, foot: 9, knee: 9 }, st: P => mat(P, 24, 206) };
 
   /* ================= barbell ================= */
