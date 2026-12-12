@@ -16,7 +16,9 @@ setRender(renderImpl);
 const root = $('#app'), nav = $('#nav');
 const NAV = [['today', 'Today', I.today], ['plan', 'Plan', I.plan], ['progress', 'Progress', I.progress], ['library', 'Library', I.library], ['settings', 'Settings', I.cog]];
 let teardown = null;
+let lastHash = null;
 function renderImpl() {
+  const keepY = lastHash === location.hash ? window.scrollY : 0; lastHash = location.hash;
   const s = getState();
   teardown?.(); teardown = null;
   const [, route = 'today', arg, arg2] = (location.hash.slice(1) || '/today').split('/');
@@ -29,7 +31,7 @@ function renderImpl() {
   const host = root.firstElementChild;
   teardown = fn(host, arg, arg2) || null;
   animateRings(host);
-  window.scrollTo(0, 0);
+  window.scrollTo(0, keepY);
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
