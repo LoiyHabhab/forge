@@ -268,7 +268,7 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         wNote.text = w.note ?: ""
         // Animated "how to" is off by default (same view as before); one tap on "Show how" plays it, per exercise.
         if (w.exId != demoFor) { demoFor = w.exId; demoOn = false }
-        val can = w.phase == "ex" && w.exId.isNotEmpty() && wFig.setExercise(w.exId)
+        val can = (w.phase == "ex" || w.phase == "cardio") && w.exId.isNotEmpty() && wFig.setExercise(w.exId)
         val demo = can && demoOn
         wHow.visibility = if (can) View.VISIBLE else View.GONE
         wHow.text = if (demoOn) "Hide demo" else "▶ Show how"

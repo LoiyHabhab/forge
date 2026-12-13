@@ -92,7 +92,7 @@ function notif() {
   if (a.type === 'cardio') {
     const c = a.cardio, ex = EX[c.id], el = cardioEl(c);
     if (q) return wkShow({ phase: 'feel', title: `Cardio · ${q.mins} min`, exercise: 'How was the effort?', detail: `${ex.name} · ${q.mins} min done`, setLabel: 'Pick one to save', restEndsAtEpochMs: null, actions: FEEL_ACTS, note });
-    return wkShow({ phase: 'cardio', title: `Cardio · target ${c.mins} min`, exercise: ex.name, detail: c.runStart ? 'Easy pace — you can still talk' : el ? 'Paused at ' + C.mmss(el) : 'Tap Start when you begin', setLabel: c.runStart ? `Target ${c.mins} min` : el ? 'Paused · ' + C.mmss(el) : `Target ${c.mins} min`, restEndsAtEpochMs: null, timerStartEpochMs: c.runStart ? Math.round(c.runStart - c.elapsed * 1000) : null, timerElapsedMs: Math.round(el * 1000), actions: c.runStart ? [{ id: 'cpause', label: 'Pause' }, { id: 'cfinish', label: 'Finish' }] : [{ id: 'cstart', label: el ? 'Resume' : 'Start' }, { id: 'cfinish', label: 'Finish' }], note });
+    return wkShow({ phase: 'cardio', exId: ex.id, title: `Cardio · target ${c.mins} min`, exercise: ex.name, detail: c.runStart ? 'Easy pace — you can still talk' : el ? 'Paused at ' + C.mmss(el) : 'Tap Start when you begin', setLabel: c.runStart ? `Target ${c.mins} min` : el ? 'Paused · ' + C.mmss(el) : `Target ${c.mins} min`, restEndsAtEpochMs: null, timerStartEpochMs: c.runStart ? Math.round(c.runStart - c.elapsed * 1000) : null, timerElapsedMs: Math.round(el * 1000), actions: c.runStart ? [{ id: 'cpause', label: 'Pause' }, { id: 'cfinish', label: 'Finish' }] : [{ id: 'cstart', label: el ? 'Resume' : 'Start' }, { id: 'cfinish', label: 'Finish' }], note });
   }
   if (a.type !== 'lift' || a.step === 'intro') return;
   const resting = restEnd && restEnd > now;
