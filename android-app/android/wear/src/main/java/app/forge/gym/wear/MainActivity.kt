@@ -58,6 +58,11 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
     private lateinit var wTitle: TextView
     private lateinit var wExercise: TextView
     private lateinit var wRest: TextView
+    private lateinit var wFig: FigureView
+    private lateinit var wCue: TextView
+    private lateinit var wHow: Button
+    private var demoOn = false
+    private var demoFor = ""
     private lateinit var wSet: TextView
     private lateinit var wPrimary: Button
     private lateinit var wSecondary: Button
@@ -88,6 +93,11 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         wTitle = findViewById(R.id.w_title)
         wExercise = findViewById(R.id.w_exercise)
         wRest = findViewById(R.id.w_rest)
+        wFig = findViewById(R.id.w_fig)
+        wCue = findViewById(R.id.w_cue)
+        wHow = findViewById(R.id.w_how)
+        wHow.setOnClickListener { demoOn = !demoOn; render() }
+        wFig.onCue = { c -> wCue.text = c; wCue.visibility = if (c.isEmpty()) View.GONE else View.VISIBLE }
         wSet = findViewById(R.id.w_set)
         wPrimary = findViewById(R.id.w_primary)
         wSecondary = findViewById(R.id.w_secondary)
@@ -256,6 +266,14 @@ class MainActivity : Activity(), DataClient.OnDataChangedListener {
         wTitle.text = w.title
         wExercise.text = w.exercise.ifEmpty { "Workout" }
         wNote.text = w.note ?: ""
+        // Animated "how to" is off by default (same view as before); one tap on "Show how" plays it, per exercise.
+        if (w.exId != demoFor) { demoFor = w.exId; demoOn = false }
+        val can = w.phase == "ex" && w.exId.isNotEmpty() && wFig.setExercise(w.exId)
+        val demo = can && demoOn
+        wHow.visibility = if (can) View.VISIBLE else View.GONE
+        wHow.text = if (demoOn) "Hide demo" else "▶ Show how"
+        wFig.visibility = if (demo) View.VISIBLE else View.GONE
+        if (!demo) wCue.visibility = View.GONE
         wNote.visibility = if (w.note.isNullOrEmpty()) View.GONE else View.VISIBLE
         val end = restEnd
         val resting = end != null && end > now

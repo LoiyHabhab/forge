@@ -38,7 +38,9 @@ data class WatchState(
         val summary: Summary? = null,
         /** phase cardio: count-up from this time while the timer runs; else the paused elapsed time. */
         val timerStart: Long? = null,
-        val timerElapsed: Long = 0L
+        val timerElapsed: Long = 0L,
+        /** Forge exercise id, for the animated demo. */
+        val exId: String = ""
     )
 
     data class Summary(val mins: Int, val sets: Int, val volume: String, val prs: Int)
@@ -108,7 +110,8 @@ data class WatchState(
                             if (it.isNull("note")) null else it.optString("note", "").ifEmpty { null },
                             sum,
                             timer,
-                            it.optLong("timerElapsedMs", 0L)
+                            it.optLong("timerElapsedMs", 0L),
+                            it.optString("exId", "")
                         )
                     },
                     t?.let {

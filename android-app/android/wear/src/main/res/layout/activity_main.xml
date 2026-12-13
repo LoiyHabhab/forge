@@ -74,6 +74,23 @@
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
+                <app.forge.gym.wear.FigureView
+                    android:id="@+id/w_fig"
+                    android:layout_width="match_parent"
+                    android:layout_height="92dp"
+                    android:layout_marginTop="4dp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/w_cue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textColor="@color/muted"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+
                 <TextView
                     android:id="@+id/w_rest"
                     android:layout_width="wrap_content"
@@ -93,6 +110,20 @@
                     android:maxLines="2"
                     android:textColor="@color/tx"
                     android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/w_how"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/btn_secondary"
+                    android:minWidth="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:textAllCaps="false"
+                    android:textColor="@color/lime"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
                 <!-- Short confirmation from the phone ("Saved: Just right", default applied, …) -->
                 <TextView

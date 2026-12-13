@@ -111,7 +111,7 @@ function notif() {
     const qn = EX[a.items[q.idx].id].name, next = q.idx === a.idx ? detail : `Next: ${ex.name} · ${detail}`;
     return wkShow({ phase: 'feel', title, exercise: `How did ${qn} feel?`, detail: resting ? 'Resting — ' + next : next, setLabel: next, restEndsAtEpochMs: resting ? restEnd : null, actions: resting ? [...FEEL_ACTS, { id: 'skiprest', label: 'Skip rest' }] : FEEL_ACTS, note });
   }
-  wkShow({ phase: 'ex', title, exercise: ex.name, detail: resting ? 'Resting — ' + detail : detail, setLabel: detail, restEndsAtEpochMs: resting ? restEnd : null, actions: resting ? [{ id: 'rest+30', label: '+30s' }, { id: 'skiprest', label: 'Skip rest' }] : st ? [{ id: 'setdone', label: 'Set done ✓' }] : [{ id: 'nextex', label: 'Next ›' }], note });
+  wkShow({ phase: 'ex', exId: it.id, title, exercise: ex.name, detail: resting ? 'Resting — ' + detail : detail, setLabel: detail, restEndsAtEpochMs: resting ? restEnd : null, actions: resting ? [{ id: 'rest+30', label: '+30s' }, { id: 'skiprest', label: 'Skip rest' }] : st ? [{ id: 'setdone', label: 'Set done ✓' }] : [{ id: 'nextex', label: 'Next ›' }], note });
 }
 // Taps from the watch app or the workout notification (live event or the native queue, see native.js wkActions).
 function onAction(id, at = 0) {

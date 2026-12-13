@@ -82,6 +82,7 @@ object ForgeWear {
             JSONObject()
                 .put("title", o.optString("title", "Workout"))
                 .put("exercise", o.optString("exercise", ""))
+                .put("exId", o.optString("exId", ""))
                 .put("detail", o.optString("detail", ""))
                 .put("setLabel", o.optString("setLabel", ""))
                 .put("restEndsAtEpochMs", if (o.isNull("restEndsAtEpochMs")) JSONObject.NULL else o.opt("restEndsAtEpochMs"))
