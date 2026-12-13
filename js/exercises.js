@@ -7,6 +7,7 @@
 // Beginner text fields (all optional for old data): why = one-line reason; feel = where you should feel it; breath = breathing;
 // hurt = what to change if it hurts; regress = id of an easier/safer alternative from this library.
 import { EXTRA } from './exercises2.js';
+import { HOME } from './exercises-home.js';
 // function declaration (hoisted) so exercises2.js can use it despite the circular import
 export function E(o) { return { sec: [], avoid: [], alt: [], inc: 2.5, start: 0, kind: 'reps', tempo: '2-0-1', why: '', feel: '', breath: '', hurt: '', regress: null, ...o }; }
 const PAIN = 'Sharp or pinching pain means stop the set. ';
@@ -146,7 +147,7 @@ export const EXERCISES = [
     cues: ['Take a long step back and land on the ball of your foot', 'Lower straight down until the back knee is just above the floor', 'Front heel stays planted — push through it to step back in', 'Torso tall, front knee in line with your toes'],
     mistakes: ['Front knee collapsing inward', 'Steps so short the front heel lifts', 'Feet on one line, like a tightrope — keep them hip-width'], tempo: '2-0-1',
     note: 'Alternate legs or do all reps on one side, then switch. Log the weight of ONE dumbbell.' }),
-  E({ id: 'plank', name: 'Forearm Plank', muscle: 'Core', sec: ['Shoulders', 'Glutes'], equip: 'bodyweight', pattern: 'core', level: 1, kind: 'time', avoid: [], alt: ['dead-bug', 'side-plank'], regress: 'dead-bug',
+  E({ id: 'plank', name: 'Forearm Plank', muscle: 'Core', sec: ['Shoulders', 'Glutes'], equip: 'bodyweight', pattern: 'core', level: 1, kind: 'time', hold: [20, 60], avoid: [], alt: ['dead-bug', 'side-plank', 'mountain-climber'], regress: 'dead-bug',
     why: 'Teaches your trunk to stay stiff and straight — the base for every big lift.',
     feel: 'Stomach muscles all around your waist. Not the lower back.',
     breath: 'Breathe slowly and steadily; never hold your breath.',
@@ -154,7 +155,7 @@ export const EXERCISES = [
     setup: ['Forearms on the floor, elbows under your shoulders.', 'Legs straight back, toes on the floor, feet hip-width.', 'Easier version: knees on the floor.'],
     cues: ['One straight line from head to heels', 'Squeeze your glutes and brace like you’re about to be poked', 'Push the floor away with your forearms', 'Look at the floor just ahead of your hands'],
     mistakes: ['Hips sagging toward the floor', 'Butt piked up high', 'Holding your breath'], tempo: 'hold' }),
-  E({ id: 'glute-bridge', name: 'Glute Bridge', muscle: 'Glutes', sec: ['Hamstrings'], equip: 'bodyweight', pattern: 'hinge', level: 1, avoid: [], alt: ['hip-thrust'], regress: null,
+  E({ id: 'glute-bridge', name: 'Glute Bridge', muscle: 'Glutes', sec: ['Hamstrings'], equip: 'bodyweight', pattern: 'hinge', level: 1, avoid: [], alt: ['single-leg-glute-bridge', 'hip-thrust', 'donkey-kick'], regress: null, reps: [12, 20],
     why: 'Wakes up and strengthens the glutes with almost no load on the back or knees.',
     feel: 'Glutes, and a little in the back of the thighs.',
     breath: 'Breathe out as you lift, in as you lower.',
@@ -162,25 +163,26 @@ export const EXERCISES = [
     setup: ['Lie on your back, knees bent, feet flat and hip-width, heels about a hand’s length from your butt.', 'Arms by your sides, palms down.'],
     cues: ['Drive through your heels', 'Lift until shoulders, hips and knees form a straight line', 'Squeeze your glutes hard for 1–2 seconds at the top', 'Ribs down — don’t arch the lower back'],
     mistakes: ['Arching the lower back to lift higher', 'Pushing through the toes', 'Rushing the reps'], tempo: '2-1-1',
-    note: 'When 15 slow reps feel easy: do one leg at a time, or move on to the hip thrust.' }),
-  E({ id: 'incline-pushup', name: 'Incline Push-Up', muscle: 'Chest', sec: ['Triceps', 'Shoulders', 'Core'], equip: 'bodyweight', pattern: 'hpush', level: 1, avoid: ['wrist'], alt: ['chest-press-machine', 'pushup'], regress: 'chest-press-machine',
+    note: 'When 20 slow reps feel easy: pause 3 seconds at the top, do one leg at a time (single-leg glute bridge), or move on to the hip thrust.' }),
+  E({ id: 'incline-pushup', name: 'Incline Push-Up', muscle: 'Chest', sec: ['Triceps', 'Shoulders', 'Core'], equip: 'bodyweight', pattern: 'hpush', level: 1, avoid: ['wrist'], alt: ['wall-pushup', 'knee-pushup', 'chest-press-machine', 'pushup'], regress: 'wall-pushup', reps: [8, 15],
     why: 'A push-up made easier by raising your hands; the higher the surface, the easier it gets.',
     feel: 'Chest and back of the arms; your stomach works to keep you straight.',
     breath: 'Breathe in as you lower, out as you push away.',
-    hurt: 'Wrists: grip dumbbell handles or a bar so your wrists stay straight. Shoulders: use a higher surface and a smaller range.',
-    setup: ['Hands on a sturdy bench, box or Smith-machine bar, a little wider than your shoulders.', 'Walk your feet back until your body is straight from head to heels.'],
+    hurt: 'Wrists: grip dumbbell handles or a bar so your wrists stay straight, or go back to wall push-ups on your fists. Shoulders: use a higher surface and a smaller range.',
+    setup: ['Hands on a sturdy bench, box or Smith-machine bar a little wider than your shoulders — at home, a solid kitchen counter or a heavy table pushed against a wall.', 'Walk your feet back until your body is straight from head to heels.'],
     cues: ['Lower your chest to the edge, elbows about 45° from your sides', 'Body stays one rigid line', 'Push the surface away until your arms are straight'],
     mistakes: ['Hips sagging', 'Elbows flared straight out', 'Head poking forward'], tempo: '2-0-1',
-    note: 'Make it harder over time by using a lower surface, until you can do a floor push-up.' }),
-  E({ id: 'pushup', name: 'Push-Up', muscle: 'Chest', sec: ['Triceps', 'Shoulders', 'Core'], equip: 'bodyweight', pattern: 'hpush', level: 2, avoid: ['wrist', 'shoulder'], alt: ['incline-pushup'], regress: 'incline-pushup',
+    note: 'Make it harder over time by using a lower surface (counter → table → sofa seat or stair), then knee push-ups, until you can do a floor push-up.' }),
+  E({ id: 'pushup', name: 'Push-Up', muscle: 'Chest', sec: ['Triceps', 'Shoulders', 'Core'], equip: 'bodyweight', pattern: 'hpush', level: 2, avoid: ['wrist', 'shoulder'], alt: ['knee-pushup', 'incline-pushup', 'pike-pushup'], regress: 'knee-pushup', reps: [5, 15],
     why: 'A classic full-body press you can do anywhere.',
     feel: 'Chest, triceps and front shoulders; core holds you straight.',
     breath: 'Breathe in as you lower, out as you push up.',
-    hurt: 'Wrists or shoulders: go back to incline push-ups with your hands higher.',
+    hurt: 'Wrists or shoulders: go back to knee or incline push-ups with your hands higher.',
     setup: ['Hands on the floor slightly wider than your shoulders, fingers forward.', 'Body straight from head to heels, feet together or hip-width.'],
     cues: ['Lower as one rigid plank, elbows about 45° from your sides', 'Chest to a fist’s height from the floor', 'Push the floor away until arms are straight'],
-    mistakes: ['Hips sagging or piking up', 'Half reps', 'Elbows flared straight out'], tempo: '2-0-1' }),
-  E({ id: 'dead-bug', name: 'Dead Bug', muscle: 'Core', sec: ['Hip flexors'], equip: 'bodyweight', pattern: 'core', level: 1, avoid: [], alt: ['plank', 'bird-dog'], regress: null,
+    mistakes: ['Hips sagging or piking up', 'Half reps', 'Elbows flared straight out'], tempo: '2-0-1',
+    note: 'Can’t do many yet? Do as many full push-ups as you can with good form, then finish the set on your knees. Harder: lower for 3–4 seconds or pause just above the floor.' }),
+  E({ id: 'dead-bug', name: 'Dead Bug', muscle: 'Core', sec: ['Hip flexors'], equip: 'bodyweight', pattern: 'core', level: 1, side: 'side', avoid: [], alt: ['plank', 'bird-dog', 'reverse-crunch'], regress: null,
     why: 'Teaches you to keep your lower back steady while your arms and legs move — back-friendly core training.',
     feel: 'Deep in the lower stomach.',
     breath: 'Breathe out slowly as you reach out, in as you return.',
@@ -188,7 +190,7 @@ export const EXERCISES = [
     setup: ['Lie on your back, arms straight up toward the ceiling.', 'Lift your legs so hips and knees are bent at 90°.', 'Press your lower back gently into the floor.'],
     cues: ['Slowly lower one arm behind you and the opposite leg toward the floor', 'Lower back stays pressed down the whole time', 'Return and switch sides'],
     mistakes: ['Lower back arching off the floor', 'Moving fast and floppy'], tempo: '2-1-2', note: 'Reps are per side.' }),
-  E({ id: 'bird-dog', name: 'Bird Dog', muscle: 'Core & Lower Back', sec: ['Glutes', 'Shoulders'], equip: 'bodyweight', pattern: 'core', level: 1, avoid: [], alt: ['dead-bug'], regress: 'dead-bug',
+  E({ id: 'bird-dog', name: 'Bird Dog', muscle: 'Core & Lower Back', sec: ['Glutes', 'Shoulders'], equip: 'bodyweight', pattern: 'core', level: 1, side: 'side', avoid: [], alt: ['dead-bug', 'prone-superman'], regress: 'dead-bug',
     why: 'Trains the muscles that keep your spine steady — a favourite of physios for back health.',
     feel: 'Lower back muscles, glute of the raised leg, and stomach.',
     breath: 'Breathe out as you reach, in as you return.',
@@ -241,11 +243,11 @@ export const EXERCISES = [
     setup: ['Start flat at an easy pace for 2–3 minutes to warm up.', 'Then raise the incline to 3–8% and choose about 4–5.5 km/h (2.5–3.4 mph).', 'Clip the safety key to your clothing.'],
     cues: ['Walk tall with natural arm swing', 'Hands off the rails or only lightly touching for balance', 'Natural steps, land on your mid-foot'],
     mistakes: ['Hanging onto the rails (it cuts the work and strains the wrists and back)', 'Going so steep or fast you can’t talk', 'Jumping off a moving belt — slow down and stop first'] }),
-  E({ id: 'brisk-walk', name: 'Brisk Walk (outdoor or treadmill)', muscle: 'Heart & Legs', sec: [], equip: 'cardio', pattern: 'cardio', level: 1, kind: 'cardio', tempo: '', avoid: [], impact: 'low',
+  E({ id: 'brisk-walk', name: 'Brisk Walk (outdoor or treadmill)', muscle: 'Heart & Legs', sec: [], equip: 'cardio', pattern: 'cardio', level: 1, kind: 'cardio', tempo: '', avoid: [], impact: 'low', home: true, regress: 'march-in-place',
     why: 'The simplest cardio there is — free, low impact and easy to fit into any day.',
     feel: 'Warm and slightly out of breath, but comfortable.',
     breath: 'You can talk, but you couldn’t sing.',
-    hurt: 'Knee, hip or foot pain: shorten your steps, walk on flatter ground or switch to the bike.',
+    hurt: 'Knee, hip or foot pain: shorten your steps, walk on flatter ground, or switch to the bike (gym) or marching in place (home).',
     setup: ['Wear comfortable, supportive shoes. Gentle hills make it more effective.', 'Start with 3–5 minutes of easy walking to warm up.'],
     cues: ['Pace where you can talk but not sing', 'Stand tall, swing your arms, look ahead', 'Short, quick steps rather than long strides'],
     mistakes: ['Strolling so slowly your breathing barely changes', 'Over-long strides that land hard on the heel'] }),
@@ -275,7 +277,11 @@ export const EXERCISES = [
     mistakes: ['Pulling with the arms first', 'Rounding the back at the catch', 'Rushing the return'] }),
   // ---- common machines & accessories (js/exercises2.js) ----
   ...EXTRA,
+  // ---- home / no-equipment exercises (js/exercises-home.js) ----
+  ...HOME,
 ];
 export const EX = Object.fromEntries(EXERCISES.map(e => [e.id, e]));
 export const CARDIO_IDS = EXERCISES.filter(e => e.kind === 'cardio').map(e => e.id);
+// home = no gym equipment needed (bodyweight exercises, plus home cardio such as walking or marching in place)
+export const isHome = e => e.equip === 'bodyweight' || !!e.home;
 export const EQUIP_LABEL = { machine: 'Machine', dumbbell: 'Dumbbells', barbell: 'Barbell', cable: 'Cable', bodyweight: 'Bodyweight', cardio: 'Cardio' };
