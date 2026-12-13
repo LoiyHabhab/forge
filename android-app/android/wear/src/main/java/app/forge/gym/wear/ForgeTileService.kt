@@ -78,7 +78,13 @@ class ForgeTileService : TileService() {
         val w = s?.workout
         val t = s?.today
         if (w != null) {
-            col.addContent(text("FORGE · WORKOUT", 11f, LIME, bold = true))
+            val head = when (w.phase) {
+                "feel" -> "FORGE · HOW DID IT FEEL?"
+                "done" -> "FORGE · COMPLETE 🎉"
+                "cardio" -> "FORGE · CARDIO"
+                else -> "FORGE · WORKOUT"
+            }
+            col.addContent(text(head, 11f, LIME, bold = true))
             col.addContent(gap(4f))
             col.addContent(text(w.exercise.ifEmpty { w.title }, 16f, TX, bold = true, lines = 2))
             col.addContent(gap(2f))
@@ -89,7 +95,7 @@ class ForgeTileService : TileService() {
                 col.addContent(text("Rest until " + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(rest)), 12f, LIME))
             }
             col.addContent(gap(6f))
-            col.addContent(text("Tap to open", 11f, MUTED))
+            col.addContent(text(if (w.phase == "done") "Tap to save" else "Tap to open", 11f, MUTED))
         } else if (t != null) {
             val stale = t.stale()
             col.addContent(text("FORGE · TODAY", 11f, LIME, bold = true))
@@ -101,6 +107,10 @@ class ForgeTileService : TileService() {
             col.addContent(text(if (t.streak > 0) "🔥 ${t.streak} day streak" else "Start a streak today", 13f, TX))
             if (!stale) {
                 col.addContent(text(NumberFormat.getIntegerInstance().format(t.steps) + " steps", 13f, TX))
+                if (t.startLabel.isNotEmpty()) {
+                    col.addContent(gap(4f))
+                    col.addContent(text("▶ " + (if (t.active) "Resume workout" else t.startLabel), 12f, LIME))
+                }
             } else {
                 col.addContent(text("Open Forge on phone to refresh", 11f, WARN))
             }

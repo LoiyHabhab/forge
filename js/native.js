@@ -56,7 +56,7 @@ export async function watchStatus() {
 export const syncWatch = () => { const n = P(); if (n && typeof n.syncWatch === 'function') return n.syncWatch().then(() => true, () => false); return Promise.resolve(false); };
 
 // ---- home-screen widgets ----
-import { streak, entryFor } from './views1.js';
+import { streak, entryFor, doneOn } from './views1.js';
 import { weekNumber, mondayOf } from './plan.js';
 import { latestWeight } from './store.js';
 export function widgetData(s) {
@@ -70,10 +70,21 @@ export function widgetData(s) {
   return { name: s.profile.name || '', streak: streak(s), trainedToday: trained, todayType: e.type, todayDone: e.type === 'rest' ? false : trained,
     todayTitle: sess ? sess.name : e.type === 'cardio' ? 'Cardio · easy pace' : 'Rest & recover', todaySub: sess ? sess.items.length + ' exercises' : e.type === 'cardio' ? 'Zone 2 — you can talk' : 'Walk, stretch, sleep',
     todayRoute: sess ? '/session/' + e.session : '/today', week, steps, stepsGoal: tg.steps, goalPct: Math.max(0, Math.min(1, steps / tg.steps)), weightText: C.dispW(latestWeight(s), s.settings.units) + ' ' + C.uW(s.settings.units),
-    water: +(+(s.daily[today] || {}).water || 0).toFixed(2), waterGoal: tg.waterL, activeWorkout: !!s.active };
+    water: +(+(s.daily[today] || {}).water || 0).toFixed(2), waterGoal: tg.waterL, activeWorkout: !!s.active, startLabel: todayStart(s)?.label || null };
+}
+// What the watch's idle "Start" button does today (null = hide it): resume an unfinished workout, start today's
+// session / cardio the same way the Today hero does, or nothing (rest day, or today's session already logged).
+export function todayStart(s) {
+  if (!s.profile || !s.plan) return null;
+  if (s.active) return { kind: 'resume', label: 'Resume workout' };
+  const today = C.dayKey(), e = entryFor(s, today);
+  if (e.type === 'lift' && s.plan.sessions[e.session]) return doneOn(s, today, e.session) ? null : { kind: 'lift', key: e.session, label: 'Start ' + s.plan.sessions[e.session].name };
+  if (e.type === 'cardio') return doneOn(s, today, 'cardio') ? null : { kind: 'cardio', key: 'cardio', label: 'Start cardio' };
+  return null;
 }
 let wt = null;
-export function pushWidgets() { const n = P(); if (!n) return; clearTimeout(wt); wt = setTimeout(() => { const d = widgetData(getState()); if (d) n.setWidgetData(d).catch(() => {}); }, 800); }
+// now: skip the debounce (e.g. right before hideWorkout, so the watch flips straight to "Done today ✓")
+export function pushWidgets(now) { const n = P(); if (!n) return; clearTimeout(wt); const push = () => { const d = widgetData(getState()); if (d) n.setWidgetData(d).catch(() => {}); }; if (now === true) push(); else wt = setTimeout(push, 800); }
 // Routes under /do/ are actions (launcher shortcuts, Quick-log widget), handled by nativeui.js.
 let routeAction = null;
 export const onRouteAction = f => { routeAction = f; };

@@ -6,7 +6,7 @@ import { getState, mutate, daily, onChange, latestWeight } from './store.js';
 import * as C from './calc.js';
 import { A, go, render } from './core.js';
 import { entryFor } from './views1.js';
-import { startWorkout, resumeWorkout } from './workout.js';
+import { startWorkout, resumeWorkout, watchStart } from './workout.js';
 import * as N from './native.js';
 import * as H from './health.js';
 
@@ -44,11 +44,15 @@ export function routeAction(route) {
 }
 
 // ---------- Quick-log widget: taps queued natively while the app was closed ----------
+// Same queue carries the watch's idle-screen "Start …/Resume" (id 'startToday', ForgeWear.kt): the newest one is
+// applied (workout.js watchStart: once per tap, ignored after 30 min).
 const seenQuick = new Set();
 function applyQuick(list) {
   const fresh = (list || []).filter(a => a && a.id && !seenQuick.has(a.id + '@' + a.at));
   if (!fresh.length) return;
   fresh.forEach(a => seenQuick.add(a.id + '@' + a.at));
+  const start = fresh.filter(a => a.id === 'startToday').pop();
+  if (start && getState().profile) setTimeout(() => watchStart(+start.at || 0), 0);
   const water = fresh.filter(a => a.id === 'water');
   if (!water.length || !getState().profile) return;
   // credit each tap to the day it happened (a tap at 23:59 belongs to that day)

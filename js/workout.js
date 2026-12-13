@@ -9,7 +9,7 @@ import { mountFigure } from './figure.js';
 import { A, go, render } from './core.js';
 import { mascotSVG } from './mascot.js';
 import { cardioMinutes, animOf } from './views1.js';
-import { restNotify, restCancel, buzz, wkShow, wkHide, wkActions, sleepHint } from './native.js';
+import { restNotify, restCancel, buzz, wkShow, wkHide, wkActions, sleepHint, todayStart, pushWidgets } from './native.js';
 import { warmupCard, beginGate, cooldownButton } from './warmup.js';
 import { explainBtn } from './aiui.js';
 import { reentryAdjust } from './retention.js';
@@ -21,23 +21,42 @@ const prefs = () => getState().exPrefs || {};
 const isBWx = ex => ex.equip === 'bodyweight' || !!ex.bw; // timed holds with dumbbells (farmer's carry) still log weight
 const dW = kg => C.dispW(kg, units(), 1);
 
-export function startWorkout(key, type) {
+// o.watch: started from the watch (phone in a pocket) — no blocking screens: straight to the first set (no check-in,
+// no warm-up gate; today's check-in still applies if it was already done), cardio timer running. o.at = the tap's time.
+export function startWorkout(key, type, o = {}) {
   const s = getState(), p = s.profile, wk = weekNumber(s.plan);
-  if (s.active && !confirm('Replace your unfinished workout?')) return resumeWorkout();
+  if (s.active && (o.watch || !confirm('Replace your unfinished workout?'))) return resumeWorkout();
+  const wx = o.watch ? { viaWatch: true, actAt: +o.at || 0 } : {};
   if (type === 'cardio') {
     const id = (s.plan.cardioOptions || [s.plan.cardio])[0] === s.plan.cardio ? s.plan.cardio : s.plan.cardio;
-    mutate(st => { st.active = { key: 'cardio', type: 'cardio', name: 'Cardio', started: Date.now(), step: 'cardio', cardio: { id, mins: cardioMinutes(wk, p), elapsed: 0, runStart: null } }; });
+    mutate(st => { st.active = { key: 'cardio', type: 'cardio', name: 'Cardio', started: Date.now(), step: 'cardio', cardio: { id, mins: cardioMinutes(wk, p), elapsed: 0, runStart: o.watch ? Date.now() : null }, ...wx }; });
   } else {
     const sess = s.plan.sessions[key], today = C.dayKey();
     const items = buildItems(s, key, { today, week: wk, units: units() });
     reentryAdjust(s, items, { today, units: units(), prefs: prefs() }); // easy week after a long break (retention.js)
     const rdy = s.readiness?.[today] || null;
     if (readiness(rdy)) applyReadiness(items, rdy, units(), prefs());
-    mutate(st => { st.active = { key, type: 'lift', name: sess.name, started: Date.now(), step: 'intro', idx: 0, items, week: wk, rdy }; });
+    mutate(st => { st.active = { key, type: 'lift', name: sess.name, started: Date.now(), step: o.watch ? 'ex' : 'intro', idx: 0, items, week: wk, rdy, ...wx }; });
   }
   open();
 }
 export function resumeWorkout() { if (ac()) open(); }
+// Watch idle screen "Start …" / "Resume" (ForgeWear → Quick-log queue → nativeui.js). Applied once per tap (s.watchAt),
+// ignored when older than 30 min (e.g. the phone app was opened hours later). Returns what it did (for tests/logging).
+export function watchStart(at = 0) {
+  const s = getState(); if (!s.profile || !s.plan) return 'none';
+  if (at && (at <= (s.watchAt || 0) || Date.now() - at > 30 * 60e3)) return 'stale';
+  if (at) mutate(st => { st.watchAt = at; });
+  const a = s.active, t = todayStart(s);
+  if (a) {
+    if (a.type === 'lift' && a.step === 'intro') mutate(() => { a.step = 'ex'; a.viaWatch = true; }); // skip the check-in / warm-up gate
+    if (!ov) open(); else draw();
+    return 'resumed';
+  }
+  if (!t) { toast(s.logs.some(l => l.d === C.dayKey()) ? 'Already trained today — nice work 💪' : 'Rest day today — nothing to start'); pushWidgets(true); return 'nothing'; }
+  startWorkout(t.key, t.kind, { watch: true, at });
+  return 'started';
+}
 
 function open() {
   if (ov) ov.remove();
@@ -47,39 +66,95 @@ function open() {
   offActs?.(); offActs = null; const tok = ++actTok; // never stack listeners when open() runs again
   wkActions(onAction).then(f => { if (tok === actTok && ov) offActs = f; else f(); });
   ov.addEventListener('click', onClick); ov.addEventListener('change', onChange);
+  clearInterval(askT); askT = setInterval(askTick, 1000);
   draw();
+  const q = ac()?.ask; if (q && !askDue()) feelSheet(q); // reopened with a question still open (reload, pause & resume)
 }
 function close() {
-  clearInterval(restT); clearInterval(holdT); clearInterval(cardioT); $('.restbar')?.remove(); fig?.destroy(); fig = null;
-  wkHide(); offActs?.(); offActs = null; restEnd = null;
+  clearInterval(restT); clearInterval(holdT); clearInterval(cardioT); clearInterval(askT); $('.restbar')?.remove(); fig?.destroy(); fig = null;
+  closeFeel(); wkHide(); offActs?.(); offActs = null; restEnd = null;
   ov?.remove(); ov = null; document.body.style.overflow = ''; wakeLock(false);
   render();
 }
 
-let restEnd = null, offActs = null, actTok = 0;
+let restEnd = null, offActs = null, actTok = 0, askT = null, feelSh = null;
+// ---- notification + Galaxy Watch payload (wkShow) ----
+// phase: 'ex' (sets / rest) | 'feel' (how did it feel? — 3 answers) | 'done' (summary + Save & finish) | 'cardio'.
+// actions: notification shows the first 3; the watch app shows up to 4. note: short confirmation shown on the watch.
+const FEEL = { easy: 'Too easy', good: 'Just right', hard: 'Too hard' };
+const FEEL_ACTS = [{ id: 'feel:easy', label: '😌 Too easy' }, { id: 'feel:good', label: '💪 Just right' }, { id: 'feel:hard', label: '🥵 Too hard' }];
+const ASK_MS = 90e3; // unanswered "how did it feel?" with no rest running: counted as "Just right" after this
+const volTxt = v => v ? Math.round(units() === 'lb' ? C.kgToLb(v) : v).toLocaleString() + ' ' + C.uW(units()) : '';
+const cardioEl = c => c.elapsed + (c.runStart ? (Date.now() - c.runStart) / 1000 : 0);
 function notif() {
-  const a = ac(); if (!a || a.type !== 'lift' || a.step !== 'ex') return;
+  const a = ac(); if (!a || !ov) return;
+  const q = a.ask, now = Date.now(), note = a.note && a.note.until > now ? a.note.text : null;
+  if (a.type === 'cardio') {
+    const c = a.cardio, ex = EX[c.id], el = cardioEl(c);
+    if (q) return wkShow({ phase: 'feel', title: `Cardio · ${q.mins} min`, exercise: 'How was the effort?', detail: `${ex.name} · ${q.mins} min done`, setLabel: 'Pick one to save', restEndsAtEpochMs: null, actions: FEEL_ACTS, note });
+    return wkShow({ phase: 'cardio', title: `Cardio · target ${c.mins} min`, exercise: ex.name, detail: c.runStart ? 'Easy pace — you can still talk' : el ? 'Paused at ' + C.mmss(el) : 'Tap Start when you begin', setLabel: c.runStart ? `Target ${c.mins} min` : el ? 'Paused · ' + C.mmss(el) : `Target ${c.mins} min`, restEndsAtEpochMs: null, timerStartEpochMs: c.runStart ? Math.round(c.runStart - c.elapsed * 1000) : null, timerElapsedMs: Math.round(el * 1000), actions: c.runStart ? [{ id: 'cpause', label: 'Pause' }, { id: 'cfinish', label: 'Finish' }] : [{ id: 'cstart', label: el ? 'Resume' : 'Start' }, { id: 'cfinish', label: 'Finish' }], note });
+  }
+  if (a.type !== 'lift' || a.step === 'intro') return;
+  const resting = restEnd && restEnd > now;
+  if (a.step === 'done') {
+    const sm = summarize(a), mins = Math.max(1, Math.round((now - a.started) / 60000)), line = `${mins} min · ${sm.sets} set${sm.sets === 1 ? '' : 's'}${sm.vol ? ' · ' + volTxt(sm.vol) : ''}`;
+    const summary = { mins, sets: sm.sets, volume: volTxt(sm.vol), prs: sm.prs.length };
+    if (q) return wkShow({ phase: 'feel', title: 'Last one — ' + a.name, exercise: `How did ${EX[a.items[q.idx].id].name} feel?`, detail: line, setLabel: 'Then save your workout', restEndsAtEpochMs: null, actions: FEEL_ACTS, summary, note });
+    return wkShow({ phase: 'done', title: 'Workout complete 🎉', exercise: a.name, detail: line + (sm.prs.length ? ` · ${sm.prs.length} PR${sm.prs.length > 1 ? 's' : ''} 🏆` : ''), setLabel: line, restEndsAtEpochMs: null, actions: [{ id: 'finish', label: 'Save & finish' }], summary, note });
+  }
+  if (a.step !== 'ex') return;
   const it = a.items[a.idx], ex = EX[it.id], n = it.sets.findIndex(x => !x.done), tot = it.sets.filter(x => !x.warm).length;
   const st = n >= 0 ? it.sets[n] : null, workN = it.sets.slice(0, Math.max(n, 0)).filter(x => !x.warm).length + 1;
   const detail = st ? (st.warm ? 'Warm-up set' : `Set ${Math.min(workN, tot)}/${tot}`) + (ex.kind === 'reps' && st.w ? ` · ${dW(st.w)} ${C.uW(units())} × ${st.r}` : ex.kind === 'time' ? ` · ${st.r}s hold` : ` · ${st.r} reps`) : 'All sets done — next exercise';
-  const resting = restEnd && restEnd > Date.now();
-  wkShow({ title: a.name + ' · ' + (a.idx + 1) + '/' + a.items.length, exercise: ex.name, detail: resting ? 'Resting — ' + detail : detail, setLabel: detail, restEndsAtEpochMs: resting ? restEnd : null, actions: resting ? [{ id: 'rest+30', label: '+30s' }, { id: 'skiprest', label: 'Skip rest' }] : st ? [{ id: 'setdone', label: 'Set done ✓' }] : [{ id: 'nextex', label: 'Next ›' }] });
+  const title = a.name + ' · ' + (a.idx + 1) + '/' + a.items.length;
+  if (q && q.kind === 'lift') {
+    const qn = EX[a.items[q.idx].id].name, next = q.idx === a.idx ? detail : `Next: ${ex.name} · ${detail}`;
+    return wkShow({ phase: 'feel', title, exercise: `How did ${qn} feel?`, detail: resting ? 'Resting — ' + next : next, setLabel: next, restEndsAtEpochMs: resting ? restEnd : null, actions: resting ? [...FEEL_ACTS, { id: 'skiprest', label: 'Skip rest' }] : FEEL_ACTS, note });
+  }
+  wkShow({ phase: 'ex', title, exercise: ex.name, detail: resting ? 'Resting — ' + detail : detail, setLabel: detail, restEndsAtEpochMs: resting ? restEnd : null, actions: resting ? [{ id: 'rest+30', label: '+30s' }, { id: 'skiprest', label: 'Skip rest' }] : st ? [{ id: 'setdone', label: 'Set done ✓' }] : [{ id: 'nextex', label: 'Next ›' }], note });
 }
+// Taps from the watch app or the workout notification (live event or the native queue, see native.js wkActions).
 function onAction(id, at = 0) {
-  const a = ac(); if (!a || !ov || a.step !== 'ex') return; const it = a.items[a.idx];
+  const a = ac(); if (!a || !ov) return;
   // apply each tap once: the native queue replays taps that were also delivered live, and old taps from an earlier workout
   if (at) { if (at < (a.started || 0) || at <= (a.actAt || 0)) return; mutate(() => { a.actAt = at; }); }
-  if (id === 'setdone') { const i = it.sets.findIndex(x => !x.done); if (i < 0) return; const st = it.sets[i]; mutate(() => { st.done = true; }); haptic(25); refreshSets(); if (!it.sets.every(x => x.done)) startRest(st.warm ? 45 : it.rx.rest); else { clearRest(); notif(); } }
+  if (!a.viaWatch) mutate(() => { a.viaWatch = true; });
+  if (id.startsWith('feel:')) return answerFeel(id.slice(5), 'watch');
+  if (a.type === 'cardio') {
+    if ((id === 'cstart' && !a.cardio.runStart) || (id === 'cpause' && a.cardio.runStart)) cardioToggle();
+    else if (id === 'cfinish') cardioFinish(true);
+    return;
+  }
+  if (a.step === 'done') { if (id === 'finish') saveLog(); return; }
+  if (a.step !== 'ex') return;
+  askDue(); // a deadline that passed while the phone slept
+  const it = a.items[a.idx];
+  if (id === 'setdone') watchSet(a, it);
   else if (id === 'skiprest') clearRest();
   else if (id === 'rest+30' && $('.restbar')) { const b = $('.restbar [data-r="15"]'); b?.click(); b?.click(); }
-  else if (id === 'nextex') finishEx();
+  else if (id === 'nextex') finishEx(true);
+}
+// "Done set" from the watch: same as ticking the next open set on the phone (PR pop, supersets, rest), and the
+// last set moves on by itself (like the phone's auto-advance) — the feel question then runs alongside the rest.
+function watchSet(a, it) {
+  const i = it.sets.findIndex(x => !x.done); if (i < 0) return notif();
+  const st = it.sets[i]; mutate(() => { st.done = true; }); haptic(25); checkPR(it, st);
+  const pi = partner(a, a.idx), p = pi != null ? a.items[pi] : null;
+  if (p && pending(p) && !st.warm) { if (a.idx < pi) clearRest(); else startRest(it.rx.rest); mutate(() => { a.idx = pi; }); return draw(); }
+  refreshSets();
+  if (!it.sets.every(x => x.done)) startRest(st.warm ? 45 : it.rx.rest); else finishEx(true);
+}
+function askTick() {
+  const a = ac(); if (!a) return;
+  if (a.ask && !a.ask.rest) askDue();
+  if (a.note && a.note.until <= Date.now()) { mutate(() => { delete a.note; }); notif(); }
 }
 function draw() {
   const a = ac(); if (!a || !ov) return;
   fig?.destroy(); fig = null; clearInterval(holdT);
   if (a.step === 'intro') return drawIntro(a);
   if (a.step === 'cardio') return drawCardio(a);
-  if (a.step === 'done') return drawDone(a);
+  if (a.step === 'done') { drawDone(a); return notif(); }
   drawEx(a);
   ov.scrollTop = 0; notif();
 }
@@ -175,7 +250,7 @@ function checkPR(it, st) {
   document.body.appendChild(el); setTimeout(() => el.remove(), 3200);
   haptic([30, 50, 30, 50, 90]); if (getState().settings.sound) beep(1175, .09, 3); confetti();
 }
-function autoNext(it) { setTimeout(() => { const a = ac(); if (!a || !ov || a.step !== 'ex' || a.items[a.idx] !== it || !it.sets.every(x => x.done) || document.querySelector('.sheet')) return; finishEx(); }, 750); }
+function autoNext(it) { setTimeout(() => { const a = ac(); if (!a || !ov || a.step !== 'ex' || a.items[a.idx] !== it || !it.sets.every(x => x.done) || document.querySelector('.sheet') || a.ask) return; finishEx(); }, 750); }
 
 function onClick(e) {
   const b = e.target.closest('[data-w]'); if (!b) return;
@@ -198,7 +273,7 @@ function onClick(e) {
   }
   if (w === 'check') {
     const row = b.closest('.setrow'), i = +row.dataset.i, st = it.sets[i];
-    mutate(() => { st.done = !st.done; });
+    mutate(() => { st.done = !st.done; a.viaWatch = false; });
     if (!st.done) { refreshSets(); notif(); return; }
     haptic(25); checkPR(it, st);
     const pi = partner(a, a.idx), p = pi != null ? a.items[pi] : null;
@@ -214,7 +289,7 @@ function onClick(e) {
   if (w === 'addset') { const l = it.sets[it.sets.length - 1] || { w: it.base?.w || 0, r: it.rx.hi }; mutate(() => it.sets.push({ w: l.w, r: l.r, done: false })); return refreshSets(); }
   if (w === 'skip') { mutate(() => { it.skipped = true; }); clearRest(); return nextEx(); }
   if (w === 'prev') { mutate(() => { a.idx--; }); clearRest(); return draw(); }
-  if (w === 'next') { const pi = partner(a, a.idx); if (pi != null && pending(a.items[pi]) && !it.sets.every(x => x.done)) { mutate(() => { a.idx = pi; }); return draw(); } return finishEx(); }
+  if (w === 'next') { const pi = partner(a, a.idx); if (pi != null && pending(a.items[pi]) && !it.sets.every(x => x.done)) { mutate(() => { a.idx = pi; }); return draw(); } mutate(() => { a.viaWatch = false; }); return finishEx(); }
   if (w === 'swap') return swap(it);
   if (w === 'upg') return upgrade(it);
   if (w === 'note') return noteSheet(it);
@@ -229,19 +304,79 @@ function onClick(e) {
   if (w === 'cswap') return cardioSwap();
 }
 
-function finishEx() {
+// watch: the move came from the watch / a notification button (phone likely in a pocket). Then the feel question never
+// blocks: the workout moves on to the next exercise with a rest, the question is shown on the watch (and as a sheet on
+// the phone) and is counted as "Just right" when that rest ends unanswered (or after ASK_MS when nothing follows).
+// From the phone it stays the blocking sheet it always was, with ASK_MS as a safety net.
+function finishEx(watch = false) {
   const a = ac(), it = a.items[a.idx], ex = EX[it.id];
   const worked = it.sets.some(x => x.done && !x.warm);
   clearRest();
-  const pi = partner(a, a.idx), p = pi != null ? a.items[pi] : null;
+  if (a.ask) answerFeel('good', 'default'); // an older question still open: settle it before the next one
   if (!worked) return nextEx();
-  if (ex.kind !== 'reps' || isBWx(ex)) { mutate(() => { setSeen(it.id); }); return nextEx(); } // feel only drives rep-based loads
-  const sh = sheet(`<h2 style="margin-bottom:4px">How did ${p ? 'that superset' : 'that'} feel?</h2><p class="muted small" style="margin-bottom:14px">I'll use this to set your next weight.</p><div class="feel"><button data-f="easy"><span>😌</span>Too easy</button><button data-f="good"><span>💪</span>Just right</button><button data-f="hard"><span>🥵</span>Too hard</button></div><div class="row" style="margin-top:8px"><button class="btn ghost" data-f="more">+ One more set</button><button class="btn ghost" data-f="">Skip</button></div>`);
-  sh.el.onclick = e => {
-    const bt = e.target.closest('[data-f]'); if (!bt) return;
-    if (bt.dataset.f === 'more') { const l = it.sets[it.sets.length - 1]; mutate(() => it.sets.push({ w: l.w, r: l.r, done: false })); sh.close(); return refreshSets(); }
-    mutate(() => { it.feel = bt.dataset.f || null; if (p && !p.feel && EX[p.id].kind === 'reps' && !isBWx(EX[p.id])) p.feel = it.feel; setSeen(it.id); }); haptic(12); sh.close(); setTimeout(nextEx, 200);
-  };
+  const needFeel = ex.kind === 'reps' && !isBWx(ex); // feel only drives rep-based loads
+  if (!needFeel) mutate(() => { setSeen(it.id); });
+  const pi = partner(a, a.idx), ss = pi != null;
+  if (!watch) {
+    if (!needFeel) return nextEx();
+    mutate(() => { a.ask = { kind: 'lift', idx: a.idx, ss, at: Date.now(), until: Date.now() + ASK_MS, block: true }; });
+    feelSheet(a.ask); return notif();
+  }
+  if (needFeel) mutate(() => { a.ask = { kind: 'lift', idx: a.idx, ss, at: Date.now() }; });
+  const j = nextIdx(a);
+  if (j == null) { mutate(() => { a.step = 'done'; if (a.ask) a.ask.until = Date.now() + ASK_MS; }); draw(); }
+  else { mutate(() => { a.idx = j; }); draw(); startRest(it.rx.rest || 60); if (a.ask) mutate(() => { a.ask.rest = true; }); notif(); }
+  if (a.ask) feelSheet(a.ask);
+}
+// The phone's "How did that feel?" sheet for the open question (a.ask). Closing it unanswered only drops a blocking
+// (phone-mode) question, like before; a watch-mode question stays open on the watch until answered or defaulted.
+function feelSheet(q) {
+  closeFeel();
+  const a = ac();
+  if (q.kind === 'cardio') {
+    const sh = feelSh = sheet(`<h2 style="margin-bottom:4px">${q.mins} min done!</h2><p class="muted small" style="margin-bottom:14px">How was the effort?</p><div class="feel"><button data-f="easy"><span>😌</span>Easy</button><button data-f="good"><span>💪</span>Just right</button><button data-f="hard"><span>🥵</span>Hard</button></div>`, { onClose: () => feelClosed(sh, q) });
+    sh.el.classList.add('feel-sheet');
+    sh.el.onclick = e => { const b = e.target.closest('[data-f]'); if (b) answerFeel(b.dataset.f, 'phone'); };
+    return;
+  }
+  const nm = q.block ? (q.ss ? 'that superset' : 'that') : EX[a.items[q.idx].id].name;
+  const sh = feelSh = sheet(`<h2 style="margin-bottom:4px">How did ${C.esc(nm)} feel?</h2><p class="muted small" style="margin-bottom:14px">I'll use this to set your next weight.${q.block ? '' : ' You can also answer on your watch.'}</p><div class="feel"><button data-f="easy"><span>😌</span>Too easy</button><button data-f="good"><span>💪</span>Just right</button><button data-f="hard"><span>🥵</span>Too hard</button></div><div class="row" style="margin-top:8px"><button class="btn ghost" data-f="more">+ One more set</button><button class="btn ghost" data-f="">Skip</button></div>`, { onClose: () => feelClosed(sh, q) });
+  sh.el.classList.add('feel-sheet');
+  sh.el.onclick = e => { const bt = e.target.closest('[data-f]'); if (bt) answerFeel(bt.dataset.f, 'phone'); };
+}
+function feelClosed(sh, q) {
+  if (feelSh !== sh) return; feelSh = null;
+  const a = ac(); if (a?.ask !== q || !q.block) return;
+  mutate(() => { delete a.ask; }); notif();
+}
+function closeFeel() { const sh = feelSh; feelSh = null; sh?.close(); }
+// how: 'phone' (sheet) | 'watch' (watch / notification button) | 'default' (no answer in time → "Just right")
+function answerFeel(f, how) {
+  const a = ac(), q = a?.ask; if (!q) return;
+  if (q.kind === 'cardio') return cardioLog(a, q, f in FEEL ? f : 'good', how);
+  const it = a.items[q.idx]; if (!it) { mutate(() => { delete a.ask; }); return notif(); }
+  closeFeel();
+  if (f === 'more') { // phone sheet only: back to that exercise for one more set
+    const l = it.sets[it.sets.length - 1];
+    mutate(() => { it.sets.push({ w: l.w, r: l.r, done: false }); delete a.ask; a.idx = q.idx; a.step = 'ex'; });
+    if (q.block) { refreshSets(); return notif(); }
+    clearRest(); return draw();
+  }
+  const v = f in FEEL ? f : null, pi = partner(a, q.idx), p = pi != null ? a.items[pi] : null;
+  mutate(() => {
+    it.feel = v; if (p && !p.feel && EX[p.id].kind === 'reps' && !isBWx(EX[p.id])) p.feel = v; setSeen(it.id); delete a.ask;
+    if (how !== 'phone') a.note = { text: how === 'default' ? 'No answer — counted as “Just right”' : 'Saved: ' + FEEL[v], until: Date.now() + (how === 'default' ? 12e3 : 4e3) };
+  });
+  haptic(12);
+  if (how === 'default') toast(`${EX[it.id].name}: no answer — counted as “Just right”`);
+  if (q.block) setTimeout(() => { const b = ac(); if (b === a && b.step === 'ex' && b.idx === q.idx && !b.ask) nextEx(); }, 200);
+  else notif();
+}
+// Deadline check: a question tied to a rest is due once that rest is over (ended, skipped); others after `until`.
+function askDue() {
+  const a = ac(), q = a?.ask; if (!q) return false;
+  if (q.rest ? restEnd && restEnd > Date.now() : !(q.until && Date.now() >= q.until)) return false;
+  answerFeel('good', 'default'); return true;
 }
 const setSeen = id => { const s = getState(); (s.seen = s.seen || {})[id] = true; };
 function nextEx() {
@@ -287,7 +422,7 @@ function incSheet(it) {
 }
 
 // ----- rest timer -----
-function clearRest() { clearInterval(restT); $('.restbar')?.remove(); restCancel(); const had = restEnd; restEnd = null; if (had && ov) notif(); }
+function clearRest() { clearInterval(restT); $('.restbar')?.remove(); restCancel(); const had = restEnd; restEnd = null; if (had && ov) { if (!askDue()) notif(); } }
 function startRest(secs) {
   clearRest();
   const el = document.createElement('div'); el.className = 'restbar';
@@ -296,7 +431,7 @@ function startRest(secs) {
   document.body.appendChild(el); restNotify(secs); restEnd = end; notif();
   const tick = () => {
     const left = Math.ceil((end - Date.now()) / 1000);
-    if (left <= 0) { clearInterval(restT); const t = $('#rt'); if (t) { t.textContent = 'Go!'; } if (getState().settings.sound) beep(988, .18, 2); if (getState().settings.vibrate) buzz([200, 80, 200]); restCancel(); restEnd = null; notif(); setTimeout(() => el.remove(), 1800); return; }
+    if (left <= 0) { clearInterval(restT); const t = $('#rt'); if (t) { t.textContent = 'Go!'; } if (getState().settings.sound) beep(988, .18, 2); if (getState().settings.vibrate) buzz([200, 80, 200]); restCancel(); restEnd = null; if (!askDue()) notif(); setTimeout(() => el.remove(), 1800); return; }
     const t = $('#rt'); if (t) t.textContent = C.mmss(left);
     if (left <= 3 && left > 0 && getState().settings.sound) beep(660, .06);
   };
@@ -331,6 +466,7 @@ function drawCardio(a) {
   clearInterval(cardioT);
   const upd = () => { const e = c.elapsed + (c.runStart ? (Date.now() - c.runStart) / 1000 : 0); const t = $('#ct'); if (t) t.textContent = C.mmss(e); if (c.runStart && e >= c.mins * 60 && !c.beeped) { c.beeped = true; beep(988, .2, 3); haptic([300, 100, 300]); toast('Target reached — great job!'); } };
   cardioT = setInterval(upd, 500);
+  notif();
 }
 function cardioToggle() { const a = ac(), c = a.cardio; mutate(() => { if (c.runStart) { c.elapsed += (Date.now() - c.runStart) / 1000; c.runStart = null; } else c.runStart = Date.now(); }); drawCardio(a); }
 function cardioSwap() {
@@ -338,11 +474,19 @@ function cardioSwap() {
   const sh = sheet(`<h2 style="margin-bottom:10px">Choose cardio</h2>${[...new Set([...opts, 'brisk-walk', 'stationary-bike', 'elliptical', 'rowing-machine'])].map(id => `<button class="ex-row" data-pick="${id}"><div class="grow"><b>${EX[id].name}</b><span>${EX[id].impact === 'low' ? 'Low impact' : ''}</span></div></button>`).join('')}`);
   sh.el.onclick = e => { const b = e.target.closest('[data-pick]'); if (!b) return; mutate(() => { a.cardio.id = b.dataset.pick; }); sh.close(); drawCardio(a); };
 }
-function cardioFinish() {
-  const a = ac(), c = a.cardio; const el = c.elapsed + (c.runStart ? (Date.now() - c.runStart) / 1000 : 0);
-  const mins = Math.max(1, Math.round(el / 60));
-  const sh = sheet(`<h2 style="margin-bottom:4px">${mins} min done!</h2><p class="muted small" style="margin-bottom:14px">How was the effort?</p><div class="feel"><button data-f="easy"><span>😌</span>Easy</button><button data-f="good"><span>💪</span>Just right</button><button data-f="hard"><span>🥵</span>Hard</button></div>`);
-  sh.el.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; sh.close(); mutate(st => { st.logs.push({ id: Date.now().toString(36), d: C.dayKey(), type: 'cardio', sessionKey: 'cardio', name: EX[c.id].name, mins, feel: b.dataset.f, durationSec: Math.round(el), exercises: [], volume: 0 }); st.active = null; }); confetti(); haptic([30, 40, 30]); toast(`${mins} min logged ✓`); close(); };
+// Effort question, then the log is saved. From the watch it never blocks: unanswered after ASK_MS → "Just right".
+function cardioFinish(watch = false) {
+  const a = ac(), c = a.cardio;
+  if (a.ask) { if (!feelSh) feelSheet(a.ask); return notif(); }
+  const el = cardioEl(c), mins = Math.max(1, Math.round(el / 60));
+  mutate(() => { a.ask = { kind: 'cardio', at: Date.now(), until: Date.now() + ASK_MS, mins, el: Math.round(el), block: !watch }; if (watch) a.viaWatch = true; });
+  feelSheet(a.ask); notif();
+}
+function cardioLog(a, q, f, how) {
+  const c = a.cardio; closeFeel();
+  mutate(st => { st.logs.push({ id: Date.now().toString(36), d: C.dayKey(), type: 'cardio', sessionKey: 'cardio', name: EX[c.id].name, mins: q.mins, feel: f, durationSec: q.el, exercises: [], volume: 0 }); st.active = null; });
+  confetti(); haptic([30, 40, 30]); toast(how === 'default' ? `${q.mins} min logged ✓ (effort counted as “Just right”)` : `${q.mins} min logged ✓`);
+  pushWidgets(true); close();
 }
 
 // ----- summary -----
@@ -372,9 +516,10 @@ function drawDone(a) {
   confetti(); haptic([40, 60, 40]);
 }
 function saveLog() {
+  if (ac()?.ask) answerFeel('good', 'default'); // last exercise's feel still open (watch flow): default it first
   const a = ac(), sm = summarize(a), rd = readiness(a.rdy);
   mutate(st => { st.logs.push({ id: Date.now().toString(36), d: C.dayKey(), type: 'lift', sessionKey: a.key, name: a.name, durationSec: Math.round((Date.now() - a.started) / 1000), exercises: sm.exs, volume: Math.round(sm.vol), prs: sm.prs, week: a.week, ...(rd && rd.mode !== 'normal' ? { rdy: rd.mode } : {}) }); st.active = null; });
-  toast('Workout saved ✓'); close();
+  toast('Workout saved ✓'); pushWidgets(true); close();
 }
 async function menu() {
   const sh = sheet(`<h2 style="margin-bottom:12px">Workout</h2><button class="btn sec" data-m="pause" style="margin-bottom:10px">Pause & exit (resume later)</button><button class="btn danger" data-m="discard" style="margin-bottom:10px">Discard workout</button><button class="btn ghost" data-m="x">Keep going</button>`);

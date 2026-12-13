@@ -38,7 +38,9 @@ object ForgeWorkout {
         val setLabel: String,
         val restEndsAt: Long?,
         val actions: List<Pair<String, String>>,
-        val ongoing: Boolean
+        val ongoing: Boolean,
+        /** Cardio: count-up chronometer from this time (null = not running). */
+        val timerStart: Long? = null
     ) {
         companion object {
             fun from(o: JSONObject): Spec {
@@ -50,6 +52,8 @@ object ForgeWorkout {
                 }.take(3)
                 val rest = if (o.isNull("restEndsAtEpochMs")) null
                 else (o.opt("restEndsAtEpochMs") as? Number)?.toLong()
+                val timer = if (o.isNull("timerStartEpochMs")) null
+                else (o.opt("timerStartEpochMs") as? Number)?.toLong()
                 return Spec(
                     o.optString("title", "Workout"),
                     o.optString("exercise", ""),
@@ -57,7 +61,8 @@ object ForgeWorkout {
                     o.optString("setLabel", ""),
                     rest,
                     actions,
-                    o.optBoolean("ongoing", true)
+                    o.optBoolean("ongoing", true),
+                    timer
                 )
             }
         }
@@ -117,6 +122,11 @@ object ForgeWorkout {
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setSubText("Rest")
+        } else if (spec.timerStart != null && spec.timerStart > 0L) {
+            b.setWhen(spec.timerStart)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(false)
         } else {
             b.setShowWhen(false)
             if (spec.detail.isNotBlank()) b.setSubText(spec.detail)

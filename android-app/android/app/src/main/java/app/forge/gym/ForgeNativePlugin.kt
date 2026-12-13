@@ -47,6 +47,7 @@ class ForgeNativePlugin : Plugin() {
     override fun load() {
         current = WeakReference(this)
         ForgeWear.appAlive = true
+        ForgeWear.clearStartPrompt(context)
         try {
             ForgeWear.publish(context, force = true)
         } catch (_: Exception) {
@@ -182,6 +183,7 @@ class ForgeNativePlugin : Plugin() {
     fun consumeQuickActions(call: PluginCall) {
         val ret = JSObject()
         ret.put("actions", JSArray(ForgeQuick.consume(context).toString()))
+        ForgeWear.clearStartPrompt(context) // a queued watch "Start" (if any) is being applied now
         call.resolve(ret)
     }
 

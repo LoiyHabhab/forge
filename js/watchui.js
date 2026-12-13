@@ -12,7 +12,7 @@ function statusHTML(st) {
   if (!st.connected) return { chip: '<span class="chip">Not connected</span>', text: 'No watch is connected right now. Check Bluetooth and the Galaxy Wearable app.' };
   const name = st.watchName ? `<b>${String(st.watchName).replace(/[<>&"]/g, '')}</b>` : 'Your watch';
   if (!st.appInstalled) return { chip: '<span class="chip warn">App not installed</span>', text: `${name} is connected, but the Forge watch app isn't on it yet — see the steps below.` };
-  return { chip: '<span class="chip good">Connected ✓</span>', text: `${name} has Forge. Open it on the watch during a workout: current exercise, sets, rest ring, Done set / Skip rest, and +250 ml water.`, ok: true };
+  return { chip: '<span class="chip good">Connected ✓</span>', text: `${name} has Forge. Run a whole workout from the watch: <b>Start</b> today's session, Done set / Skip rest with a rest ring, answer “how did it feel?”, then <b>Save &amp; finish</b> — the phone can stay in your pocket with Forge open in the background. Also +250 ml water.`, ok: true };
 }
 
 const STEPS = `<ol class="wt-steps small">

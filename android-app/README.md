@@ -109,7 +109,7 @@ Both file calls also accept `base64` instead of `text` for binary files (progres
 | `showWorkout(w)` / `updateWorkout(w)` | `{shown: boolean}` (`false` = notifications not allowed) |
 | `hideWorkout()` | `{}` |
 | `consumeActions()` | `{actions: [{id, at}]}`: workout-notification / watch taps that no live listener received (last 6 h), oldest first; clears the queue |
-| `consumeQuickActions()` | `{actions: [{id: 'water', at}]}`: Quick-log widget taps since the last call, oldest first; clears the queue (separate from the workout queue) |
+| `consumeQuickActions()` | `{actions: [{id: 'water' \| 'startToday', at}]}`: Quick-log widget taps (and the watch's idle **Start**) since the last call, oldest first; clears the queue (separate from the workout queue) and the "Start your workout" phone notification |
 
 Events (`ForgeNative.addListener(name, cb)`):
 - `route` → `{route}` when a widget or launcher shortcut is tapped while the app is already running (otherwise use `getLaunchRoute()` on start).
@@ -118,12 +118,15 @@ Events (`ForgeNative.addListener(name, cb)`):
   even if the app is killed right after.
 - `workoutAction` → `{id, at}` when a workout notification button is tapped (phone or watch) and a JS listener is
   registered (the workout screen is open). Otherwise the tap is queued for `consumeActions()` instead — never both, so a
-  tap is applied exactly once. Queued taps older than 6 h are dropped.
+  tap is applied exactly once. Queued taps older than 6 h are dropped. The web app additionally ignores any tap whose
+  `at` is not newer than the last applied one (`active.actAt`) or older than the workout, so a tap is applied once
+  even if an older APK delivers it twice.
 
 **Widget data** (`setWidgetData`):
 `{name, streak, trainedToday, todayTitle, todaySub, todayType: 'lift'|'cardio'|'rest', todayDone, todayRoute,
 week: [7 × {l: 'M', s: 'done'|'planned'|'rest'|'today'|'missed'}], steps, stepsGoal, goalPct (0..1), weightText,
-water (litres today), waterGoal, activeWorkout}`.
+water (litres today), waterGoal, activeWorkout, startLabel}`. `startLabel` (watch idle screen): `'Start <session name>'`,
+`'Start cardio'`, `'Resume workout'` while one is unfinished, or `null` (rest day / today's session already logged).
 Widgets: **Streak** (2×2, animated mascot "Blaze", 8 frames at 250 ms: grey "ready?" at 0, celebrating when
 `trainedToday`, otherwise curling a dumbbell during the day and sleepy from 18:00 with "Train today to keep it!";
 champion belt from a 7-day streak, crown + gold glow from 30) and **Today** (4×2: title/sub, week dots, steps ring,
@@ -140,8 +143,13 @@ home screen is visible and the screen is on (the platform stops it otherwise). M
 `res/drawable-nodpi` and writes `MascotFrames.kt`; run it locally (needs Pillow + Playwright) and commit the output.
 
 **Workout notification** `w` = `{title, exercise, detail, setLabel, restEndsAtEpochMs: number|null,
-actions: [{id, label}] (max 3), ongoing?: boolean (default true)}`. Silent channel `workout`; when
-`restEndsAtEpochMs` is in the future it shows a self-ticking countdown. Tapping the body opens the
+actions: [{id, label}] (notification: first 3; watch: up to 4), ongoing?: boolean (default true), phase?, note?,
+summary?, timerStartEpochMs?, timerElapsedMs?}`. Silent channel `workout`; when
+`restEndsAtEpochMs` is in the future it shows a self-ticking countdown; `timerStartEpochMs` (cardio) a count-up.
+`phase`: `ex` (sets/rest: `setdone`, `skiprest`, `rest+30`, `nextex`) · `feel` ("How did X feel?": `feel:easy`,
+`feel:good`, `feel:hard`, + `skiprest` while resting) · `done` (`summary: {mins, sets, volume, prs}`, `finish` = Save) ·
+`cardio` (`cstart`/`cpause`, `cfinish`). `note`: a short confirmation for the watch (e.g. "No answer — counted as “Just
+right”"). Notification buttons and watch buttons are the same ids and go through the same `workoutAction` path. Tapping the body opens the
 app. Galaxy Watch shows it through normal notification mirroring (and the Forge watch app, below, shows the same data); Wear OS usually
 does not mirror *ongoing* notifications, so pass `ongoing: false` if it doesn't appear on the watch.
 
@@ -163,29 +171,62 @@ below and a download link to `forge-wear.apk`.
 newer). CI builds it as **forge-wear.apk**, signed with the same throwaway key and with the same applicationId
 (`app.forge.gym`) as the phone APK; the Wearable Data Layer only connects apps that match on both.
 
-- **During a workout** (whenever the phone shows its "workout in progress" notification): workout name and exercise
-  x/y, current exercise, set x/y with target weight × reps, a rest ring around the screen edge with a big countdown,
-  and buttons **Done set ✓**, **Skip rest**, **+30 s** and **Next ›**. The watch buzzes when the rest ends and keeps
-  its screen on during a rest while the app is open.
-- **Otherwise**: today's plan (or rest day), streak, steps vs goal and water with a **+250 ml** button.
-- **Tile** "Forge workout": current exercise and set (plus the clock time the rest ends) or today's plan, streak and
-  steps; tap opens the app. Static text only (no live countdown in the tile). No watch-face complication.
-- **Banner** "Open Forge on phone" when the Forge phone app is not running (taps are still saved and applied when you
-  open it), "Phone not connected" when no phone is reachable, "No answer" if a tap got no update within 5 s, and
-  "… to refresh" when the snapshot is from an earlier day.
+A whole workout can be done from the watch with the phone in a pocket (Forge open in the background):
 
-**Transport** (`app/.../ForgeWear.kt` ↔ `wear/.../WatchState.kt`), no new contract for the web app:
-- Phone → watch: one DataItem `/forge/state`, key `json` = `{v, ts, appAlive, workout, today}`. `workout` is exactly
+- **Idle**: today's plan (or rest day), streak, steps vs goal, water with **+250 ml**, and a **▶ Start Full Body A** /
+  **▶ Start cardio** button (**▶ Resume workout** while one is unfinished; hidden on rest days and once today's session
+  is logged). After saving it shows **Done today ✓**.
+- **Start** (`startToday`): the phone starts today's workout exactly like the Today screen's Start button, minus the
+  blocking screens — no readiness check-in (a check-in already done today still applies), no warm-up gate (warm-up
+  sets are still in the list), cardio timer running — and pushes the first set to the watch at once. Resume skips the
+  check-in screen too.
+- **Sets** (phase `ex`): workout name and exercise x/y, current exercise, set x/y with target weight × reps, a rest ring
+  around the screen edge with a big countdown, **Done set ✓**, **Skip rest**, **+30 s**, **Next ›**. The last set of an
+  exercise moves on by itself (like the phone's auto-advance) and starts the rest before the next exercise.
+- **How did it feel?** (phase `feel`): **💪 Just right / 😌 Too easy / 🥵 Too hard** on the watch while that rest runs,
+  plus the usual sheet on the phone. Either answer closes the other. Unanswered when the rest ends (or is skipped) it
+  is counted as **Just right** (`good`, which the progression engine treats like no signal — never a weight jump) and
+  the watch says so. After the last exercise (no rest) the default applies after 90 s or on Save. When the last set was
+  ticked *on the phone*, the phone keeps its old blocking sheet; the watch mirrors it, and it defaults after 90 s.
+- **Done** (phase `done`): "Workout complete 🎉", minutes · sets · volume · PRs, **Save & finish** — the same `saveLog()`
+  as the phone's Save button (same log entry: sets, feel, volume, PRs, week, readiness flag; streak/milestones and
+  Health Connect write-back follow from the log as usual). No Discard on the watch (use the phone).
+- **Cardio** (phase `cardio`): count-up timer, **Pause / Resume**, **Finish** → effort question (same default rules).
+- **Tile** "Forge workout": current exercise and set (plus the clock time the rest ends), "how did it feel?", "complete —
+  tap to save", or today's plan, streak, steps and the Start label; tap opens the app. Static text only (no live
+  countdown in the tile). No watch-face complication.
+- **Banner** "Open Forge on phone" when the Forge phone app is not running (taps are still saved and applied when you
+  open it), "Tap “Start workout” on your phone" after a Start the phone could not apply by itself, "Phone not connected"
+  when no phone is reachable, "No answer" if a tap got no update within 5 s, and "… to refresh" when the snapshot is
+  from an earlier day.
+
+**Transport** (`app/.../ForgeWear.kt` ↔ `wear/.../WatchState.kt`):
+- Phone → watch: one DataItem `/forge/state`, key `json` = `{v, ts, appAlive, workout, today, notice}`. `workout` is
   the payload JS passes to `showWorkout`/`updateWorkout` (`null` after `hideWorkout`); `today` is the widget snapshot
-  from `setWidgetData` (+ water taps not applied yet, + the day it was saved). Published on every change, on app start
-  and when the app's bridge is destroyed (`appAlive: false`). DataItems persist, so the watch shows the last state
-  even when the phone app is closed.
+  from `setWidgetData` (+ water taps not applied yet, + the day it was saved, + `startLabel`, `activeWorkout`);
+  `notice` is a 2-minute message (see Start). Published on every change, on app start and when the app's bridge is
+  destroyed (`appAlive: false`). DataItems persist, so the watch shows the last state even when the phone app is
+  closed. On Save the web app pushes the widget snapshot *before* hiding the workout, so the watch goes straight to
+  "Done today ✓".
 - Watch → phone: messages `/forge/action` (payload = action id) and `/forge/hello` (on every watch-app resume; the
   phone re-publishes, which also refreshes `appAlive`). `ForgeWearListenerService` (started by Play services even if
-  the app is closed) routes `setdone | skiprest | rest+30 | nextex` into the **workout-notification path**: the
-  `workoutAction` event if the workout screen is listening, otherwise the `consumeActions()` queue (never both).
-  `water` goes into the **Quick-log widget path** (queued + `quickAction` → `consumeQuickActions()`), so it is
-  credited exactly once to the day of the tap. The web app needed no changes for this.
+  the app is closed) routes `setdone | skiprest | rest+30 | nextex | feel:* | finish | cstart | cpause | cfinish` into
+  the **workout-notification path**: the `workoutAction` event if the workout screen is listening, otherwise the
+  `consumeActions()` queue (never both). `water` and `startToday` go into the **Quick-log widget path** (queued +
+  `quickAction` → `consumeQuickActions()`), so they are applied exactly once (`startToday` also once per tap via
+  `s.watchAt`, and ignored when older than 30 min).
+- **Start when the app is not running:** Android 10+ does not let a background service (the Wear listener) open an
+  Activity, so the phone cannot bring Forge up by itself. If the web app is not alive and listening, the tap stays
+  queued, the phone posts a heads-up notification **"Start your workout ⌚ — Tap to open Forge"** (Reminders channel,
+  auto-dismissed after 30 min, removed when the app starts) and the watch shows "Tap “Start workout” on your phone".
+  Opening Forge (from that notification or anyhow within 30 min) starts the workout and the watch takes over. Without
+  notification permission the watch says "Open Forge on your phone to start".
+- **Background limits (honest):** everything after Start needs the Forge WebView to stay alive in the background.
+  There is no foreground service, so a phone that kills or freezes background apps (Samsung "Sleeping/Deep sleeping
+  apps", battery optimisation, Android's cached-app freezer) can delay taps until Forge is opened again; nothing is
+  lost (taps are queued and applied once, in order), but the watch then shows "No answer"/"Open Forge on phone".
+  Settings → Reminders → "Reminders not arriving?" (battery: unrestricted) helps. Timers in a backgrounded WebView can
+  be throttled, so a "Just right" default may only be applied at the next watch tap — that tap applies it first.
 - Without Google Play services or a paired watch every call fails quietly. The phone notification is still mirrored
   to the watch as before, so with the app installed you may see both; that's expected.
 
@@ -213,7 +254,12 @@ step 5 (pairing is usually remembered; `-r` keeps the app's data). Update the ph
 ### What is verified where (watch)
 
 CI compiles and signs the watch APK (`:wear:assembleRelease`, separate job; a failing watch build does not block the
-phone APK or the Pages deploy). The Settings card is tested in Chromium with a mocked `ForgeNative`. **Nothing of the
+phone APK or the Pages deploy). The Settings card is tested in Chromium with a mocked `ForgeNative`. The web side of the
+watch-only workout is tested by `dev/test-watch-flow.mjs` (Chromium, mocked `ForgeNative` that routes taps like
+`ForgeWear.kt`, fake clock): Start → every set → feel answered on the watch / on the phone / defaulted when the rest
+ends → Save & finish, asserting the saved log equals the same workout done on the phone, no sheet left open, duplicate
+and replayed taps applied once, the queued Start on app launch (and ignored after 30 min), Resume past the check-in,
+the phone-mode sheet mirrored and defaulted, and a cardio day. **Nothing of the
 watch app has run on a real watch or emulator yet**: Data Layer delivery, the listener services waking up, the layout
 on a round 40/44 mm screen, the haptic, the tile and the adb install steps all need an on-device check.
 
