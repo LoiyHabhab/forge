@@ -148,6 +148,8 @@ function evalTube(T, out, o, pts, h, ts, tw, rs) {
 /* ---------- anatomy ---------- */
 const P_SKIN = [C.skin[0], C.skin[1], C.skin[2], M_SKIN], P_SHORT = [...C.shorts, M_CLOTH], P_SHIRT = [...C.shirt, M_CLOTH];
 const SHIRT_HEM = 7.5, SHORT_HEM = 16.5, SOCK = 27.2;
+// skin over a joint (elbow, knee cap) is a little darker and redder: k = 0..1
+const tint = k => [C.skin[0] * (1 - .1 * k), C.skin[1] * (1 - .2 * k), C.skin[2] * (1 - .22 * k)];
 function torsoSpec() {
   return {
     type: 'T', seg: 30, nj: 0,
@@ -167,7 +169,13 @@ function torsoSpec() {
         + .6 * gs(back - .62, .4) * gs(t - 37, 5)                                                // shoulder blades
         + .5 * gs(back - .5, .45) * gs(t - 46.5, 2.6)                                            // upper traps
         + .28 * gs(A - .3, .16) * (gs(t - 27, 2.2) + gs(t - 21.5, 2.2) + gs(t - 16, 2.2)) - .2 * gs(A, .08) * sm(12, 18, t) * (1 - sm(28, 33, t)); // abs
-      if (t > SHIRT_HEM) d = d * .8 + .32 + .45 * (1 - sm(SHIRT_HEM, SHIRT_HEM + 7, t));          // fitted tank, slightly loose at the hem
+      if (t > SHIRT_HEM) {
+        d = d * .8 + .32 + .45 * (1 - sm(SHIRT_HEM, SHIRT_HEM + 7, t));                           // fitted tank, slightly loose at the hem
+        // soft drape folds in the fabric around the waist and flanks (real geometry, so they catch the light); none along the spine,
+        // where the back lies on pads, and none across the chest
+        const side = 1 - gs(back, .8), low = 1 - sm(24, 33, t);
+        d += side * low * (.4 * Math.sin(a * 4 + t * .52) * gs(t - 13.5, 6.5) + .26 * Math.sin(a * 3 - t * .74 + 1.3) * gs(t - 21, 6));
+      }
       else d += .25;
       return d;
     },
@@ -220,7 +228,7 @@ function armSpec(mir) {
       { L: 20.4, n: 11, cap1: 1.2, keys: [k(0, 3.8, 4.0, 4.1, 4.0), k(4, 4.25, 3.8, 4.45, 4.2), k(9, 3.8, 3.5, 3.9, 3.8), k(15, 2.8, 2.7, 3.1, 3.0), k(20.4, 2.0, 2.0, 2.8, 2.8, 2.4)] },
     ],
     bump: (b, t, a) => b === 0 ? .35 * gs(t - 15, 5) * gs(a, .8) + .3 * gs(t - 13, 6) * gs(PI - Math.abs(a), .9) : 0,
-    paint: () => [...P_SKIN, -1, 0],
+    paint: (b, t, a) => [...tint(gs(PI - Math.abs(a), 1.1) * (b === 0 ? gs(t - 27, 3) : gs(t, 3))), M_SKIN, -1, 0], // elbow
   };
 }
 // leg: e1 = flexion side (hamstrings / calf), e2 = hinge axis (medial on the right leg)
@@ -234,10 +242,10 @@ function legSpec(mir) {
     ],
     bump(b, t, a) {
       const back = Math.abs(a), front = PI - back;
-      if (b === 0) return (t < SHORT_HEM ? .5 : 0) + .45 * gs(front, .5) * gs(t - 34.6, 2.4) + .3 * gs(front - .5, .4) * gs(t - 27, 5);
+      if (b === 0) return (t < SHORT_HEM ? .5 + .2 * Math.sin(a * 3 + t * .85) * sm(3, 9, t) * (1 - gs(back, .7)) : 0) + .45 * gs(front, .5) * gs(t - 34.6, 2.4) + .3 * gs(front - .5, .4) * gs(t - 27, 5); // shorts: looser, with folds (not under the thigh, which rests on seats)
       return (t > SOCK ? .28 : 0) + .4 * gs(front, .5) * gs(t - .4, 2.4) + .25 * gs(front, .25) * sm(4, 10, t) * (1 - sm(22, 30, t));
     },
-    paint: (b, t) => b === 0 && t < SHORT_HEM ? [...P_SHORT, -1, 0] : b === 1 && t > SOCK ? [...C.sock, M_CLOTH, -1, 0] : [...P_SKIN, -1, 0],
+    paint: (b, t, a) => b === 0 && t < SHORT_HEM ? [...P_SHORT, -1, 0] : b === 1 && t > SOCK ? [...C.sock, M_CLOTH, -1, 0] : [...tint(gs(PI - Math.abs(a), 1) * (b === 0 ? gs(t - 35, 3.2) : gs(t, 3.2))), M_SKIN, -1, 0], // knee cap
   };
 }
 // shoe: chain runs along the sole (under the ankle -> ball -> toe tip), e1 = up

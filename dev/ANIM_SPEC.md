@@ -122,3 +122,33 @@ transition (2D and 3D) and fails loudly on: changing limb lengths, hands / feet 
 parts under the floor, skin sunk into pads / seats / frames beyond the tolerances at the top of the script, gripping hands with
 nothing in them, floating feet, 2D hands / feet drawn away from where their props are, joints outside the 2D picture. It must
 print `all OK` before you commit animation changes. `dev/anim-test.html?ids=a,b&mid=1&mode=2d&live=0` = 2D frames with in-betweens.
+
+## Round 4: tempo, range-of-motion ghost, room, set-up callouts, performance
+**Timing (`js/fig-time.js`, shared by 2D and 3D).** A normal lift is one continuous *stroke* 0→n-1 and back (no stop at the
+in-between poses; an animation with `hold` on an interior pose, `cycle`, more than 6 poses or `stroke: false` keeps the old
+pose-to-pose stepping). `mountFigure(el, id, { tempo: '3-1-1', reps })` (the exercise's `tempo` = lower · pause · lift) makes
+the stroke take exactly that long: lowering = slow, even speed (`easeEcc`), lift = quicker with a longer settle (`easeCon`),
+the pause sits at the last pose, 0.38 s reset at the start, a 2.4 s "Rest" after `reps` reps. Without a tempo: `dur` × (n-1) per
+stroke and the first / last pose's `hold`. Which half lowers the weight: `ecc: 'out' | 'back'` on the animation, otherwise read
+from the cue of pose 0 ("Press / Push / Stand / Drive / Rise…" = the way back is the lift, so the way out is the lowering).
+Check a new animation's cue 0 against that rule or set `ecc`. Breathing follows the phase (chest fills while lowering, empties
+on the lift; free breathing for cardio / holds), the shoulder girdle rises with it, and the head tips up to ~6° after the
+moving hands (`gaze: false` on the 3D entry turns that off; pose 0 is always exactly as authored).
+**Strip under the viewer** (`makeBar` in `figure.js`, `.fig-bar` in `css/figure.css`): tempo phases in the order they happen
+with the running one filling up, rep counter (`Rep 3/10` when `reps` is given), muscle legend from the 3D entry's `mus`
+(weight ≥ .9 = main / lime, lower = helping / softer; labels: `MUS_LABEL` in `fig3d.js`). `bar: false` (or `toggle: false`) = none.
+**Ghost.** 3D: the body skinned once in the first and last pose, drawn as a rim-lit shell behind the athlete; only vertices
+that travel > ~3 units between the two are visible, and each ghost fades out while the athlete is near that pose (`ghost: false`
+on the 3D entry = none; the viewer's ghost button is remembered in `localStorage['forge.figghost']`). 2D: `.fig-ghost` outlines.
+**Set-up callouts.** An equipment item with `mk: 'label'` gets a projected chip over the picture for the first 6.5 s and on the
+pin button. The kit's `knob(P, c, r, 'Seat height')` takes the label; the weight-stack pin is tagged `Weight pin`.
+**Room + mat.** The viewer draws a dark gym room (mirror wall, baseboard, rack silhouettes, windows) behind the scene and a
+rubber mat under static equipment (`floorMat: false` = none; skipped when the scene has its own `P.col.mat` item). Nothing to
+author; keep equipment inside ±300 units of the figure so it stays in front of the walls.
+**Performance rules.** At most 2 live WebGL contexts (`MAX_LIVE`): mounting a third evicts the oldest, whose `mountFigure`
+falls back to 2D (`onEvict`). `destroy()` releases the context (`WEBGL_lose_context`). List thumbnails are static inline SVG
+(`thumbSVG`), never WebGL. Rendering stops when the viewer is off screen (IntersectionObserver, 2D and 3D) or the tab is
+hidden; resolution is capped at 2× / 0.9 Mpx and drops in steps of 25% (down to half) after a second below ~25 fps;
+`prefers-reduced-motion` stops the camera sweep. Verify with `NODE_PATH=$(npm root -g) node dev/anim-ui.mjs [--shots dir]`
+(strip, rep time vs tempo, controls, 2D fallback with and without WebGL, off-screen pause, context count while browsing every
+exercise) in addition to `dev/anim-sanity.js` and `dev/anim3d-check.js`.

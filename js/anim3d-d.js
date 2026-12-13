@@ -17,7 +17,7 @@
   const cable = (P, a, b) => P.cap(a, b, .45, P.col.cable, null, { ns: 1 });
   const grip = (P, a, b, r) => P.cap(a, b, r || 1.9, P.col.grip);
   const pulley = (P, c, r, ax) => [P.disc(c, ax || [0, 0, 1], r, 2.2, P.col.plastic, { bevel: .9 }), P.disc(c, ax || [0, 0, 1], r * .42, 2.9, P.col.chrome, { bevel: .5 })];
-  const knob = (P, c, r) => P.sph(c, r || 1.6, P.col.acc);
+  const knob = (P, c, r, mk) => P.sph(c, r || 1.6, P.col.acc, mk ? { mk } : null); // mk = set-up callout shown by the viewer ("Weight pin", "Seat height")
   // cross foot on the floor with rubber end caps
   const footZ = (P, x, hw, z0) => [rt(P, [x, FL, (z0 || 0) - hw], [x, FL, (z0 || 0) + hw], 4, 5.6), ...[1, -1].map(g => P.box([x, FL, (z0 || 0) + g * (hw + .6)], [6.6, 4.8, 3.4], 1.3, P.col.rubber))];
   const railX = (P, x0, x1, z) => [rt(P, [x0, FL, z || 0], [x1, FL, z || 0], 4, 6)];
@@ -70,7 +70,7 @@
         const y = top - rise;
         return [P.box([cx, y - Lf * pt / 2, 0], [w, Lf * pt, 25], .5, P.col.plate, { tp: [pt, 1, 0, 0] }),
           P.box([cx, y - Lf * pt - 1.2, 0], [w * .46, 2.6, 9], .8, P.col.steel), cable(P, [cx, y - Lf * pt - 2.4, 0], [cx, pulleyY + 4, 0]),
-          P.cap([cx, y - pt / 2, 12], [cx, y - pt / 2, 15.6], .8, P.col.chrome), knob(P, [cx, y - pt / 2, 16.4], 1.5)];
+          P.cap([cx, y - pt / 2, 12], [cx, y - pt / 2, 15.6], .8, P.col.chrome), knob(P, [cx, y - pt / 2, 16.4], 1.5, 'Weight pin')];
       },
     };
   }
@@ -88,7 +88,7 @@
   const roller = (P, c, hw) => [P.cap([c[0], c[1], -hw], [c[0], c[1], hw], 5, P.col.padR), ...[1, -1].map(g => P.disc([c[0], c[1], g * (hw + 4.6)], [0, 0, 1], 3.2, 1, P.col.frame2, { bevel: .4 }))];
   const AX = { z: [0, 0, 1], x: [1, 0, 0], y: [0, 1, 0] }, MED = [0, 0, -1], FWD = [1, 0, 0], BACK = [-1, 0, 0], DOWN = [0, 1, 0];
   const FLAT = (d, dir) => ({ flat: 1, pn: DOWN, dir: dir || FWD, d });
-  const seatBase = (P, xs, y, x0, x1, xf) => [P.cap([xs, y, 0], [xs, y + 10, 0], 1.8, P.col.chrome), rt(P, [xs, y + 8, 0], [xs, FL, 0], 5, 6.4), knob(P, [xs + 3.6, y + 12, 0], 1.5),
+  const seatBase = (P, xs, y, x0, x1, xf) => [P.cap([xs, y, 0], [xs, y + 10, 0], 1.8, P.col.chrome), rt(P, [xs, y + 8, 0], [xs, FL, 0], 5, 6.4), knob(P, [xs + 3.6, y + 12, 0], 1.5, 'Seat height'),
     rt(P, [x0, FL - 14, 0], [x1, FL - 14, 0], 4.4, 6.4), rt(P, [x1, FL - 14, 0], [x1, FL, 0], 4.4, 6.4), footZ(P, xf == null ? x1 : xf, 17)];
   const hook = (P, x, y, z, dir) => [P.box([x + dir * 1.5, y + 1, z], [9, 9, 7.4], .8, P.col.frame2), P.box([x + dir * 6.5, y + 2.6, z], [5.6, 1.6, 6], .5, P.col.rubber), P.box([x + dir * 9.6, y - .6, z], [1.6, 8, 6], .6, P.col.frame2)];
 
@@ -110,7 +110,7 @@
     const xu = pul[0] + 7, cx = tx + 15, hi = pul[1] < 30;
     return [tower(P, tx, tx + 30, 8), colStack(P, tx).st, railX(P, xu - 5, tx + 2), footZ(P, xu - 2, 16),
       P.slab([xu, FL - 2, 0], [xu, 9, 0], 5.6, 5.6, .9, P.col.rack, { tp: [4.2, 1, 0, 0] }), rt(P, [xu - 3, 8, 0], [tx, 8, 0], 4.6, 6.4),
-      P.box([xu, pul[1], 0], [8.6, 13, 8.6], 1.4, P.col.frame2), knob(P, [xu, pul[1] + 2, 5.6], 1.7), both(g => P.box([pul[0] + 1.6, pul[1], g * 2.1], [9, 6.4, .8], .3, P.col.frame2)), pulley(P, [pul[0], pul[1], 0], 3.4),
+      P.box([xu, pul[1], 0], [8.6, 13, 8.6], 1.4, P.col.frame2), knob(P, [xu, pul[1] + 2, 5.6], 1.7, 'Pulley height'), both(g => P.box([pul[0] + 1.6, pul[1], g * 2.1], [9, 6.4, .8], .3, P.col.frame2)), pulley(P, [pul[0], pul[1], 0], 3.4),
       hi ? cable(P, [cx, 12.8, 0], [pul[0], pul[1] - 3.4, 0])
         : [pulley(P, [pul[0], 16.6, 0], 3.4), both(g => P.box([pul[0], 13.4, g * 2.1], [5, 8.4, .8], .3, P.col.frame2)), cable(P, [cx, 12.8, 0], [pul[0], 13.2, 0]), cable(P, [pul[0] + 3.4, 16.6, 0], [pul[0] + 3.4, pul[1], 0])]];
   };
@@ -171,7 +171,7 @@
       st(P) {
         const it = [tower(P, tx, tx + 30, 14), stack(P, tx + 4, 166, 22, 8, 3, 30, [rev ? -1 : 1, 16]).st, rt(P, [rev ? tx : tx + 30, 14, 0], [PX + (rev ? -3 : 3), 14, 0], 4.6, 6.4), rt(P, [PX, 14, -PZ - 5], [PX, 14, PZ + 5], 4.6, 6.4),
           both(g => [P.disc([PX, 20, g * PZ], AX.y, 5.4, 7, P.col.frame2, { bevel: 1.2 }), P.cap([PX, 22, g * PZ], [PX, PY, g * PZ], 1.7, P.col.chrome)])];
-        if (rev) it.push(railX(P, 84, 190), footZ(P, 86, 17), P.cap([100, 148, 0], [100, 158, 0], 1.8, P.col.chrome), rt(P, [100, 156, 0], [100, FL, 0], 5, 6.4), knob(P, [96.4, 160, 0], 1.5),
+        if (rev) it.push(railX(P, 84, 190), footZ(P, 86, 17), P.cap([100, 148, 0], [100, 158, 0], 1.8, P.col.chrome), rt(P, [100, 156, 0], [100, FL, 0], 5, 6.4), knob(P, [96.4, 160, 0], 1.5, 'Seat height'),
           seatPad(P, 84, 117, 140.5, 28), P.slab(at(H, u, 19, f, 15.4), at(H, u, 42, f, 15.4), 7, 19, 3, P.col.pad), P.slab(at(H, u, 22, f, 19.3), at(H, u, 39, f, 19.3), 1.5, 12, .6, P.col.frame2),
           rt(P, at(H, u, 30, f, 21.6), [at(H, u, 30, f, 21.6)[0] + 3, FL, 0], 4.4, 6));
         else it.push(railX(P, 16, 150), seatBase(P, 100, 148, 52, 122), seatPad(P, 85, 121, 140.5), backPad(P, at(H, u, -1, f, -14.7), at(H, u, 60, f, -14.7), 26),
@@ -261,7 +261,7 @@
       st: P => [railX(P, 62, 194), footZ(P, 66, 20), footZ(P, 190, 26), P.slab([75, 133.1, 0], [107, 133.1, 0], 7, 30, 2.8, P.col.pad), P.slab([79, 137, 0], [103, 137, 0], 1.5, 22, .6, P.col.frame2),
         rt(P, [91, 138, 0], [91, FL, 0], 5, 6.4), P.slab([144.6, SY + 1.4, 0], [161, SY + 1.4, 0], 2.8, 46, 1.3, P.col.tread), rt(P, [153, SY + 4, -18], [153, SY + 4, 18], 3.4, 5),
         both(g => [rt(P, [153, SY + 4, g * 18], [153, FL, g * 18], 4, 5), rt(P, [PV[0], FL, g * 23], [PV[0], PV[1] - 2, g * 23], 4.4, 5.6), P.disc([PV[0], PV[1], g * 23], AX.z, 4.8, 6.4, P.col.frame2, { bevel: 1 })]),
-        P.cap([PV[0], PV[1], -24], [PV[0], PV[1], 24], 1.5, P.col.chrome), tube(P, [150, 166, 27], [139, 130, 27], 1.5, P.col.frame2), knob(P, [138.6, 128.6, 27], 1.9)],
+        P.cap([PV[0], PV[1], -24], [PV[0], PV[1], 24], 1.5, P.col.chrome), tube(P, [150, 166, 27], [139, 130, 27], 1.5, P.col.frame2), knob(P, [138.6, 128.6, 27], 1.9, 'Safety lever')],
       dyn(P, J) {
         const p = pad(J), o = [P.slab([p[0] - 7.5, p[1], 0], [p[0] + 7.5, p[1], 0], 7, 38, 3, P.col.pad), P.slab([p[0] - 5, p[1] - 3.9, 0], [p[0] + 5, p[1] - 3.9, 0], 1.4, 31, .5, P.col.frame2),
           P.cap([p[0] + 3, p[1] - 3.6, -23], [p[0] + 3, p[1] - 3.6, 23], 1.7, P.col.frame2)];
@@ -353,7 +353,7 @@
           P.slab([98, FL - 2, g * (Z + 4)], [98, 12, g * (Z + 4)], 5.6, 5.6, .9, P.col.rack, { tp: [4.2, 1, 0, 0] }), P.cap([BX, 15, g * Z], [BX, FL - 4, g * Z], 1.5, P.col.chrome),
           rt(P, [96, 13, g * (Z + 2)], [BX + 5, 13, g * (Z + 2)], 4.4, 8), P.box([BX, FL - 4.5, g * (Z + 2)], [9, 5, 9], 1, P.col.frame2),
           pegs.map(y => P.cap([98, y, g * (Z + 1)], [98, y, g * (Z - 8)], .95, P.col.chrome)),
-          P.box([BX, BY[2] + 11, g * Z], [8, 6, 8], 1.2, P.col.frame2), P.box([BX, BY[2] + 7.6, g * Z], [7, 1.2, 7], .5, P.col.rubber), knob(P, [BX + 5, BY[2] + 11, g * Z], 1.5),
+          P.box([BX, BY[2] + 11, g * Z], [8, 6, 8], 1.2, P.col.frame2), P.box([BX, BY[2] + 7.6, g * Z], [7, 1.2, 7], .5, P.col.rubber), knob(P, [BX + 5, BY[2] + 11, g * Z], 1.5, 'Safety stop'),
           rt(P, [98, 20, g * (Z + 4)], [126, 13, g * (Z + 4)], 3.4, 4.6)]),
         rt(P, [98, 13, -Z - 5], [98, 13, Z + 5], 4.4, 5.6), rt(P, [124, 13, -Z - 5], [124, 13, Z + 5], 4.4, 5.6), rt(P, [84, FL, -Z - 4], [84, FL, Z + 4], 4.4, 6)];
       },
@@ -401,7 +401,7 @@
       all: { foot: 9, knee: 9 }, poses: TA.map(arms),
       st: P => [railX(P, 54, 160), footZ(P, 58, 22), footZ(P, 156, 22), P.slab(LL(39, 13.9), LL(56, 13.9), 7.6, 42, 3.2, P.col.pad), P.slab(LL(41.5, 18.2), LL(53.5, 18.2), 1.5, 34, .6, P.col.frame2),
         P.slab(LL(-7.5, -7), LL(-7.5, 19), 2.4, 44, .9, P.col.tread), roller(P, LL(5, -8.3), 15), both(g => tube(P, LL(5, -8.3, g * 19.6), LL(-8, 4, g * 19.6), 1.7, P.col.frame2)),
-        rt(P, LL(-9.4, 6), LL(53, 19.4), 4.6, 6.4), rt(P, LL(-9.4, 4), [LL(-9.4, 4)[0] - 2, FL, 0], 4.4, 6), rt(P, LL(50, 20), [136, FL, 0], 4.6, 6.4), knob(P, [126, 138, 3.8], 1.6),
+        rt(P, LL(-9.4, 6), LL(53, 19.4), 4.6, 6.4), rt(P, LL(-9.4, 4), [LL(-9.4, 4)[0] - 2, FL, 0], 4.4, 6), rt(P, LL(50, 20), [136, FL, 0], 4.6, 6.4), knob(P, [126, 138, 3.8], 1.6, 'Pad height'),
         P.cap(LL(-9.4, 3, -20), LL(-9.4, 3, 20), 1.7, P.col.frame2)],
     };
   })();
@@ -466,7 +466,7 @@
       st: P => [backPad(P, L(-1, 13.8), L(68, 13.8), 27, 7), rt(P, v(L(2, 19)), v(L(60, 19)), 4, 5.4), P.slab([H[0] - 6, H[1] + 11.3, 0], [H[0] + 24, H[1] + 10.3, 0], 7, 27, 3, P.col.pad),
         P.slab([H[0] - 2, H[1] + 15.2, 0], [H[0] + 20, H[1] + 14.4, 0], 1.4, 19, .5, P.col.frame2), rt(P, [102, FL, 0], [176, FL, 0], 4.4, 5.6), footZ(P, 104, 19), footZ(P, 174, 15),
         rt(P, [H[0] + 9, H[1] + 15, 0], [H[0] + 9, FL, 0], 4.4, 5.4), rt(P, v(sp), [sp[0] + 4, FL, 0], 4.4, 5.4), rt(P, v(L(4, 19)), [H[0] + 9, H[1] + 22, 0], 4, 5.4),
-        knob(P, [sp[0] + 5.5, sp[1] + 14, 3.4], 1.6), both(g => P.disc([100, 168.6, g * 14], AX.z, 3, 2.6, P.col.rubber, { bevel: .8 }))],
+        knob(P, [sp[0] + 5.5, sp[1] + 14, 3.4], 1.6, 'Bench angle'), both(g => P.disc([100, 168.6, g * 14], AX.z, 3, 2.6, P.col.rubber, { bevel: .8 }))],
       dyn: (P, J) => dbs(P, J, [0, 0, 1]),
     };
   })();
@@ -546,7 +546,7 @@
       all: { foot: 10, knee: 10.5, toeOut: 4 },
       poses: [{ hand: 19.5, elbow: 18.5 }, { hand: 22, elbow: 23 }, { hand: 23.5, elbow: 24 }],
       st: P => [P.slab(L(7, PO), L(44, PO), 7, 24, 3, P.col.pad), P.slab(L(10, PO + 3.9), L(41, PO + 3.9), 1.5, 17, .6, P.col.frame2), rt(P, L(8, PO + 6.4), L(42, PO + 6.4), 4, 5.4),
-        rt(P, L(10, PO + 6.4), [L(10, PO + 6.4)[0], FL, 0], 4.4, 5.4), rt(P, L(34, PO + 6.4), [L(34, PO + 6.4)[0] + 5, FL, 0], 4.4, 5.4), knob(P, [L(34, PO + 6.4)[0] + 3, 140, 3.4], 1.6),
+        rt(P, L(10, PO + 6.4), [L(10, PO + 6.4)[0], FL, 0], 4.4, 5.4), rt(P, L(34, PO + 6.4), [L(34, PO + 6.4)[0] + 5, FL, 0], 4.4, 5.4), knob(P, [L(34, PO + 6.4)[0] + 3, 140, 3.4], 1.6, 'Seat height'),
         railX(P, 112, 152), footZ(P, 114, 18), footZ(P, 150, 18)],
       dyn: (P, J) => dbs(P, J, [1, 0, 0]),
     };

@@ -10,6 +10,7 @@
 // Authoring space ("S-space"): x,y exactly as in the 2D viewBox (y down, floor y=170), z = lateral, +z = near side
 // (the figure's right). World space: X = x-130, Y = 170-y, Z = z.
 import { getBody, glowWeights, poseBody, SKIN, BODY_COL } from './fig3d-body.js';
+import { timeline } from './fig-time.js';
 
 const D2R = Math.PI / 180;
 export const SW = 17, HW = 7.8;          // shoulder / hip-joint half widths
@@ -121,7 +122,7 @@ function mixD(a, b, t) {
   return out;
 }
 // pin = { hand|handB|foot|footB: [x,y,z] }: exact targets that replace the interpolated ones (contacts that do not move between two poses)
-export function pose3D(s, D, pin) {
+export function pose3D(s, D, pin, lift) {
   const J = { hip: [s.hip[0], s.hip[1], 0], neck: [s.neck[0], s.neck[1], 0], head: [s.head[0], s.head[1], 0] };
   const tg = k => pin && pin[k] ? pin[k] : [s[k][0] + D[k][0], s[k][1] + D[k][1], D[k][2]];
   const u = unit(sub(J.neck, J.hip)), f = [-u[1], u[0], 0];
@@ -129,7 +130,7 @@ export function pose3D(s, D, pin) {
     // scapular motion: the shoulder girdle protracts / retracts with the reach and elevates when the arm goes overhead
     const ht = tg('hand' + x), r = sub(ht, J.neck), pr = clamp(dot(r, f) / 45, -.5, 1) * 2.3, elv = clamp((dot(r, u) - 6) / 40, 0, 1);
     // the glenohumeral joint sits a little below the base of the neck (the 2D figure hangs its arms from the neck point)
-    const up = elv * 4.6 - 3.2, sh = [J.neck[0] + f[0] * pr + u[0] * up, J.neck[1] + f[1] * pr + u[1] * up, sg * (D.sw - elv * 1.4)];
+    const up = elv * 4.6 - 3.2 + (lift || 0), sh = [J.neck[0] + f[0] * pr + u[0] * up, J.neck[1] + f[1] * pr + u[1] * up, sg * (D.sw - elv * 1.4)];
     const [el, hd] = ik(sh, ht, A1, A2, tg('elbow' + x), [-1, 1, 0]);
     J['sh' + x] = sh; J['elbow' + x] = el; J['hand' + x] = hd;
     const hj = [J.hip[0], J.hip[1], sg * D.hw];
@@ -298,11 +299,11 @@ const QVS = `attribute vec2 aP;varying vec2 vU;void main(){vU=aP*.5+.5;gl_Positi
 const QFS = `precision mediump float;varying vec2 vU;uniform sampler2D uT;uniform vec2 uD;
 void main(){float s=texture2D(uT,vU).a*.2+(texture2D(uT,vU+uD).a+texture2D(uT,vU-uD).a)*.17+(texture2D(uT,vU+uD*2.).a+texture2D(uT,vU-uD*2.).a)*.12+(texture2D(uT,vU+uD*3.2).a+texture2D(uT,vU-uD*3.2).a)*.07+(texture2D(uT,vU+uD*4.6).a+texture2D(uT,vU-uD*4.6).a)*.04;gl_FragColor=vec4(s);}`;
 // floor: speckled rubber gym flooring in a soft pool of light, blurred contact shadows, fading out into the card background
-const FVS = `attribute vec2 aP;uniform mat4 uVP;uniform vec4 uC;varying vec2 vP;void main(){vP=uC.xz+aP*uC.w;gl_Position=uVP*vec4(vP.x,uC.y,vP.y,1.);}`;
+const FVS = `attribute vec2 aP;uniform mat4 uVP;uniform vec4 uC,uRm;varying vec2 vP;void main(){vP=uRm.xy+aP*uRm.zw;gl_Position=uVP*vec4(vP.x,uC.y,vP.y,1.);}`;
 // uLn = (half width of a walking lane or 0, how far the ground has scrolled past, spacing of the lane's cross marks): for walking on
 // the spot the whole floor pattern slides backward under the feet and a turf lane with hash marks makes the travel readable.
-const FFS = PREC + `varying vec2 vP;uniform vec4 uC,uSc;uniform vec3 uLn;uniform sampler2D uSh,uNz;
-void main(){float r=length(vP-uC.xz)/uC.w,fade=smoothstep(1.,.5,r);
+const FFS = PREC + `varying vec2 vP;uniform vec4 uC,uSc,uMat,uRm;uniform vec3 uLn;uniform sampler2D uSh,uNz;
+void main(){float r=length(vP-uC.xz)/uC.w;
 vec2 uv=(vP-uSc.xy)*uSc.z+.5;float s=texture2D(uSh,uv).a*step(abs(uv.x-.5),.5)*step(abs(uv.y-.5),.5);
 vec2 q=vP+vec2(uLn.y,0.);
 float n=texture2D(uNz,q*.031).r,n2=texture2D(uNz,q*.23).g,n3=texture2D(uNz,q*.11).b;
@@ -315,8 +316,48 @@ float edge=smoothstep(1.3,.5,abs(az-uLn.x+2.2));
 float fx=abs(fract(q.x/uLn.z)-.5)*uLn.z,hash=smoothstep(1.4,.6,fx)*in_*smoothstep(uLn.x-2.2,uLn.x-7.,az)*step(uLn.x*.5,az);
 float mid=smoothstep(1.,.3,abs(fract(q.x/uLn.z+.5)-.5)*uLn.z)*smoothstep(4.5,3.5,az);
 base=mix(base,vec3(.42,.46,.44)*(.7+.5*n),max(max(edge,hash),mid)*.9);}
-float pool=smoothstep(1.1,0.,r);vec3 c=base*(.75+1.5*pool*pool)+vec3(.01,.013,.022)*pool;
-c*=1.-s*.86;gl_FragColor=vec4(sqrt(c)*fade,fade);}`;
+if(uMat.z>0.){vec2 dm=abs(vP-uMat.xy)-uMat.zw+6.;float sdm=length(max(dm,0.))+min(max(dm.x,dm.y),0.)-6.;
+vec3 rb=vec3(.0105,.0115,.0145)*(.75+.5*n2)+vec3(.02,.022,.026)*smoothstep(.72,.95,n3)*n;
+base=mix(base,rb,smoothstep(.6,-.6,sdm));base+=vec3(.05,.058,.075)*smoothstep(1.3,.2,abs(sdm+1.2))*.55;base*=1.-.35*smoothstep(5.,0.,sdm)*step(0.,sdm);}
+float pool=smoothstep(1.25,0.,r);vec3 c=base*(.95+2.1*pool*pool)+vec3(.016,.024,.044)*pool;
+c*=1.-s*.86;vec2 e=(uRm.zw-abs(vP-uRm.xy));float wl=min(e.x,e.y);c*=.7+.3*smoothstep(0.,60.,wl);
+c=mix(c,vec3(.007,.011,.03),smoothstep(1.,2.6,r)*.8);gl_FragColor=vec4(sqrt(c),1.);}`;
+
+// gym room behind the scene: the far walls of a big box around the floor (ray / box exit point), kept dark and low in contrast
+// so the athlete stays the subject: mirror wall with panel seams, baseboard, dumbbell rack / squat rack / cable tower silhouettes,
+// windows on the opposite wall, a thin accent line under the ceiling.
+const GVS = `attribute vec2 aP;uniform vec3 uF,uRt,uUp;varying vec3 vD;varying vec2 vS;void main(){vD=uF+aP.x*uRt+aP.y*uUp;vS=aP;gl_Position=vec4(aP,0.,1.);}`;
+const GFS = PREC + `varying vec3 vD;varying vec2 vS;uniform vec3 uEye;uniform vec4 uRm;
+float bx(vec2 p,vec2 c,vec2 h){vec2 d=abs(p-c)-h;return max(d.x,d.y);}
+float fl(float d,float w){return 1.-smoothstep(0.,w,d);}
+void main(){vec3 d=normalize(vD),o=uEye-vec3(uRm.x,0.,uRm.y);vec3 hi=vec3(uRm.z,330.,uRm.w),lo=vec3(-uRm.z,-2.2,-uRm.w);
+vec3 t3=(mix(lo,hi,step(0.,d))-o)/(d+vec3(1e-5));float t=min(t3.x,min(t3.y,t3.z));vec3 p=o+d*t;
+vec3 c;float y=p.y+2.2;
+if(t3.y<=t3.x&&t3.y<=t3.z){vec2 q=abs(fract(p.xz/150.)-.5);c=vec3(.03,.04,.07)+vec3(.1,.11,.13)*fl(max(q.x-.4,q.y-.08),.05)*step(0.,d.y);}
+else{float xw=step(t3.x,t3.z),s=mix(p.x,p.z,xw),sd=mix(sign(d.z),sign(d.x),xw);
+float W=mix(uRm.z,uRm.w,xw);
+c=mix(vec3(.1,.145,.27),vec3(.07,.1,.2),smoothstep(0.,300.,y));
+float mir=fl(bx(vec2(s,y),vec2(0.,96.),vec2(W-46.,72.)),1.5),win=0.,sil=0.;
+if(sd<0.){float seam=1.-fl(abs(fract(s/104.)-.5)*104.-51.,1.2);
+vec3 m=mix(vec3(.15,.215,.37),vec3(.105,.15,.275),smoothstep(24.,168.,y))+vec3(.05,.06,.08)*fl(abs(fract((s+y*.8)/260.)-.5)-.05,.12);
+c=mix(c,m*(.72+.28*seam),mir);
+if(xw<.5){float rk=fl(bx(vec2(s,y),vec2(-uRm.z*.52,38.),vec2(64.,1.6)),1.)+fl(bx(vec2(s,y),vec2(-uRm.z*.52,62.),vec2(64.,1.6)),1.)+fl(bx(vec2(abs(s+uRm.z*.52),y),vec2(60.,34.),vec2(2.2,36.)),1.);
+float sx=abs(s+uRm.z*.52);vec2 g=vec2(fract(sx/17.)*17.-8.5,min(abs(y-47.),abs(y-71.)));rk+=fl(length(g)-5.6,1.)*step(sx,58.);
+float pr=fl(bx(vec2(abs(s-uRm.z*.5)-38.,y),vec2(0.,68.),vec2(3.,70.)),1.)+fl(bx(vec2(s,y),vec2(uRm.z*.5,136.),vec2(41.,3.)),1.)+fl(bx(vec2(s,y),vec2(uRm.z*.5,84.),vec2(62.,1.3)),1.)
++fl(length(vec2(abs(s-uRm.z*.5)-56.,y-84.))-13.,1.);sil=min(1.,rk+pr);}
+else{float tw=fl(bx(vec2(abs(s-uRm.w*.3)-17.,y),vec2(0.,80.),vec2(3.,82.)),1.)+fl(bx(vec2(s,y),vec2(uRm.w*.3,160.),vec2(22.,4.)),1.)+fl(bx(vec2(s,y),vec2(uRm.w*.3,40.),vec2(10.,40.)),1.)
++fl(bx(vec2(s,y),vec2(-uRm.w*.42,30.),vec2(46.,4.)),1.)+fl(bx(vec2(abs(s+uRm.w*.42)-36.,y),vec2(0.,15.),vec2(2.4,15.)),1.);sil=min(1.,tw);}
+c=mix(c,vec3(.05,.072,.14),sil*.8);}
+else{float wn=fl(bx(vec2(fract(s/170.)*170.-85.,y),vec2(0.,128.),vec2(58.,84.)),1.5);c=mix(c,mix(vec3(.13,.18,.3),vec3(.2,.25,.37),smoothstep(60.,210.,y)),wn*.8);
+c=mix(c,vec3(.045,.063,.12),fl(abs(bx(vec2(fract(s/170.)*170.-85.,y),vec2(0.,128.),vec2(58.,84.)))-1.2,1.)*.9+wn*fl(abs(y-128.)-1.,1.)*.6);}
+c=mix(c,vec3(.032,.045,.09),fl(y-9.,.8));
+c+=vec3(.36,.5,.09)*fl(abs(y-218.)-1.1,1.)*.5+vec3(.05,.07,.012)*fl(abs(y-218.),26.);}
+c*=mix(1.,.6,smoothstep(.6,1.5,length(vS)));
+gl_FragColor=vec4(c,1.);}`;
+// translucent "ghost" of the start / end position (range of motion): rim-lit shell, fades out as the athlete reaches that position
+const HVS = `attribute vec3 aP,aNn;attribute float aW;uniform mat4 uVP;varying vec3 vN,vW;varying float vA;void main(){vW=aP;vN=aNn;vA=aW;gl_Position=uVP*vec4(aP,1.);}`;
+const HFS = PREC + `varying vec3 vN,vW;varying float vA;uniform vec3 uEye,uCol;uniform float uA;
+void main(){float nv=abs(dot(normalize(vN),normalize(uEye-vW))),rim=1.-nv;gl_FragColor=vec4(uCol,(.09+.42*rim*rim)*uA*vA);}`;
 
 function program(gl, vs, fs, attrs) {
   const mk = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s)); return s; };
@@ -369,19 +410,31 @@ export function supports3D() {
 const ICON = {
   pause: '<svg viewBox="0 0 16 16"><rect x="3.5" y="3" width="3.2" height="10" rx="1"/><rect x="9.3" y="3" width="3.2" height="10" rx="1"/></svg>',
   play: '<svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.2-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z"/></svg>',
+  ghost: '<svg viewBox="0 0 16 16"><circle cx="5.2" cy="3.4" r="2"/><path d="M3 6.6h4.4v8H3z" /><g opacity=".45"><circle cx="11" cy="6.4" r="2"/><path d="M8.8 9.4h4.4v5.2H8.8z"/></g></svg>',
+  pin: '<svg viewBox="0 0 16 16"><path d="M8 1.2a4.6 4.6 0 0 0-4.6 4.6c0 3.3 4.6 9 4.6 9s4.6-5.7 4.6-9A4.6 4.6 0 0 0 8 1.2zm0 6.4a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z"/></svg>',
 };
 const VIEWS = { side: [0, 9], front: [78, 11], back: [-102, 11], free: [40, 24] }; // front/back sit slightly off-axis so equipment in line with the body doesn't hide it
 const SHN = 256; // shadow map size
 
-// deps: { solve, mix } from figure.js (2D pose solver / interpolation). opts: { cue(text), onLost() }
+// Live viewers, oldest first. Browsers allow only a handful of WebGL contexts per page (and each costs GPU memory), so at most
+// MAX_LIVE exist at a time: mounting another one evicts the oldest (its owner falls back to the 2D drawing via opts.onEvict).
+const LIVE = [], MAX_LIVE = 2;
+export const liveCount = () => LIVE.length;
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+export const MUS_LABEL = { quads: 'Quads', hams: 'Hamstrings', glutes: 'Glutes', calves: 'Calves', chest: 'Chest', abs: 'Abs', lats: 'Lats', midback: 'Mid back', adductors: 'Inner thighs', lowback: 'Lower back', delts: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps', traps: 'Traps', obliques: 'Obliques', forearms: 'Forearms' };
+
+// deps: { solve, mix } from figure.js (2D pose solver / interpolation).
+// opts: { cue(text), onLost(), onEvict(), hud(state, timeline), tempo: 'e-p-c', reps }
 export function mount3D(container, anim, a3, deps, opts = {}) {
   a3 = a3 || {};
+  while (LIVE.length >= MAX_LIVE) LIVE[0].evict();
   const root = document.createElement('div'); root.className = 'f3d';
   const cv = document.createElement('canvas'); cv.className = 'f3d-cv'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Exercise animation, 3D. Drag to rotate, pinch to zoom, double-tap to reset.'); root.appendChild(cv);
   const gl = cv.getContext('webgl', { antialias: true, alpha: true, stencil: false, depth: true, powerPreference: 'low-power' });
   if (!gl) throw new Error('no webgl');
   const body = getBody(), res = [];
-  let prog, bprog, sprog, sbprog, qprog, fprog, meshes, fbuf, bdyn, bstat, bidx, texA, texN, shT, shF;
+  let prog, bprog, sprog, sbprog, qprog, fprog, gprog, hprog, meshes, fbuf, bdyn, bstat, bidx, texA, texN, shT, shF;
   const bverts = new Float32Array(body.nv * 6), bst = new Float32Array(body.stat);
   bst.set(body.stat);
   { const g = glowWeights(a3.mus, a3.musSide || 0); for (let i = 0; i < body.nv; i++) bst[i * 7 + 1] = g[i]; }
@@ -389,7 +442,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   try {
     prog = program(gl, VS, FS, ['aC', 'aN']); sprog = program(gl, VS, SFS, ['aC', 'aN']);
     bprog = program(gl, BVS, BFS, ['aP', 'aNn', 'aK', 'aCl']); sbprog = program(gl, SBVS, SFS, ['aP']);
-    qprog = program(gl, QVS, QFS, ['aP']); fprog = program(gl, FVS, FFS, ['aP']);
+    qprog = program(gl, QVS, QFS, ['aP']); fprog = program(gl, FVS, FFS, ['aP']); gprog = program(gl, GVS, GFS, ['aP']); hprog = program(gl, HVS, HFS, ['aP', 'aNn', 'aW']);
     const buf = (target, data, usage) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, usage || gl.STATIC_DRAW); res.push(() => gl.deleteBuffer(b)); return b; };
     meshes = [meshRBox(6), meshCyl(28, 3), meshHex()].map(m => ({ c: buf(gl.ARRAY_BUFFER, m.C), n: buf(gl.ARRAY_BUFFER, m.N), i: buf(gl.ELEMENT_ARRAY_BUFFER, m.I), count: m.I.length }));
     fbuf = buf(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
@@ -410,7 +463,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     shT = [0, 1].map(() => tex(null, SHN, SHN)); shF = shT.map(t => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); res.push(() => gl.deleteFramebuffer(f)); return f; });
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('fbo');
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    for (const p of [prog, sprog, bprog, sbprog, qprog, fprog]) res.push(() => gl.deleteProgram(p.p));
+    for (const p of [prog, sprog, bprog, sbprog, qprog, fprog, gprog, hprog]) res.push(() => gl.deleteProgram(p.p));
   } catch (e) { gl.getExtension('WEBGL_lose_context')?.loseContext(); throw e; }
 
   /* ----- poses / props ----- */
@@ -471,8 +524,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   const full = p => p.armLen || p.armLenB ? Object.assign({}, p, { armLen: null, armLenB: null }) : p;
   const s2 = poses.map(p => deps.solve(full(p)));
   const ovs = poses.map((_, i) => resolve(s2[i], Object.assign({}, a3.all, a3.poses && a3.poses[i])));
-  const order = src.cycle ? Array.from({ length: np - 1 }, (_, i) => i) : (() => { const a = []; for (let i = 0; i < np; i++) a.push(i); for (let i = np - 2; i >= 1; i--) a.push(i); return a; })();
-  const dur = src.dur || 1300;
+  const tline = timeline(src, { tempo: opts.tempo, reps: opts.reps });
   // Planted contacts: the 2D in-betweens are forward-kinematic (joint targets are blended, then the segment lengths re-applied),
   // which lets a hand or foot wander a few units between two poses even when both poses put it on the same spot. Where the 3D
   // target of a hand / foot is the same in two neighbouring poses it is held exactly there for the whole transition.
@@ -484,12 +536,27 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     if (p === undefined) { p = null; for (const k of PK) if (vlen(sub(absT[a][k], absT[b][k])) < .8) (p = p || {})[k] = lerp3(absT[a][k], absT[b][k], .5); pins.set(key, p); }
     return p;
   };
+  // secondary motion. Head: the eyes follow the load a little; the head tips (in the sagittal plane, at most ~6 degrees) by a share
+  // of how far the direction neck -> hands has turned since the start position, so pose 0 is exactly as authored. a3.gaze: false = off.
+  const handAng = J => { const x = (J.hand[0] + J.handB[0]) / 2 - J.neck[0], y = (J.hand[1] + J.handB[1]) / 2 - J.neck[1], l = Math.hypot(x, y); return [Math.atan2(y, x), clamp((l - 10) / 12, 0, 1)]; };
+  const gazeRef = a3.gaze === false || a3.xf ? null : handAng(pose3D(s2[0], ovs[0]))[0];
+  const GZ = 6.5 * D2R;
+  const gaze = J => {
+    if (gazeRef == null) return;
+    const [an, wt] = handAng(J); let d = an - gazeRef; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+    d = clamp(d * .14, -GZ, GZ) * wt * wt * (3 - 2 * wt);
+    if (Math.abs(d) < 1e-4) return;
+    const c = Math.cos(d), q = Math.sin(d), x = J.head[0] - J.neck[0], y = J.head[1] - J.neck[1];
+    J.head = [J.neck[0] + x * c - y * q, J.neck[1] + x * q + y * c, 0];
+  };
+  let lift = 0, air = 0; // breathing: shoulder-girdle rise (units) and chest expansion (-1..1), see frame()
   const poseAt = (a, b, e) => {
     const s = e <= 0 ? s2[a] : e >= 1 ? s2[b] : deps.solve(full(deps.mix(poses[a], poses[b], e)));
     let pin = e > 0 && e < 1 ? pinOf(a, b) : null;
     // a3.lin = ['hand', ...]: these contacts travel in a straight line between the two poses' 3D targets instead of following the 2D in-between
     if (a3.lin && e > 0 && e < 1) { pin = Object.assign({}, pin); for (const k of a3.lin) pin[k] = lerp3(absT[a][k], absT[b][k], e); }
-    const J = pose3D(s, e <= 0 ? ovs[a] : e >= 1 ? ovs[b] : mixD(ovs[a], ovs[b], e), pin);
+    const J = pose3D(s, e <= 0 ? ovs[a] : e >= 1 ? ovs[b] : mixD(ovs[a], ovs[b], e), pin, lift);
+    gaze(J);
     J.focus = s.focus; J.t = a + (b - a) * e;
     if (XF) {
       const r = J.raw = {}; for (const k of JK) r[k] = J[k];
@@ -514,7 +581,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   };
   // a3.footY = S-space y of a raised surface the feet stand on (step, calf block); a3.spine = spinal flexion (number or J => number)
   const footY = a3.footY != null ? 170 - a3.footY : FLOOR_Y;
-  const bodyOpts = J => ({ hands: { '': handOf(J, ''), B: handOf(J, 'B') }, breath: .012 * Math.sin(clock * .0021), floorY: footY, plant: a3.plant, heel: a3.footY != null, spine: typeof a3.spine === 'function' ? a3.spine(J) : a3.spine || 0 });
+  const bodyOpts = J => ({ hands: { '': handOf(J, ''), B: handOf(J, 'B') }, breath: .024 * air, floorY: footY, plant: a3.plant, heel: a3.footY != null, spine: typeof a3.spine === 'function' ? a3.spine(J) : a3.spine || 0 });
 
   // Scene bounds over the whole movement -> camera framing. Three boxes: the athlete (every pose and the in-betweens), the
   // moving equipment (bar, dumbbells, handles, sled) and the static equipment. The camera frames the athlete exactly and only
@@ -550,6 +617,29 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   // floor disc and shadow map still cover everything that is drawn
   const actr = mul(add(bA[0], bA[1]), .5), ahx = (bA[1][0] - bA[0][0]) / 2, ahz = (bA[1][2] - bA[0][2]) / 2;
   const floorR = Math.max(170, Math.hypot(ahx, ahz) * 1.5 + 50), shS = Math.hypot(ahx, ahz) + 34;
+  // room: far walls well outside everything that is drawn
+  const roomX = Math.max(430, ahx + 300), roomZ = Math.max(380, ahz + 280);
+  // rubber mat under machines / benches / racks (not where the exercise brings its own mat)
+  const matR = statics.length && bS[1][0] - bS[0][0] > 30 && !statics.some(it => it.mn === 'mat') && a3.floorMat !== false
+    ? [(bS[0][0] + bS[1][0]) / 2, (bS[0][2] + bS[1][2]) / 2, (bS[1][0] - bS[0][0]) / 2 + 12, Math.max((bS[1][2] - bS[0][2]) / 2 + 12, 30)] : [0, 0, 0, 0];
+  // ghosts of the start and end position (range of motion): the body skinned once in each, drawn as translucent shells
+  const ghosts = [];
+  if (tline.mode === 'stroke' && a3.ghost !== false) {
+    const d0 = ctx.J[0], d1 = ctx.J[np - 1];
+    let mv = 0; for (const k2 of JK) mv = Math.max(mv, vlen(sub(d0[k2], d1[k2])));
+    if (mv > 9) for (const [i, J] of [[0, d0], [np - 1, d1]]) {
+      const R = J.raw || J, vb = new Float32Array(body.nv * 6);
+      poseBody(toW(R), bodyOpts(R), vb); if (XF) XF.verts(vb, J.bendS);
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, vb, gl.STATIC_DRAW); res.push(() => gl.deleteBuffer(b));
+      ghosts.push({ t: i, buf: b, vb });
+    }
+    if (ghosts.length) { // only the parts of the body that actually travel are drawn (a still torso would just blur the athlete)
+      const wv = new Float32Array(body.nv), A = ghosts[0].vb, B = ghosts[1].vb;
+      for (let v = 0, o = 0; v < body.nv; v++, o += 6) { const t = clamp((Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1], A[o + 2] - B[o + 2]) - 2.5) / 9, 0, 1); wv[v] = t * t * (3 - 2 * t); }
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, wv, gl.STATIC_DRAW); res.push(() => gl.deleteBuffer(b));
+      ghosts.w = b; ghosts.forEach(g => { g.vb = null; });
+    }
+  }
   // a3.scroll = ground travel per pose step (walking on the spot): the floor pattern and a marked lane slide past under the feet
   const laneW = a3.scroll ? a3.lane || 30 : 0, laneS = a3.scroll ? Math.abs(a3.scroll) * 4 : 1;
   let scrollX = 0, scrollT = null;
@@ -557,24 +647,22 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   /* ----- state ----- */
   const FOV = 26 * D2R;
   let w = 0, h = 0, dpr = 1;
-  let k = 0, tl = 0, playing = true, speed = 1, cued = -1;
-  let cur = { a: order[0], b: order[0], e: 0 };
+  let playing = true, speed = lsGet('forge.figspeed', '1') === '.5' ? .5 : 1;
+  let cur = { a: 0, b: 0, e: 0 };
+  let ghostOn = lsGet('forge.figghost', '1') !== '0', tipsOn = false, tipsT = 0, dprK = 1, slow = 0, emaDt = 16;
   let view = 'side', yaw = 14 * D2R, pitch = 9 * D2R, zoom = 1, vyaw = 0, vpitch = 0, sweepT = 0, zoomT = 1;
   let camOff = [0, 0, 0], dragging = false, dirty = true, raf = 0, last = 0, visible = true, dead = false, clock = 0;
   const cue = i => { if (opts.cue && poses[i].cue) opts.cue(poses[i].cue); };
-  cue(order[0]);
+  cue(0);
 
   function advance(dt) {
-    tl += dt;
-    for (let guard = 0; guard < 8; guard++) {
-      const a = order[k % order.length], b = order[(k + 1) % order.length], hold = poses[a].hold || 0;
-      if (tl < hold) { cur = { a, b, e: 0 }; return; }
-      if (cued !== k) { cued = k; cue(b); }
-      const tt = Math.min(1, (tl - hold) / dur);
-      cur = { a, b, e: src.cycle ? tt : ease(tt) };
-      if (tt < 1) return;
-      tl -= hold + dur; k++;
-    }
+    const st = tline.advance(dt);
+    cur.a = st.a; cur.b = st.b; cur.e = st.e;
+    if (st.cue >= 0) cue(st.cue);
+    // breathing: with a tempo the lungs fill while lowering and empty on the lift, otherwise slow free breathing
+    const tg = st.air == null ? Math.sin(clock * .0021) * .5 : st.air * 2 - 1, kf = 1 - Math.exp(-dt / 260);
+    air += (tg - air) * kf; lift = air * .45;
+    if (opts.hud) opts.hud(st, tline);
   }
 
   function camera() {
@@ -592,7 +680,8 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     }
     dist *= zoom * zoomK;
     const c = add(ctr, camOff), eye = [c[0] + dist * Math.sin(yaw) * cp, c[1] + dist * sp, c[2] + dist * Math.cos(yaw) * cp];
-    return { eye, vp: mmul(persp(FOV, asp, Math.max(8, dist * .08), dist * 4 + 800), lookAt(eye, c)) };
+    const fw = unit(sub(c, eye)), rt = unit(cross(fw, [0, 1, 0])), upv = cross(rt, fw);
+    return { eye, fw, rt: mul(rt, tf * asp), up: mul(upv, tf), vp: mmul(persp(FOV, asp, Math.max(8, dist * .08), dist * 4 + 2400), lookAt(eye, c)) };
   }
 
   // shadow projection: world -> shadow-map clip space, looking straight down with a slight shear along the key light
@@ -661,12 +750,16 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     // 2. scene
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
     gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.depthMask(false);
+    gl.useProgram(gprog.p); gl.bindBuffer(gl.ARRAY_BUFFER, fbuf); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform3fv(gprog.u.uEye, cam.eye); gl.uniform3fv(gprog.u.uF, cam.fw); gl.uniform3fv(gprog.u.uRt, cam.rt); gl.uniform3fv(gprog.u.uUp, cam.up);
+    gl.uniform4f(gprog.u.uRm, actr[0], actr[2], roomX, roomZ);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, shT[0]);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texN);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texA);
-    gl.enable(gl.BLEND);
     gl.useProgram(fprog.p);
     gl.uniformMatrix4fv(fprog.u.uVP, false, cam.vp); gl.uniform4f(fprog.u.uC, actr[0], FLOOR_Y, actr[2], floorR);
+    gl.uniform4f(fprog.u.uRm, actr[0], actr[2], roomX, roomZ); gl.uniform4fv(fprog.u.uMat, matR);
     if (laneW) { // ground travelled: follows the pose timeline (also backwards / when scrubbed), wrapped to a whole number of noise tiles
       const per = (src.cycle ? np - 1 : np) || 1; let d = scrollT == null ? 0 : J.t - scrollT; scrollT = J.t;
       if (src.cycle) d -= Math.round(d / per) * per;
@@ -675,7 +768,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     gl.uniform3f(fprog.u.uLn, laneW, scrollX, laneS);
     gl.uniform4f(fprog.u.uSc, actr[0], actr[2], .5 / shS, 1); gl.uniform1i(fprog.u.uSh, 2); gl.uniform1i(fprog.u.uNz, 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
     gl.useProgram(prog.p);
     gl.uniformMatrix4fv(prog.u.uVP, false, cam.vp); gl.uniform3fv(prog.u.uEye, cam.eye);
     gl.uniform1i(prog.u.uTex, 0); gl.uniform1i(prog.u.uNz, 1); gl.uniform1f(prog.u.uTime, clock * .001); gl.uniform4fv(prog.u.uTp, ID3);
@@ -689,19 +782,62 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
       gl.drawElements(gl.TRIANGLES, body.groups[g][1], gl.UNSIGNED_SHORT, body.groups[g][0] * 2);
     }
     gl.disableVertexAttribArray(2); gl.disableVertexAttribArray(3);
+    if (ghostOn && ghosts.length) { // range-of-motion ghosts: each fades out while the athlete is near that position
+      const u = (np > 1 ? J.t / (np - 1) : 0);
+      gl.useProgram(hprog.p); gl.uniformMatrix4fv(hprog.u.uVP, false, cam.vp); gl.uniform3fv(hprog.u.uEye, cam.eye); gl.uniform3f(hprog.u.uCol, .78, .9, 1);
+      gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthFunc(gl.LEQUAL);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bidx);
+      // the athlete always stays in front: their depth is pushed to the near plane first, so a ghost only shows beside them
+      gl.colorMask(false, false, false, false); gl.depthFunc(gl.ALWAYS); gl.depthRange(0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bdyn); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+      gl.drawElements(gl.TRIANGLES, body.idx.length, gl.UNSIGNED_SHORT, 0);
+      gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); gl.depthRange(0, 1);
+      gl.enableVertexAttribArray(2); gl.bindBuffer(gl.ARRAY_BUFFER, ghosts.w); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+      for (const g of ghosts) {
+        const d = Math.abs(u - (g.t ? 1 : 0)), a = clamp((d - .14) / .4, 0, 1);
+        if (a <= 0) continue;
+        gl.uniform1f(hprog.u.uA, a * a * (3 - 2 * a));
+        gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+        // depth first, then colour: only the outer shell shows, not every layer of the body behind it
+        gl.colorMask(false, false, false, false); gl.depthMask(true); gl.drawElements(gl.TRIANGLES, body.idx.length, gl.UNSIGNED_SHORT, 0);
+        gl.colorMask(true, true, true, true); gl.depthMask(false); gl.drawElements(gl.TRIANGLES, body.idx.length, gl.UNSIGNED_SHORT, 0);
+      }
+      gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); gl.depthMask(true); gl.disableVertexAttribArray(2);
+    }
+    placeMarks(items, cam);
     dirty = false;
+  }
+  // set-up markers: equipment items tagged `mk: 'label'` (weight pin, seat height...) get a small callout over the picture
+  const marks = [];
+  function placeMarks(items, cam) {
+    let n = 0;
+    if (tipsOn) for (const it of items) {
+      if (!it.mk) continue;
+      const M = it.M, V = cam.vp, x = M[12], y = M[13], z = M[14];
+      const cw = V[3] * x + V[7] * y + V[11] * z + V[15]; if (cw <= 0) continue;
+      const sx = ((V[0] * x + V[4] * y + V[8] * z + V[12]) / cw * .5 + .5) * w, sy = (.5 - (V[1] * x + V[5] * y + V[9] * z + V[13]) / cw * .5) * h;
+      if (sx < 4 || sx > w - 4 || sy < 30 || sy > h - 26) continue;
+      let m = marks[n];
+      if (!m) { m = marks[n] = document.createElement('div'); m.className = 'f3d-mark'; m.innerHTML = '<i></i><span></span>'; root.appendChild(m); }
+      if (m._t !== it.mk) { m._t = it.mk; m.lastChild.textContent = it.mk; }
+      m.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`; m.classList.toggle('l', sx > w * .6); m.hidden = false; n++;
+    }
+    for (let i = n; i < marks.length; i++) marks[i].hidden = true;
   }
 
   function resize() {
     const r = root.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // resolution: device pixels up to 2x and ~0.9 Mpx; dprK drops when the phone cannot keep up (see frame())
+    dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(9e5 / (r.width * r.height))) * dprK);
     w = r.width; h = r.height;
     const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
     dirty = true; draw();
   }
 
+  let lastNow = 0;
+  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(now) {
     raf = 0;
     if (dead) return;
@@ -709,6 +845,10 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     const dt = Math.min(64, last ? now - last : 16); last = now;
     if (!w) resize();
     if (playing) { advance(dt * speed); clock += dt; dirty = true; }
+    // adaptive resolution: a second of frames slower than ~25 fps -> render fewer pixels (down to 1x), never back up
+    if (last && now - lastNow < 200) { emaDt += (now - lastNow - emaDt) * .08; slow = emaDt > 40 ? slow + 1 : 0; if (slow > 24 && dprK > .5) { dprK -= .25; slow = 0; emaDt = 16; resize(); } }
+    lastNow = now;
+    if (tipsOn && tipsT && now > tipsT) { tipsOn = false; tipsT = 0; syncUI(); dirty = true; }
     // camera motion
     if (!dragging) {
       if (view === 'free' && !goal) {
@@ -719,7 +859,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
       } else {
         const tg = goal || VIEWS[view];
         let ty = tg[0] * D2R, tp = tg[1] * D2R;
-        if (view === 'side') { sweepT += dt; ty = (14 + 22 * Math.sin(sweepT * .00042)) * D2R; }
+        if (view === 'side' && !calm) { sweepT += dt; ty = (14 + 22 * Math.sin(sweepT * .00042)) * D2R; } // slow camera sweep (not with reduced motion)
         let dy = ty - yaw; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
         const kk = 1 - Math.pow(.992, dt);
         if (Math.abs(dy) > 1e-3 || Math.abs(tp - pitch) > 1e-3) { yaw += dy * kk; pitch += (tp - pitch) * kk; dirty = true; } else goal = null;
@@ -734,16 +874,21 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   /* ----- UI ----- */
   const ui = document.createElement('div');
   ui.innerHTML = `<div class="f3d-views" role="group" aria-label="Camera view">${['side', 'front', 'back', 'free'].map(v => `<button type="button" data-v="${v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>
-<div class="f3d-ctl"><button type="button" data-a="play" aria-label="Pause">${ICON.pause}</button><button type="button" data-a="speed" aria-label="Playback speed">1×</button></div>
+<div class="f3d-ctl"><button type="button" data-a="play" aria-label="Pause">${ICON.pause}</button><button type="button" data-a="speed" aria-label="Playback speed">1×</button><button type="button" data-a="ghost" aria-label="Show range of motion">${ICON.ghost}</button><button type="button" data-a="tips" aria-label="Show set-up points">${ICON.pin}</button></div>
 <div class="f3d-hint">Drag to rotate · pinch to zoom</div>`;
   while (ui.firstChild) root.appendChild(ui.firstChild);
-  const vbtns = [...root.querySelectorAll('[data-v]')], bPlay = root.querySelector('[data-a=play]'), bSpeed = root.querySelector('[data-a=speed]'), hint = root.querySelector('.f3d-hint');
+  const vbtns = [...root.querySelectorAll('[data-v]')], bPlay = root.querySelector('[data-a=play]'), bSpeed = root.querySelector('[data-a=speed]'), bGhost = root.querySelector('[data-a=ghost]'), bTips = root.querySelector('[data-a=tips]'), hint = root.querySelector('.f3d-hint');
   const syncUI = () => {
     vbtns.forEach(b => b.classList.toggle('on', b.dataset.v === view));
     bPlay.innerHTML = playing ? ICON.pause : ICON.play; bPlay.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-    bSpeed.textContent = speed === 1 ? '1×' : '½×'; bSpeed.classList.toggle('on', speed !== 1);
+    bSpeed.textContent = speed === 1 ? '1×' : '½×'; bSpeed.classList.toggle('on', speed !== 1); bSpeed.setAttribute('aria-label', speed === 1 ? 'Playback speed: normal. Switch to slow motion' : 'Playback speed: slow motion. Switch to normal');
+    bGhost.hidden = !ghosts.length; bGhost.classList.toggle('on', ghostOn); bGhost.setAttribute('aria-pressed', ghostOn);
+    bTips.hidden = !hasMarks; bTips.classList.toggle('on', tipsOn); bTips.setAttribute('aria-pressed', tipsOn);
   };
   let goal = null;
+  // set-up callouts (weight pin, seat height...) show for the first seconds, then on demand (pin button)
+  const hasMarks = statics.concat(dynItems(ctx.J[0])).some(it => it.mk);
+  if (hasMarks && opts.tips !== false) { tipsOn = true; tipsT = performance.now() + 6500; }
   function setView(v) {
     goal = v === 'free' && view !== 'free' ? VIEWS.free : null;
     view = v; vyaw = vpitch = 0; sweepT = 0;
@@ -754,7 +899,9 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   const offs = [];
   on(root.querySelector('.f3d-views'), 'click', e => { const b = e.target.closest('[data-v]'); if (b) { setView(b.dataset.v); hideHint(); } });
   on(bPlay, 'click', () => { playing = !playing; last = 0; syncUI(); schedule(); });
-  on(bSpeed, 'click', () => { speed = speed === 1 ? .5 : 1; syncUI(); });
+  on(bSpeed, 'click', () => { speed = speed === 1 ? .5 : 1; lsSet('forge.figspeed', speed === 1 ? '1' : '.5'); syncUI(); });
+  on(bGhost, 'click', () => { ghostOn = !ghostOn; lsSet('forge.figghost', ghostOn ? '1' : '0'); syncUI(); dirty = true; schedule(); });
+  on(bTips, 'click', () => { tipsOn = !tipsOn; tipsT = 0; syncUI(); dirty = true; schedule(); });
   let hintT = setTimeout(() => hint.classList.add('off'), 4200);
   const hideHint = () => { clearTimeout(hintT); hint.classList.add('off'); };
 
@@ -809,18 +956,22 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   container.appendChild(root);
   ro && ro.observe(root); io && io.observe(root);
   syncUI(); resize(); schedule();
+  if (opts.hud) opts.hud(tline.state, tline);
 
   const api = {
     canvas: cv, el: root,
     destroy() {
       if (dead) return; dead = true;
+      const li = LIVE.indexOf(api); if (li >= 0) LIVE.splice(li, 1);
       cancelAnimationFrame(raf); raf = 0; clearTimeout(hintT); ro && ro.disconnect(); io && io.disconnect(); offs.forEach(f => f());
       try { res.forEach(f => f()); gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) { }
       cv.width = cv.height = 1; root.remove();
     },
+    evict() { const f = opts.onEvict || opts.onLost; api.destroy(); if (f) f(); },
+    timeline: tline, mus: a3.mus || null, setGhost(v) { ghostOn = !!v; syncUI(); dirty = true; schedule(); }, setTips(v) { tipsOn = !!v; tipsT = 0; syncUI(); dirty = true; schedule(); },
     pause() { playing = false; syncUI(); }, play() { playing = true; last = 0; syncUI(); schedule(); },
     setSpeed(s) { speed = s; syncUI(); }, setView(v) { setView(v); },
-    get state() { return { view, yaw: yaw / D2R, pitch: pitch / D2R, zoom, playing, speed, running: !!raf, visible }; },
+    get state() { return { view, yaw: yaw / D2R, pitch: pitch / D2R, zoom, playing, speed, running: !!raf, visible, dpr, ghost: ghostOn && ghosts.length > 0, tips: tipsOn, live: LIVE.length }; },
     // test hooks: render one exact frame synchronously
     snap(idxF, yawDeg, pitchDeg, z, off) {
       camOff = off || [0, 0, 0]; playing = false; view = 'free'; vyaw = vpitch = 0; yaw = yawDeg * D2R; pitch = (pitchDeg ?? 9) * D2R; zoom = zoomT = z || 1;
@@ -849,5 +1000,6 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
       return { J, raw: R, items: statics.concat(dynItems(J)), verts: bverts, inst: body.inst, floorY: FLOOR_Y, footY, grips: { '': handOf(R, ''), B: handOf(R, 'B') }, box: { fig: bF, dyn: bD, st: bS, fit: [bmin, bmax] } };
     },
   };
+  LIVE.push(api);
   return api;
 }

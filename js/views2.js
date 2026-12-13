@@ -131,7 +131,7 @@ export function exerciseView(host, id) {
   ${hurtCard(ex)}
   ${explainCard(id)}
   ${hist.length ? `<div class="card"><h3>Your recent sessions</h3>${hist.map(h => `<div class="row sp small" style="padding:4px 0"><span class="muted">${C.fmtDate(h.d)}</span><b>${h.sets.filter(x => !x.warm).map(x => (ex.kind === 'time' ? x.r + 's' : (x.w ? C.dispW(x.w, u) + '×' : '') + x.r)).join(' · ')}</b></div>`).join('')}</div>` : ''}`;
-  const f = mountFigure($('#fig', host), animOf(id), { cueEl: $('#cue', host) });
+  const f = mountFigure($('#fig', host), animOf(id), { cueEl: $('#cue', host), tempo: ex.kind === 'reps' ? ex.tempo : '' });
   return () => f.destroy();
 }
 

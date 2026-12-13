@@ -9,7 +9,8 @@
 // props.scroll = { step, gap }: ground marks that slide backward `step` px per pose step (walking on the spot), repeating every `gap`.
 // All joints are [x,y] in a 260x190 viewBox; floor is y=170; figure faces right.
 // Segment lengths are enforced by the renderer so poses only need approximate directions.
-import { mount3D, supports3D } from './fig3d.js';
+import { mount3D, supports3D, MUS_LABEL } from './fig3d.js';
+import { timeline } from './fig-time.js';
 const NS = 'http://www.w3.org/2000/svg';
 export const FLOOR = 170;
 export const LEN = { torso: 46, thigh: 35, shin: 33, uarm: 27, farm: 25, head: 16 };
@@ -19,7 +20,6 @@ const norm = (a, b, len) => {
   return [a[0] + dx / d * len, a[1] + dy / d * len];
 };
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
 const ONE = [1, 1], TOE = [11, 3];
 
 export function solve(p) {
@@ -61,7 +61,7 @@ const el = (n, attrs = {}, parent) => {
 };
 const line = (parent, cls, w) => el('line', { class: cls, 'stroke-width': w, 'stroke-linecap': 'round' }, parent);
 
-function build(svg, anim) {
+function build(svg, anim, o = {}) {
   svg.setAttribute('viewBox', anim.viewBox || '0 0 260 190'); // anim.viewBox: a little more room for movements that reach past the frame (same 260:190 shape)
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   const g = {};
@@ -74,6 +74,13 @@ function build(svg, anim) {
   }
   g.back = el('g', {}, svg);
   g.backMove = el('g', {}, svg);
+  // range of motion: faint outlines of the start and the end position (live figures only; they fade near their own pose)
+  g.ghosts = o.ghost && !anim.cycle && anim.poses.length > 1 ? [0, anim.poses.length - 1].map(i => {
+    const gg = el('g', { class: 'fig-ghost' }, svg), s = solve(anim.poses[i]);
+    for (const [a, b, w] of [[s.hip, s.neck, 9], [s.hip, s.knee, 6.5], [s.knee, s.foot, 5.5], [s.foot, s.toe, 4], [s.neck, s.elbow, 4.5], [s.elbow, s.hand, 4.5]]) set(line(gg, '', w), a, b);
+    el('circle', { cx: s.head[0], cy: s.head[1], r: 8.5 }, gg);
+    return { gg, i };
+  }) : [];
   g.far = el('g', { class: 'fig-far' }, svg);
   g.far.append(...['thighB', 'shinB', 'toeLB', 'uarmB', 'farmB'].map(k => (g[k] = line(g.far, 'fig-limb', k.startsWith('uarm') || k.startsWith('farm') ? 5 : k === 'toeLB' ? 4 : 6.5))));
   g.torso = line(svg, 'fig-body', 11);
@@ -83,6 +90,8 @@ function build(svg, anim) {
   g.focus = el('circle', { r: 7, class: 'fig-focus' }, svg);
   g.arm = el('g', {}, svg);
   ['uarm', 'farm'].forEach(k => (g[k] = line(g.arm, 'fig-limb arm', 5.5)));
+  g.handB = el('circle', { r: 2.9, class: 'fig-hand far' }, g.far);
+  g.hair = el('path', { class: 'fig-hair' }, svg);
   g.hand = el('circle', { r: 3.4, class: 'fig-hand' }, svg);
   g.frontMove = el('g', {}, svg);
   g.front = el('g', {}, svg);
@@ -109,6 +118,13 @@ function draw(g, anim, pose, idxF) {
   set(g.uarmB, s.neck, s.elbowB); set(g.farmB, s.elbowB, s.handB);
   g.headC.setAttribute('cx', s.head[0]); g.headC.setAttribute('cy', s.head[1]);
   g.hand.setAttribute('cx', s.hand[0]); g.hand.setAttribute('cy', s.hand[1]);
+  g.handB.setAttribute('cx', s.handB[0]); g.handB.setAttribute('cy', s.handB[1]);
+  { // hair: a cap over the back / top of the head, turned with the neck
+    const a = Math.atan2(s.head[1] - s.neck[1], s.head[0] - s.neck[0]) * 180 / Math.PI + 90;
+    g.hair.setAttribute('d', 'M-9.6 1.5A9.6 9.6 0 0 1 6.2 -7.4Q1 -5.5 -1.5 -1.5Q-5 -1 -6.2 4.6Q-9 4.5 -9.6 1.5Z');
+    g.hair.setAttribute('transform', `translate(${s.head[0].toFixed(2)} ${s.head[1].toFixed(2)}) rotate(${a.toFixed(1)})`);
+  }
+  if (g.ghosts.length) { const u = idxF / (anim.poses.length - 1); for (const { gg, i } of g.ghosts) { const d = Math.abs(u - (i ? 1 : 0)), a = Math.min(1, Math.max(0, (d - .14) / .4)); gg.style.opacity = (a * a * (3 - 2 * a) * .2).toFixed(3); } }
   if (s.focus) { g.focus.setAttribute('cx', s.focus[0]); g.focus.setAttribute('cy', s.focus[1]); g.focus.style.display = ''; } else g.focus.style.display = 'none';
   const i0 = Math.floor(idxF), i1 = Math.min(i0 + 1, anim.poses.length - 1), f = idxF - i0;
   g.moves.forEach(({ grp, m }) => {
@@ -131,44 +147,42 @@ function draw(g, anim, pose, idxF) {
 function seq(n) { const a = []; for (let i = 0; i < n; i++) a.push(i); for (let i = n - 2; i >= 1; i--) a.push(i); return a; }
 
 const active = new Set();
-let ticking = false;
+let ticking = false, lastT = 0;
 function tick(now) {
+  const dt = Math.min(64, lastT ? now - lastT : 16); lastT = now;
   for (const f of [...active]) {
-    if (!f.svg.isConnected) { active.delete(f); continue; }
-    f.step(now);
+    if (!f.svg.isConnected) { active.delete(f); f.io && f.io.disconnect(); continue; }
+    if (f.vis) f.step(dt);
   }
-  if (active.size && !document.hidden) requestAnimationFrame(tick); else ticking = false;
+  if ([...active].some(f => f.vis) && !document.hidden) requestAnimationFrame(tick); else { ticking = false; lastT = 0; }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && active.size && !ticking) { ticking = true; requestAnimationFrame(tick); } });
+const kick = () => { if (!ticking && active.size && !document.hidden) { ticking = true; lastT = 0; requestAnimationFrame(tick); } };
+document.addEventListener('visibilitychange', kick);
 
 function mount2D(container, anim, opts) {
   const svg = el('svg', { class: 'fig-svg', role: 'img', 'aria-label': 'Exercise animation' });
   container.appendChild(svg);
-  const g = build(svg, anim);
-  const order = anim.cycle ? Array.from({ length: anim.poses.length - 1 }, (_, i) => i) : seq(anim.poses.length);
-  const dur = anim.dur || 1300;
-  let k = 0, t0 = null, paused = false;
+  const g = build(svg, anim, { ghost: opts.ghost });
+  const tl = timeline(anim, { tempo: opts.tempo, reps: opts.reps });
+  let paused = false, speed = 1;
   const showCue = i => { if (opts.cue && anim.poses[i].cue) opts.cue(anim.poses[i].cue); };
   draw(g, anim, anim.poses[0], 0); showCue(0);
+  if (opts.hud) opts.hud(tl.state, tl);
   const f = {
-    svg,
-    step(now) {
+    svg, vis: true,
+    step(dt) {
       if (paused) return;
-      if (t0 === null) t0 = now;
-      const a = order[k % order.length], b = order[(k + 1) % order.length];
-      const hold = anim.poses[a].hold || 0;
-      const el_ = now - t0;
-      if (el_ < hold) { draw(g, anim, anim.poses[a], a); return; }
-      const tt = Math.min(1, (el_ - hold) / dur);
-      if (f._cuedK !== k) { f._cuedK = k; showCue(b); }
-      const e = anim.cycle ? tt : ease(tt); // continuous cycles (bike, walking) must not pulse
-      draw(g, anim, mix(anim.poses[a], anim.poses[b], e), a + (b - a) * e);
-      if (tt >= 1) { k++; t0 = now; }
+      const st = tl.advance(dt * speed);
+      if (st.cue >= 0) showCue(st.cue);
+      draw(g, anim, st.e > 0 && st.e < 1 ? mix(anim.poses[st.a], anim.poses[st.b], st.e) : anim.poses[st.e >= 1 ? st.b : st.a], st.u);
+      if (opts.hud) opts.hud(st, tl);
     },
   };
-  active.add(f);
-  if (!ticking) { ticking = true; requestAnimationFrame(tick); }
-  return { destroy() { active.delete(f); svg.remove(); }, pause() { paused = true; }, play() { paused = false; t0 = null; }, svg };
+  // off-screen figures do not animate
+  f.io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(es => { f.vis = es[es.length - 1].isIntersecting; kick(); }) : null;
+  f.io && f.io.observe(svg);
+  active.add(f); kick();
+  return { destroy() { active.delete(f); f.io && f.io.disconnect(); svg.remove(); }, pause() { paused = true; }, play() { paused = false; }, setSpeed(v) { speed = v; }, timeline: tl, svg };
 }
 
 const LS_KEY = 'forge.fig3d';
@@ -176,9 +190,40 @@ const pref3D = () => { try { return localStorage.getItem(LS_KEY) !== '0'; } catc
 // A 3D scene exists when the exercise has an ANIMS3D entry, or needs none (no equipment drawn in 2D).
 const has3D = (id, anim) => !!(window.ANIMS3D || {})[id] || !(anim.props && (anim.props.back || anim.props.front || (anim.props.move || []).length));
 
-// mountFigure(container, id, { cueEl, mode:'2d'|'3d', toggle:false }) -> { destroy, pause, play, svg, mode, viewer }
+// Strip under the viewer: the tempo as it happens (Lift 1 s · Pause 1 s · Lower 3 s, the running phase fills up), a rep counter,
+// and which muscles glow (primary = lime, secondary = softer).
+function makeBar(id, o) {
+  const mus = ((window.ANIMS3D || {})[id] || {}).mus || {}, names = Object.keys(mus).sort((a, b) => mus[b] - mus[a]);
+  const bar = document.createElement('div'); bar.className = 'fig-bar';
+  bar.innerHTML = '<div class="fig-tempo" hidden></div>' + (names.length && o.legend !== false ? `<div class="fig-legend" aria-label="Muscles worked">${names.map(n => `<span class="${mus[n] >= .9 ? 'm1' : 'm2'}"><i></i>${MUS_LABEL[n] || n}</span>`).join('')}<em>${names.some(n => mus[n] < .9) ? 'main · helping' : 'main'}</em></div>` : '');
+  const tp = bar.firstChild;
+  let built = null, phEls = [], repEl = null, lastPh = -2, lastRep = '', lastW = -1;
+  return {
+    el: bar,
+    hud(st, tl) {
+      if (built !== tl) { // (re)build for this timeline: 2D and 3D share the strip
+        built = tl; lastPh = -2; lastRep = ''; lastW = -1;
+        tp.hidden = !tl.phases;
+        if (tl.phases) {
+          tp.innerHTML = tl.phases.map(p => `<span class="ph ${p.key}" style="flex:${p.secs + .8}"><i></i><b>${p.label}</b> ${p.secs} s</span>`).join('') + '<span class="rep" aria-live="off"></span>';
+          tp.setAttribute('aria-label', 'Tempo: ' + tl.phases.map(p => `${p.label.toLowerCase()} ${p.secs} seconds`).join(', '));
+          phEls = [...tp.querySelectorAll('.ph')]; repEl = tp.querySelector('.rep');
+        }
+      }
+      if (!tl.phases) return;
+      if (st.ph !== lastPh) { phEls.forEach((e, i) => { e.classList.toggle('on', i === st.ph); e.classList.toggle('done', st.ph >= 0 ? i < st.ph : false); if (i !== st.ph) e.firstChild.style.transform = `scaleX(${st.ph >= 0 && i < st.ph ? 1 : 0})`; }); lastPh = st.ph; lastW = -1; }
+      if (st.ph >= 0) { const w = Math.round(st.pt * 100); if (w !== lastW) { lastW = w; phEls[st.ph].firstChild.style.transform = `scaleX(${(w / 100).toFixed(2)})`; } }
+      const r = st.rest ? 'Rest' : tl.total ? `Rep ${st.rep}/${tl.reps}` : `Rep ${st.rep}`;
+      if (r !== lastRep) { lastRep = r; repEl.textContent = r; repEl.classList.toggle('rest', st.rest); }
+    },
+  };
+}
+
+// mountFigure(container, id, { cueEl, mode:'2d'|'3d', toggle:false, tempo:'3-0-1', reps:10, bar:false }) -> { destroy, pause, play, svg, mode, viewer }
 // Default: interactive 3D viewer (js/fig3d.js) when WebGL works, with a small 2D/3D switch remembered in localStorage.
-// Falls back to the 2D SVG renderer when WebGL is missing, fails to initialise, or the context is lost.
+// Falls back to the 2D SVG renderer when WebGL is missing, fails to initialise, the context is lost, or a newer viewer needs the
+// context (at most two 3D viewers are alive at once). tempo / reps drive the rep timing (js/fig-time.js) and the strip under the
+// picture (tempo phases, rep counter, muscle legend); bar:false (or toggle:false, the compact embed) leaves the strip out.
 export function mountFigure(container, id, opts = {}) {
   const anim = (window.ANIMS || {})[id];
   const cueEl = opts.cueEl;
@@ -186,6 +231,9 @@ export function mountFigure(container, id, opts = {}) {
   if (!anim) { container.insertAdjacentHTML('afterbegin', '<div class="fig-missing">Animation coming soon</div>'); return { destroy() {} }; }
   container.classList.add('fig-host');
   const cue = t => { if (cueEl) cueEl.textContent = t; };
+  const bar = opts.bar === false || (opts.bar == null && opts.toggle === false) ? null : makeBar(id, opts);
+  if (bar) container.after(bar.el);
+  const common = { cue, tempo: opts.tempo, reps: opts.reps, hud: bar ? bar.hud : null };
   let can3D = has3D(id, anim) && supports3D();
   let mode = opts.mode || (can3D && pref3D() ? '3d' : '2d');
   if (!can3D) mode = '2d';
@@ -194,10 +242,13 @@ export function mountFigure(container, id, opts = {}) {
     cur?.destroy(); cur = null;
     if (mode === '3d') {
       try {
-        cur = mount3D(container, anim, (window.ANIMS3D || {})[id], { solve, mix }, { cue, onLost() { if (!dead) { can3D = false; mode = '2d'; start(); } } });
+        cur = mount3D(container, anim, (window.ANIMS3D || {})[id], { solve, mix }, Object.assign({
+          onLost() { if (!dead) { can3D = false; mode = '2d'; start(); } },
+          onEvict() { if (!dead) { mode = '2d'; start(); } }, // a newer viewer took the WebGL context: show the drawing, 3D stays available
+        }, common));
       } catch (e) { console.warn('3D viewer unavailable, using 2D', e); can3D = false; mode = '2d'; }
     }
-    if (!cur) cur = mount2D(container, anim, { cue });
+    if (!cur) cur = mount2D(container, anim, Object.assign({ ghost: opts.toggle !== false && opts.ghost !== false }, common));
     if (paused) cur.pause();
     container.classList.toggle('fig-3d', mode === '3d');
     if (btn) { btn.hidden = !can3D; btn.textContent = mode === '3d' ? '2D' : '3D'; btn.setAttribute('aria-label', mode === '3d' ? 'Switch to 2D view' : 'Switch to 3D view'); container.appendChild(btn); }
@@ -213,9 +264,9 @@ export function mountFigure(container, id, opts = {}) {
   }
   start();
   return {
-    destroy() { dead = true; cur?.destroy(); cur = null; btn?.remove(); },
+    destroy() { dead = true; cur?.destroy(); cur = null; btn?.remove(); bar?.el.remove(); },
     pause() { paused = true; cur?.pause(); }, play() { paused = false; cur?.play(); },
-    get svg() { return cur?.svg; }, get mode() { return mode; }, get viewer() { return mode === '3d' ? cur : null; },
+    get svg() { return cur?.svg; }, get mode() { return mode; }, get viewer() { return mode === '3d' ? cur : null; }, get bar() { return bar?.el; },
   };
 }
 

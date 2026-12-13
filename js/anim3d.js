@@ -25,7 +25,7 @@
   const cable = (P, a, b) => P.cap(a, b, .45, P.col.cable, null, { ns: 1 });
   const grip = (P, a, b, r) => P.cap(a, b, r || 1.9, P.col.grip);
   const pulley = (P, c, r, ax) => [P.disc(c, ax || [0, 0, 1], r, 2.2, P.col.plastic, { bevel: .9 }), P.disc(c, ax || [0, 0, 1], r * .42, 2.9, P.col.chrome, { bevel: .5 })];
-  const knob = (P, c, r) => P.sph(c, r || 1.6, P.col.acc);
+  const knob = (P, c, r, mk) => P.sph(c, r || 1.6, P.col.acc, mk ? { mk } : null); // mk = set-up callout shown by the viewer ("Weight pin", "Seat height")
   // cross foot on the floor with rubber end caps
   const footZ = (P, x, hw, z0) => [rt(P, [x, FL, (z0 || 0) - hw], [x, FL, (z0 || 0) + hw], 4, 5.6), ...[1, -1].map(g => P.box([x, FL, (z0 || 0) + g * (hw + .6)], [6.6, 4.8, 3.4], 1.3, P.col.rubber))];
   const railX = (P, x0, x1, z) => [rt(P, [x0, FL, z || 0], [x1, FL, z || 0], 4, 6)];
@@ -78,7 +78,7 @@
         const y = top - rise;
         return [P.box([cx, y - Lf * pt / 2, 0], [w, Lf * pt, 25], .5, P.col.plate, { tp: [pt, 1, 0, 0] }),
           P.box([cx, y - Lf * pt - 1.2, 0], [w * .46, 2.6, 9], .8, P.col.steel), cable(P, [cx, y - Lf * pt - 2.4, 0], [cx, pulleyY + 4, 0]),
-          P.cap([cx, y - pt / 2, 12], [cx, y - pt / 2, 15.6], .8, P.col.chrome), knob(P, [cx, y - pt / 2, 16.4], 1.5)];
+          P.cap([cx, y - pt / 2, 12], [cx, y - pt / 2, 15.6], .8, P.col.chrome), knob(P, [cx, y - pt / 2, 16.4], 1.5, 'Weight pin')];
       },
     };
   }
@@ -153,7 +153,7 @@
   A['leg-press-calf-raise'] = legPress(true);
 
   // seat on a chrome post with a lime adjuster, standing on a base rail
-  const seatBase = (P, xs, y, x0, x1, xf) => [P.cap([xs, y, 0], [xs, y + 10, 0], 1.8, P.col.chrome), rt(P, [xs, y + 8, 0], [xs, FL, 0], 5, 6.4), knob(P, [xs + 3.6, y + 12, 0], 1.5),
+  const seatBase = (P, xs, y, x0, x1, xf) => [P.cap([xs, y, 0], [xs, y + 10, 0], 1.8, P.col.chrome), rt(P, [xs, y + 8, 0], [xs, FL, 0], 5, 6.4), knob(P, [xs + 3.6, y + 12, 0], 1.5, 'Seat height'),
     rt(P, [x0, FL - 14, 0], [x1, FL - 14, 0], 4.4, 6.4), rt(P, [x1, FL - 14, 0], [x1, FL, 0], 4.4, 6.4), footZ(P, xf == null ? x1 : xf, 17)];
 
   A['chest-press-machine'] = (() => {
@@ -262,7 +262,7 @@
       all: { foot: 9, knee: 9, hand: 21, elbow: 22 },
       st(P, c) {
         const it = [tower(P, 18, 48, 50), stack(P, 22, 166, 22, 8, 3, 56, [1, 143]).st, railX(P, 16, 128),
-          rt(P, [82, 142, 0], [82, FL, 0], 4.6, 6.4), rt(P, [48, 145, 0], [124, 145, 0], 4.4, 6.4), rt(P, [122, 145, 0], [122, FL, 0], 4.6, 6.4), footZ(P, 122, 25), knob(P, [88, 150, 3.6], 1.5),
+          rt(P, [82, 142, 0], [82, FL, 0], 4.6, 6.4), rt(P, [48, 145, 0], [124, 145, 0], 4.4, 6.4), rt(P, [122, 145, 0], [122, FL, 0], 4.6, 6.4), footZ(P, 122, 25), knob(P, [88, 150, 3.6], 1.5, 'Back pad'),
           seatPad(P, 78, curl ? 120 : 126, 131.5, 34), backPad(P, [82.7, 127], [75.7, 75]), rt(P, [74, 80, 0], [80.5, 136, 0], 4.2, 6),
           both(g => [rt(P, [K[0], K[1], g * 23], [K[0] - 9, FL, g * 23], 4, 5), P.disc([K[0], K[1], g * 23], [0, 0, 1], 5, 3.6, P.col.frame2, { bevel: 1 }), P.disc([K[0], K[1], g * 25], [0, 0, 1], 2, 1.2, P.col.chrome, { bevel: .4 }),
             grip(P, [106, 121.5, g * 21], [110, 130.5, g * 21], 1.7), tube(P, [110, 130.5, g * 21], [110, 145, g * 17], 1.4, P.col.frame2), rt(P, [K[0] - 9, 145, g * 23], [K[0] - 9, 145, 0], 4, 5)])];
@@ -322,7 +322,7 @@
       st: P => [footZ(P, 91, 24), footZ(P, 168, 24), railX(P, 91, 168), both(g => P.disc([173, 169.4, g * 20], [0, 0, 1], 2.6, 3, P.col.rubber, { bevel: .8 })),
         // drive housing with the flywheel guard
         P.slab([106, 150, 0], [160, 146, 0], 30, 11, 5, P.col.frame), P.disc([156, 140, 0], [0, 0, 1], 21, 11.6, P.col.frame, { bevel: 3 }), P.disc([156, 140, 0], [0, 0, 1], 15.5, 12.6, P.col.frame2, { bevel: 1 }), P.disc([156, 140, 0], [0, 0, 1], 4, 13.4, P.col.chrome, { bevel: .8 }),
-        rt(P, [112, 140, 0], [100.5, 100, 0], 5.4, 7), P.cap([100.4, 100, 0], [99.2, 95.6, 0], 2, P.col.chrome), knob(P, [104.6, 108, 0], 1.7),
+        rt(P, [112, 140, 0], [100.5, 100, 0], 5.4, 7), P.cap([100.4, 100, 0], [99.2, 95.6, 0], 2, P.col.chrome), knob(P, [104.6, 108, 0], 1.7, 'Saddle height'),
         // saddle
         P.slab([83, 92, 0], [97, 91.6, 0], 4.6, 17, 2.2, P.col.pad, { tx: 0 }), P.slab([94, 92.3, 0], [108, 92.6, 0], 3.8, 7, 1.8, P.col.pad, { tx: 0 }),
         rt(P, [162, 150, 0], [150.5, 80, 0], 5.4, 7), P.cap([150.5, 80, 0], [147.2, 71.4, 0], 2, P.col.chrome), P.cap([146.6, 71, -22], [146.6, 71, 22], 1.6, P.col.chrome), both(g => grip(P, [146.6, 71, g * 10], [146.6, 71, g * 22.5], 1.9)),
@@ -416,7 +416,7 @@
     poses: [{ elbow: [110, 103.5, 38.5], hand: [110.5, 78.5, 38] }, { elbow: [108.5, 84, 45], hand: [108, 59, 41] }, { elbow: [106, 58.5, 27], hand: [106, 33.6, 22.5] }],
     st: P => [backPad(P, [93.4, 137], [88.4, 78], 27, 7.5), P.slab([86, 143.2, 0], [130, 143.2, 0], 7, 29, 3, P.col.pad), P.slab([90, 147, 0], [126, 147, 0], 1.4, 21, .5, P.col.frame2),
       rt(P, [86, 150, 0], [130, 150, 0], 4.6, 5.4), rt(P, [88, 150, 0], [88, FL, 0], 4.4, 5.4), rt(P, [128, 150, 0], [128, FL, 0], 4.4, 5.4), footZ(P, 88, 18), footZ(P, 128, 18),
-      rt(P, [88, 148, 0], [84.5, 100, 0], 3.6, 5, P.col.frame2), knob(P, [92, 152, 3.4], 1.5)],
+      rt(P, [88, 148, 0], [84.5, 100, 0], 3.6, 5, P.col.frame2), knob(P, [92, 152, 3.4], 1.5, 'Back rest')],
     dyn: (P, J) => dbs(P, J, [0, 0, 1]),
   };
   A['lateral-raise'] = {
