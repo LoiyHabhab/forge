@@ -368,6 +368,58 @@ export async function snapMeal(dataB64, { signal, onRetry, foods = [] } = {}) {
   return { isFood: inp.isFood !== false && items.length > 0, items, note: String(inp.note || '').slice(0, 200) };
 }
 
+// ---------------- describe your meal (plain words → estimated items) ----------------
+// Only the typed description (and, for a correction, the previous estimate) is sent; nothing else about the user.
+const DESC_TOOL = {
+  name: 'log_described_meal', strict: true,
+  description: 'Report every food and drink in the description with estimated portions in grams and macros for that portion.',
+  input_schema: { type: 'object', additionalProperties: false, required: ['items', 'assumptions', 'meal', 'note'], properties: {
+    meal: { type: 'string', enum: ['breakfast', 'lunch', 'dinner', 'snack', 'unknown'], description: 'Meal named in the text, else "unknown"' },
+    note: { type: 'string', description: 'One short sentence for the person (e.g. that restaurant values are approximate). Empty string if nothing to add.' },
+    assumptions: { type: 'array', description: 'Short phrases (max ~10 words) the person can check, e.g. "1 tbsp butter on the potato". At most 6.', items: { type: 'string' } },
+    items: { type: 'array', description: 'One entry per food or drink, at most 10.', items: { type: 'object', additionalProperties: false, required: ['name', 'dbId', 'grams', 'kcal', 'protein', 'carbs', 'fat', 'confidence', 'note'], properties: {
+      name: { type: 'string', description: 'Short plain name incl. brand/restaurant when given, e.g. "Outback sirloin steak (6 oz)"' },
+      dbId: { type: 'string', description: 'id from FOOD DATABASE only when it is the same plain food prepared the same way, else ""' },
+      grams: { type: 'number', description: 'Portion weight in grams (ml for drinks)' },
+      kcal: { type: 'number' }, protein: { type: 'number' }, carbs: { type: 'number' }, fat: { type: 'number' },
+      confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
+      note: { type: 'string', description: 'Very short basis or caveat for this item, or ""' },
+    } } },
+  } },
+};
+const DESC_SYSTEM = `You turn a person's plain-words description of what they ate into calorie-diary items. They are a beginner tracking food to lose fat; realistic numbers help them more than flattering ones.
+1. Items: list every food and drink mentioned. Add-ons the person names (butter, oil, dressing, sauce, mayo, cheese, sour cream, sugar or milk in a drink) are separate items. A composed dish (Caesar salad, burrito, pad thai, sandwich) is ONE item that includes its usual parts (dressing, croutons, cheese, cooking oil); say what you included in assumptions. If the person excludes something ("no croutons", "dressing on the side, didn't use it") leave it out. Never invent foods they did not mention.
+2. Portions → grams as eaten (ml for drinks): 1 oz = 28.35 g, 1 lb = 453.6 g, 1 cup ≈ 240 ml (solids by density: cooked rice ≈ 160 g, cooked pasta ≈ 140 g), 1 tbsp butter ≈ 14 g, 1 tbsp oil ≈ 13.5 g, 1 tbsp dressing ≈ 15 g, 1 slice bread ≈ 30–40 g, 1 chicken wing ≈ 30–35 g edible meat and skin, a handful of nuts ≈ 28 g, half a plate of rice or pasta ≈ 180 g, a medium baked potato ≈ 175–200 g. Count words ("one", "a couple", "a few" = 3). Size words (small/large) scale the typical portion. With no amount, use one typical adult portion (a restaurant portion for restaurant food). Menu weights for steaks and burgers are raw weights: keep the stated weight as grams so the person recognises it, but give macros for the cooked, as-served portion and say "menu (raw) weight" in that item's note.
+3. Restaurants and brands (Outback, McDonald's, Chipotle, Starbucks, Subway, etc.): use the chain's typical published nutrition for that item and size when you know it, otherwise typical restaurant values. Restaurant food usually has more butter, oil and sauce than home cooking: do not under-estimate. Say in note that restaurant values are approximate.
+4. Hidden calories: include cooking fat, basting butter and the dressing or sauce a dish normally comes with, and mention them in assumptions (e.g. "Caesar dressing ~2 tbsp + croutons").
+5. Macros for the item's grams; kcal should be close to 4×protein + 4×carbs + 9×fat.
+6. dbId: the FOOD DATABASE line (id|name|kcal per 100 g) that is the same plain food prepared the same way (a boiled egg, a banana, white rice, a slice of white toast); "" for restaurant or branded items, mixed dishes or when the preparation differs.
+7. confidence: high = clear food and amount; medium = typical portion assumed; low = vague, unusual or restaurant-specific.
+8. assumptions: only real assumptions the person may want to correct, short, most important first.
+9. A CORRECTION message comes with the previous estimate (possibly edited by the person): apply the correction and return the full updated list, keeping the other items as they are.
+If there is no food in the text, return no items and explain in note. Always answer only by calling log_described_meal.`;
+export function describeEstimate(model) { const P = PRICES[model] || PRICES[MODELS[0][0]]; return (4700 * P.cw + 500 * P.i + 1300 * P.o) / 1e6; }
+export async function describeMeal(text, { signal, onRetry, foods = [], prev = null, fix = '' } = {}) {
+  const s = getState(); if (!s.settings.aiKey) throw new AIError('no_key');
+  const desc = String(text || '').trim().slice(0, 600); if (!desc) throw new AIError('bad_request', 'describe what you ate first');
+  let ask = 'What I ate: ' + desc;
+  if (prev && fix) ask += '\n\nPrevious estimate (after my edits): ' + JSON.stringify(prev).slice(0, 4000) + '\n\nCORRECTION: ' + String(fix).trim().slice(0, 300);
+  const body = {
+    model: modelOf(s), max_tokens: 3000, output_config: { effort: 'medium' },
+    system: [{ type: 'text', text: DESC_SYSTEM }, { type: 'text', text: 'FOOD DATABASE:\n' + foods.join('\n'), cache_control: { type: 'ephemeral' } }],
+    tools: [DESC_TOOL], tool_choice: { type: 'auto' },
+    messages: [{ role: 'user', content: ask }],
+  };
+  const msg = await stream(body, { signal, onRetry, connectMs: 45000, idleMs: 40000 });
+  if (msg.stop_reason === 'refusal') throw new AIError('refusal');
+  const tu = msg.content.find(b => b.type === 'tool_use' && b.name === 'log_described_meal');
+  if (!tu?.input) throw new AIError('bad_request', 'no estimate came back — try rephrasing');
+  const inp = tu.input, num = (v, mx) => (Number.isFinite(+v) && +v >= 0 ? Math.min(mx, +v) : 0);
+  const items = (Array.isArray(inp.items) ? inp.items : []).slice(0, 10).map(x => ({ name: String(x?.name || 'Food').slice(0, 60), dbId: String(x?.dbId || ''), grams: num(x?.grams, 3000), kcal: num(x?.kcal, 5000), protein: num(x?.protein, 400), carbs: num(x?.carbs, 800), fat: num(x?.fat, 400), confidence: ['low', 'medium', 'high'].includes(x?.confidence) ? x.confidence : 'low', note: String(x?.note || '').slice(0, 120) })).filter(x => x.grams > 0 || x.kcal > 0);
+  const meal = { breakfast: 'b', lunch: 'l', dinner: 'd', snack: 's' }[inp.meal] || null;
+  return { items, assumptions: (Array.isArray(inp.assumptions) ? inp.assumptions : []).map(a => String(a || '').trim().slice(0, 120)).filter(Boolean).slice(0, 6), meal, note: String(inp.note || '').slice(0, 200) };
+}
+
 // ---------------- AI-built plan (optional) ----------------
 const PLAN_TOOL = {
   name: 'create_plan', description: 'Create the complete weekly training plan for this user.',

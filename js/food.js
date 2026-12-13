@@ -142,10 +142,11 @@ export function foodView(host, arg) {
     <div class="tip fd-tip ${tip.kind}">${mascotSVG(tip.mz, { size: 40 })}<span>${tip.txt}</span></div>
     ${manual ? `<p class="tiny" style="margin-top:10px">This day has a total typed in manually (${fmtK(manual.k)} kcal, ${Math.round(manual.p)} g protein). Adding food keeps it as one "earlier total" item — nothing is counted twice.</p>` : ''}
   </div>
+  <button class="card dm-cta dm-vcta" data-act="foodDescribe" data-d="${d}"><span aria-hidden="true">✍️</span><div class="grow"><b>Tell me what you ate</b><small>Type it like a text — “chicken burrito from Chipotle and a coke”</small></div><span class="chev" aria-hidden="true">›</span></button>
   ${MEALS.map(([m, name]) => { const E = L.filter(e => e.m === m), mt = totals(E), pm = prevL.filter(e => e.m === m);
     return `<div class="card fd-meal" data-meal="${m}"><h3><span>${name}</span><span class="fd-mt">${E.length ? fmtK(mt.k) + ' kcal · ' + Math.round(mt.p) + ' g P' : ''}</span></h3>
     ${E.map(entryRow).join('')}
-    <div class="row fd-madd"><button class="btn sm sec" data-act="foodAdd" data-m="${m}" data-d="${d}">${I.plus}Add food</button>${!E.length && pm.length ? `<button class="link" data-act="foodCopyMeal" data-m="${m}" data-d="${d}">Same as ${d === today ? 'yesterday' : 'day before'} (${fmtK(totals(pm).k)} kcal)</button>` : ''}</div></div>`; }).join('')}
+    <div class="row fd-madd"><button class="btn sm sec" data-act="foodAdd" data-m="${m}" data-d="${d}">${I.plus}Add food</button><button class="btn sm sec dm-mbtn" data-act="foodDescribe" data-m="${m}" data-d="${d}" aria-label="Describe ${name} in words">✍️ Describe</button>${!E.length && pm.length ? `<button class="link" data-act="foodCopyMeal" data-m="${m}" data-d="${d}">Same as ${d === today ? 'yesterday' : 'day before'} (${fmtK(totals(pm).k)} kcal)</button>` : ''}</div></div>`; }).join('')}
   <div class="card"><h3>Shortcuts</h3><div class="grid2">
     <button class="btn sec sm" data-act="foodQuick" data-d="${d}">⚡ Quick add kcal</button>
     <button class="btn sec sm" data-act="foodCopyDay" data-d="${d}" ${prevL.length ? '' : 'disabled'}>⧉ Copy ${d === today ? 'yesterday' : 'previous day'}</button>
@@ -169,6 +170,8 @@ export function foodTodayCard(s, tg) {
 
 // ---------- add / edit sheet ----------
 const foodSub = (s, f) => { const [l, g] = f.s[0], v = calc(f, 1, g); return `${l} · ${fmtK(v.k)} kcal · ${r1(v.p)} g protein`; };
+const DESC_CTA = '<button class="dm-cta" data-x="describe"><span aria-hidden="true">✍️</span><div class="grow"><b>Tell me what you ate</b><small>e.g. “2 eggs and toast with butter”</small></div><span class="chev" aria-hidden="true">›</span></button>';
+const fromWords = e => e?.note ? `<p class="tiny dm-from">From your words: “${C.esc(e.note)}” <button class="link" data-x="redesc">Re-open</button></p>` : '';
 const hiP = f => f.k > 0 && f.p * 4 / f.k >= .3 && f.p >= 8;
 function resRow(s, f) {
   const fav = F(s).fav.includes(f.id);
@@ -186,8 +189,8 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
   function listHTML() {
     const S = s(), f = F(S);
     if (st.q.trim()) {
-      const r = searchFoods(S, st.hint ? st.hint.q : st.q);
-      return r.length ? r.map(x => resRow(S, x)).join('') : `<div class="fd-empty">${mascotSVG('think', { size: 70 })}<p>No match for "${C.esc(st.q)}".</p><div class="row" style="justify-content:center"><button class="btn sm" data-x="new">Create "${C.esc(st.q.slice(0, 30))}"</button><button class="btn sm sec" data-x="quick">Quick add kcal</button></div></div>`;
+      const r = searchFoods(S, st.hint ? st.hint.q : st.q), multi = /\S\s*(,|\+|&|\band\b|\bwith\b)\s*\S/i.test(st.q) ? `<button class="dm-sugg" data-x="describe" data-t="${C.esc(st.q)}">✍️ Log “${C.esc(st.q.slice(0, 60))}” as a meal<small>Splits it into foods and amounts for you</small></button>` : '';
+      return multi + (r.length ? r.map(x => resRow(S, x)).join('') : multi ? '' : `<div class="fd-empty">${mascotSVG('think', { size: 70 })}<p>No match for "${C.esc(st.q)}".</p><div class="row" style="justify-content:center"><button class="btn sm" data-x="new">Create "${C.esc(st.q.slice(0, 30))}"</button><button class="btn sm sec" data-x="quick">Quick add kcal</button></div></div>`);
     }
     const tabs = `<div class="fd-tabs">${[['recent', 'Recent'], ['fav', 'Favourites'], ['mine', 'My foods'], ['browse', 'Browse']].map(([k, l]) => `<button class="${st.tab === k ? 'on' : ''}" data-x="tab" data-t="${k}">${l}</button>`).join('')}</div>`;
     let body = '';
@@ -200,7 +203,7 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
   }
   function searchHTML() {
     const tot = totals(st.added);
-    return head(`Add to ${MEAL[st.m]}`) + mealSeg() + `<div class="search fd-search has-scan">${I.search}<input class="inp" id="fq" type="search" autocomplete="off" placeholder="Search foods — e.g. 2 eggs, hummus" value="${C.esc(st.q)}"><button class="fd-scanb" data-x="scan" aria-label="Scan a barcode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10 8v8M13.5 8v8M17 8v8"/></svg>Scan</button></div>
+    return head(`Add to ${MEAL[st.m]}`) + mealSeg() + `${DESC_CTA}<div class="search fd-search has-scan">${I.search}<input class="inp" id="fq" type="search" autocomplete="off" placeholder="Search foods — e.g. 2 eggs, hummus" value="${C.esc(st.q)}"><button class="fd-scanb" data-x="scan" aria-label="Scan a barcode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10 8v8M13.5 8v8M17 8v8"/></svg>Scan</button></div>
     <div id="fres" class="fd-list">${listHTML()}</div>
     <div class="fd-foot">${st.added.length ? `<div class="fd-added"><span><b>${st.added.length}</b> added · ${fmtK(tot.k)} kcal · ${Math.round(tot.p)} g protein</span><button class="btn sm" data-x="close">Done</button></div>` : `<div class="row"><button class="btn sm sec grow" data-x="quick">⚡ Quick add</button><button class="btn sm sec grow" data-x="new">＋ Create food</button></div>`}${s().settings.aiKey ? '<button class="btn sm sec sn-open" data-x="snap">📷 Snap your meal <span class="chip">AI</span></button>' : ''}</div>`;
   }
@@ -216,7 +219,7 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
     <div class="field"><label>Meal</label>${mealSeg()}</div>
     <button class="btn" data-x="save">${st.entry ? 'Save changes' : 'Add to ' + MEAL[st.m]}</button>
     <div class="row fd-amfoot"><button class="link" data-x="star" data-id="${f.id}">${fav ? '★ In favourites' : '☆ Add to favourites'}</button>${f.mine ? `<button class="link" data-x="editfood" data-id="${f.id}">Edit food</button>` : ''}${st.entry ? '<button class="link fd-del" data-x="del">Delete entry</button>' : ''}</div>
-    <p class="tiny" style="margin-top:8px">Per 100 ${f.ml ? 'ml' : 'g'}${f.noG ? ' (per serving)' : ''}: ${fmtK(f.k)} kcal · ${f.p} g protein · ${f.c} g carbs · ${f.f} g fat</p>`;
+    ${fromWords(st.entry)}<p class="tiny" style="margin-top:8px">Per 100 ${f.ml ? 'ml' : 'g'}${f.noG ? ' (per serving)' : ''}: ${fmtK(f.k)} kcal · ${f.p} g protein · ${f.c} g carbs · ${f.f} g fat</p>`;
   }
   function quickHTML() {
     const e = st.entry;
@@ -225,7 +228,7 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
     <div class="grid2"><div class="field"><label>Calories (kcal)</label><input class="inp" id="qk" type="number" inputmode="numeric" min="0" value="${e ? Math.round(e.k) : ''}"></div><div class="field"><label>Protein (g)</label><input class="inp" id="qp" type="number" inputmode="decimal" min="0" value="${e && e.p ? r1(e.p) : ''}" placeholder="optional"></div>
     <div class="field"><label>Carbs (g)</label><input class="inp" id="qc" type="number" inputmode="decimal" min="0" value="${e && e.c ? r1(e.c) : ''}" placeholder="optional"></div><div class="field"><label>Fat (g)</label><input class="inp" id="qf" type="number" inputmode="decimal" min="0" value="${e && e.f ? r1(e.f) : ''}" placeholder="optional"></div></div>
     <div class="field"><label>Meal</label>${mealSeg()}</div>
-    <button class="btn" data-x="qsave">${e ? 'Save changes' : 'Add'}</button>${e ? '<div class="row fd-amfoot"><button class="link fd-del" data-x="del">Delete entry</button></div>' : ''}`;
+    <button class="btn" data-x="qsave">${e ? 'Save changes' : 'Add'}</button>${e ? '<div class="row fd-amfoot"><button class="link fd-del" data-x="del">Delete entry</button></div>' : ''}${fromWords(e)}`;
   }
   function customHTML() {
     const c = st.editFood, per = c ? (c.noG ? 100 : c.s[0][1]) : 0, pv = k => c ? r1(c[k] * per / 100) : '';
@@ -301,6 +304,7 @@ export function openFoodSheet({ d = C.dayKey(), m, tab = 'recent', entry = null,
     }
     if (x === 'scan') { import('./barcode.js').then(M => M.openScanner({ d: st.d, m: st.m, onAdded: () => sh.close() })); return; } // packaged food barcode
     if (x === 'snap') { import('./snap.js').then(M => M.openSnap({ d: st.d, m: st.m, onAdded: () => { render(); sh.close(); } })); return; } // optional AI photo estimate
+    if (x === 'describe' || x === 'redesc') { const e0 = st.entry; import('./describe.js').then(M => M.openDescribe({ d: st.d, m: x === 'redesc' ? e0.m : st.m, text: x === 'redesc' ? e0.note : b.dataset.t || '', replace: x === 'redesc' ? e0.dg : null, onAdded: () => sh.close() })); if (x === 'redesc') sh.close(); return; } // plain-words meal (js/describe.js)
     if (x === 'quick') { st.view = 'quick'; st.entry = null; return draw(); }
     if (x === 'qsave') {
       const k = +$('#qk', box).value, p = Math.max(0, +$('#qp', box).value || 0), c = Math.max(0, +$('#qc', box).value || 0), fa = Math.max(0, +$('#qf', box).value || 0);
@@ -349,6 +353,7 @@ export function frequentFoods(s, n = 15) {
 const routeDay = () => { const m = location.hash.match(/^#\/food\/(\d{4}-\d{2}-\d{2})/); return m ? m[1] : C.dayKey(); };
 A.foodDay = t => { const d = t.dataset.d, today = C.dayKey(); if (d > today) return; haptic(6); go(d === today ? '/food' : '/food/' + d); };
 A.foodAdd = t => { const d = t.dataset.d || routeDay(); if (!location.hash.startsWith('#/food')) go(d === C.dayKey() ? '/food' : '/food/' + d); openFoodSheet({ d, m: t.dataset.m, tab: t.dataset.tab || 'recent' }); };
+A.foodDescribe = t => { const d = t.dataset.d || routeDay(); if (!location.hash.startsWith('#/food')) go(d === C.dayKey() ? '/food' : '/food/' + d); import('./describe.js').then(M => M.openDescribe({ d, m: t.dataset.m })); };
 A.foodQuick = t => openFoodSheet({ d: t.dataset.d || routeDay(), view: 'quick' });
 A.foodNew = t => openFoodSheet({ d: t.dataset.d || routeDay(), view: 'custom' });
 A.foodEdit = t => { const d = routeDay(), e = dayEntries(getState(), d).find(x => x.i === t.dataset.i); if (e) openFoodSheet({ d, entry: e }); };

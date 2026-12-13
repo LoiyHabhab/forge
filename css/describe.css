@@ -1,0 +1,43 @@
+/* "Tell me what you ate" (js/describe.js) — reuses the .sn-item list styles from css/ai.css */
+.dm-sh{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;margin:0 -4px;padding:0 4px 8px;-webkit-overflow-scrolling:touch}
+.dm-sh>*{flex-shrink:0}
+.dm-ta{min-height:112px;resize:vertical;font-size:16px;line-height:1.45;font-family:inherit;color:var(--tx)}
+.dm-ta::placeholder{color:var(--tx3)}
+.dm-hint{gap:10px;margin-top:6px;align-items:flex-start}.dm-hint span:last-child{flex:none;font-variant-numeric:tabular-nums}
+.dm-go{margin-top:2px}
+.dm-local{margin-top:8px;width:100%}
+.dm-priv{margin-top:10px}
+.dm-err{margin:0 0 12px}
+.dm-err .link{font-size:inherit;padding:0;margin-left:4px;color:inherit;text-decoration:underline}
+.dm-off{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;background:var(--card2);border:1px solid var(--line)}
+.dm-off .mascot{flex:none}.dm-off p{margin:4px 0 6px;color:var(--tx2)}.dm-off .link{padding:0}
+.dm-recent{margin-top:18px}.dm-recent h4{font-size:13px;color:var(--tx2);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+.dm-rrow{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+.dm-rtxt{text-align:left;padding:8px 2px;min-width:0}
+.dm-rtxt span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.35}
+.dm-rtxt small{display:block;font-size:12px;color:var(--tx2);margin-top:2px}
+.dm-radd{width:auto;flex:none;min-height:40px;padding:0 12px}
+.dm-top{margin-bottom:12px}.dm-tot{margin:8px 0 0}
+.dm-words{margin-top:6px;font-style:italic;color:var(--tx2);overflow-wrap:anywhere}
+.dm-assume{background:rgba(255,179,71,.07);border:1px solid rgba(255,179,71,.25);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.dm-assume .dots{margin:4px 0 6px}.dm-assume .dots li{margin:2px 0}
+.dm-note{margin:0 0 10px}
+.dm-unm{margin-bottom:10px}
+.dm-inote{margin:-2px 0 8px;color:var(--tx2)}
+.dm-man .dm-mk{gap:8px}.dm-kl{display:flex;flex-direction:column;gap:3px}.dm-kl .inp{padding:10px 12px;font-size:16px}
+.dm-addi{width:100%;margin-bottom:12px}
+.dm-toai{width:100%;margin-bottom:12px}
+.dm-fix{margin:4px 0 12px}.dm-fix .inp{font-size:15px;padding:11px 12px;min-width:0}
+.dm-busy{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:18px 8px 16px}
+.dm-repl{margin:0 0 12px}
+.dm-from{margin-top:12px;overflow-wrap:anywhere}.dm-from .link{padding:0 2px;font-size:inherit}
+/* entry points */
+.dm-cta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card2);border:1.5px dashed rgba(182,255,60,.4);border-radius:16px;padding:12px 14px;margin:12px 0 2px}
+.dm-cta>span:first-child{font-size:22px;flex:none}
+.dm-cta b{display:block;font-size:15px}.dm-cta small{display:block;font-size:12.5px;color:var(--tx2);margin-top:2px}
+.dm-cta:active,.dm-tbtn:active,.dm-sugg:active{transform:scale(.985)}
+.dm-vcta{margin:0 0 14px;background:var(--card);border:1.5px dashed rgba(182,255,60,.4);padding:14px 16px}
+.dm-sugg{display:block;width:100%;text-align:left;padding:11px 12px;margin:2px 0 8px;border-radius:14px;background:rgba(182,255,60,.08);border:1px solid rgba(182,255,60,.3);font-weight:700;font-size:14px;color:var(--acc);overflow-wrap:anywhere}
+.dm-sugg small{display:block;font-weight:500;color:var(--tx2);font-size:12px;margin-top:2px}
+.dm-tbtn{display:block;width:100%;margin-top:10px;padding:11px 12px;border-radius:14px;background:var(--card2);border:1px dashed rgba(182,255,60,.4);font-weight:700;font-size:14px;color:var(--tx)}
+.dm-mbtn{width:auto}
