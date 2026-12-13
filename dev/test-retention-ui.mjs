@@ -152,7 +152,7 @@ await run('week in review story', async () => {
 await run('csv export', async () => {
   const { c, page } = await ctx('2026-12-16T09:00:00');
   await seed(page, { weeks: 2, lastOffset: 1 });
-  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForTimeout(500);
+  await page.evaluate(() => { location.hash = '#/settings/data'; }); await page.waitForTimeout(500);
   await page.click('[data-act=csvSheet]'); await page.waitForSelector('.sheet [data-csv]'); await shot(page, 'r4-csv-sheet');
   const dl = page.waitForEvent('download'); await page.click('.sheet [data-csv=workouts]'); const d = await dl;
   const buf = fs.readFileSync(await d.path());
@@ -169,7 +169,7 @@ await run('encrypted backup roundtrip', async () => {
   const { c, page } = await ctx('2026-12-16T09:00:00');
   await seed(page, { weeks: 3, lastOffset: 1 });
   const n0 = (await state(page)).logs.length;
-  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForTimeout(500);
+  await page.evaluate(() => { location.hash = '#/settings/data'; }); await page.waitForTimeout(500);
   await shot(page, 'r5-settings');
   await page.click('[data-act=bkLock]'); await page.waitForSelector('#sp-1');
   await page.fill('#sp-1', 'short'); await page.fill('#sp-2', 'short'); await page.click('#sp-ok');
@@ -181,14 +181,14 @@ await run('encrypted backup roundtrip', async () => {
   await shot(page, 'r5-set-password');
   await page.check('#sp-ack'); await page.click('#sp-ok'); await page.waitForTimeout(900);
   let s = await state(page); check(s.settings.bkLock?.id && !JSON.stringify(s).includes('blue lemon'), 'lock not stored / password leaked');
-  check((await page.textContent('.dt-lock')).includes('On'), 'lock row not On');
+  check((await page.getAttribute('[data-act=bkLock]','aria-checked')) === 'true', 'lock row not On');
   const dl = page.waitForEvent('download'); await page.click('[data-act=export]'); const d = await dl;
   const file = await d.path(), txt = fs.readFileSync(file, 'utf8');
   check(d.suggestedFilename().endsWith('-protected.json'), 'name: ' + d.suggestedFilename());
   check(txt.includes('forge-encrypted-backup') && !txt.includes('"profile"') && Object.keys(JSON.parse(txt)).join() === 'forge,v,created,note,kdf,cipher,data', 'export not encrypted');
   // wipe logs, restore with wrong then right password
   await setState(page, 's.logs = [];'); await page.reload(); await page.waitForTimeout(400);
-  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForTimeout(500);
+  await page.evaluate(() => { location.hash = '#/settings/data'; }); await page.waitForTimeout(500);
   await page.click('[data-act=restore]'); await page.waitForSelector('#rs-f', { state: 'attached' });
   await page.setInputFiles('#rs-f', file); await page.waitForSelector('#ub-pw');
   await page.fill('#ub-pw', 'wrong password'); await page.click('#ub-ok'); await page.waitForFunction(() => document.querySelector('#ub-err')?.textContent.includes('Wrong password'), null, { timeout: 5000 });
@@ -199,7 +199,7 @@ await run('encrypted backup roundtrip', async () => {
   s = await state(page); check(s.logs.length === n0, `logs not restored ${s.logs.length}/${n0}`); check(s.settings.bkLock?.id, 'lock lost on restore');
   // "new device": key gone from IndexedDB → export asks for the password once, wrong one rejected
   await page.evaluate(async () => { await (await import('./js/cryptobackup.js')).clearKeys(); });
-  await page.reload(); await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForTimeout(500);
+  await page.reload(); await page.evaluate(() => { location.hash = '#/settings/data'; }); await page.waitForTimeout(500);
   await page.click('[data-act=export]'); await page.waitForSelector('#ap-pw');
   await page.fill('#ap-pw', 'nope nope nope'); await page.click('#ap-ok'); await page.waitForFunction(() => document.querySelector('#ap-err')?.textContent.includes("doesn't match"), null, { timeout: 5000 });
   const dl2 = page.waitForEvent('download'); await page.fill('#ap-pw', 'blue lemon tractor'); await page.click('#ap-ok'); const d2 = await dl2;
@@ -210,7 +210,7 @@ await run('encrypted backup roundtrip', async () => {
   await page.waitForSelector('.sheet [data-y]'); check(!(await page.$('#ub-pw')), 'plain file asked for a password'); await page.click('.sheet [data-y]'); await page.waitForTimeout(600);
   s = await state(page); check(s.logs.length === 2 && s.settings.bkLock?.id, 'plain restore failed or dropped protection');
   // turning protection off
-  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForTimeout(500);
+  await page.evaluate(() => { location.hash = '#/settings/data'; }); await page.waitForTimeout(500);
   await page.click('[data-act=bkLock]'); await page.waitForSelector('.sheet [data-l=off]'); await shot(page, 'r5-manage'); await page.click('.sheet [data-l=off]'); await page.waitForTimeout(500);
   check(!(await state(page)).settings.bkLock, 'protection not turned off');
   check(!page.errors.length, page.errors.join(' | ')); await c.close();
