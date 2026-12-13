@@ -43,7 +43,7 @@ export function onboarding(host) {
       <div class="field"><label>Where will you train?</label>
       <button class="opt ${D.equip === 'gym' ? 'on' : ''}" data-set="equip" data-v="gym"><b>Full gym</b><span>Machines, cables, dumbbells, cardio equipment</span></button>
       <button class="opt ${D.equip === 'dumbbells' ? 'on' : ''}" data-set="equip" data-v="dumbbells"><b>Home with dumbbells</b><span>Dumbbells + a bench or sturdy surface</span></button>
-      <button class="opt ${D.equip === 'bodyweight' ? 'on' : ''}" data-set="equip" data-v="bodyweight"><b>Bodyweight only</b><span>No equipment</span></button></div>
+      <button class="opt ${D.equip === 'bodyweight' ? 'on' : ''}" data-set="equip" data-v="bodyweight"><b>Home, no equipment</b><span>Bodyweight workouts at home. Handy if you have them: a sturdy chair, a clear wall, a step or stairs, a towel or mat</span></button></div>
       <div class="field"><label>Any joint issues? (I'll avoid aggravating exercises)</label><div class="pill-row">${[['knee', 'Knees'], ['back', 'Lower back'], ['shoulder', 'Shoulders'], ['wrist', 'Wrists']].map(([k, l]) => `<button class="pill ${D.injuries.includes(k) ? 'on' : ''}" data-inj="${k}">${l}</button>`).join('')}</div></div>
       <p class="tiny">This app is not medical advice. If you have a heart condition, are pregnant, or have persistent pain, check with a doctor first.</p>`;
     if (s === 5) {

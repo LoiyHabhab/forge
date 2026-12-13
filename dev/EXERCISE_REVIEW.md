@@ -7,6 +7,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - Cues and common mistakes are accurate and beginner-friendly
 - Muscles listed are right; tempo is sensible (lower · pause · lift, in seconds)
 - Starting load: fraction of body weight × (female 0.7) × (beginner 0.85) for the first session — is it a safe, easy first load?
+- Home exercises: household items (chair, wall, stairs, table) are safe as described; rep ranges and the easier→harder ladders make sense
 - Injury tags (`avoid`) are conservative enough; "if it hurts" advice and the safer alternative are appropriate
 
 ### 1. Leg Press  `leg-press`
@@ -535,7 +536,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Core · secondary: Shoulders, Glutes
 - **Equipment:** bodyweight · **pattern:** Core · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** hold · **type:** time
+- **Home / no gear:** yes · **hold:** 20→60 s · **tempo:** hold · **type:** time
 - **Avoid with (injury tags):** none
 - **Why:** Teaches your trunk to stay stiff and straight — the base for every big lift.
 - **Feel it:** Stomach muscles all around your waist. Not the lower back.
@@ -557,7 +558,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - Butt piked up high
 - Holding your breath
 
-**Swap alternatives:** Dead Bug, Side Plank
+**Swap alternatives:** Dead Bug, Side Plank, Mountain Climber
 
 **Reviewer notes:** 
 
@@ -568,7 +569,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Glutes · secondary: Hamstrings
 - **Equipment:** bodyweight · **pattern:** Hip hinge · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** 2-1-1 · **type:** reps
+- **Home / no gear:** yes · **rep range:** 12–20 · **tempo:** 2-1-1 · **type:** reps
 - **Avoid with (injury tags):** none
 - **Why:** Wakes up and strengthens the glutes with almost no load on the back or knees.
 - **Feel it:** Glutes, and a little in the back of the thighs.
@@ -589,7 +590,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - Pushing through the toes
 - Rushing the reps
 
-**Swap alternatives:** Hip Thrust (bench-supported)
+**Swap alternatives:** Single-Leg Glute Bridge, Hip Thrust (bench-supported), Donkey Kick
 
 **Reviewer notes:** 
 
@@ -600,14 +601,14 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Chest · secondary: Triceps, Shoulders, Core
 - **Equipment:** bodyweight · **pattern:** Horizontal push · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** 2-0-1 · **type:** reps
+- **Home / no gear:** yes · **rep range:** 8–15 · **tempo:** 2-0-1 · **type:** reps
 - **Avoid with (injury tags):** wrist
 - **Why:** A push-up made easier by raising your hands; the higher the surface, the easier it gets.
 - **Feel it:** Chest and back of the arms; your stomach works to keep you straight.
 - **Breathing:** Breathe in as you lower, out as you push away.
-- **If it hurts:** Wrists: grip dumbbell handles or a bar so your wrists stay straight. Shoulders: use a higher surface and a smaller range. → safer alternative: Chest Press Machine
+- **If it hurts:** Wrists: grip dumbbell handles or a bar so your wrists stay straight, or go back to wall push-ups on your fists. Shoulders: use a higher surface and a smaller range. → safer alternative: Wall Push-Up
 **Setup**
-1. Hands on a sturdy bench, box or Smith-machine bar, a little wider than your shoulders.
+1. Hands on a sturdy bench, box or Smith-machine bar a little wider than your shoulders — at home, a solid kitchen counter or a heavy table pushed against a wall.
 2. Walk your feet back until your body is straight from head to heels.
 
 **Cues**
@@ -620,7 +621,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - Elbows flared straight out
 - Head poking forward
 
-**Swap alternatives:** Chest Press Machine, Push-Up
+**Swap alternatives:** Wall Push-Up, Knee Push-Up, Chest Press Machine, Push-Up
 
 **Reviewer notes:** 
 
@@ -631,12 +632,12 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Chest · secondary: Triceps, Shoulders, Core
 - **Equipment:** bodyweight · **pattern:** Horizontal push · **level:** 2
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** 2-0-1 · **type:** reps
+- **Home / no gear:** yes · **rep range:** 5–15 · **tempo:** 2-0-1 · **type:** reps
 - **Avoid with (injury tags):** wrist, shoulder
 - **Why:** A classic full-body press you can do anywhere.
 - **Feel it:** Chest, triceps and front shoulders; core holds you straight.
 - **Breathing:** Breathe in as you lower, out as you push up.
-- **If it hurts:** Wrists or shoulders: go back to incline push-ups with your hands higher. → safer alternative: Incline Push-Up
+- **If it hurts:** Wrists or shoulders: go back to knee or incline push-ups with your hands higher. → safer alternative: Knee Push-Up
 **Setup**
 1. Hands on the floor slightly wider than your shoulders, fingers forward.
 2. Body straight from head to heels, feet together or hip-width.
@@ -651,7 +652,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - Half reps
 - Elbows flared straight out
 
-**Swap alternatives:** Incline Push-Up
+**Swap alternatives:** Knee Push-Up, Incline Push-Up, Pike Push-Up
 
 **Reviewer notes:** 
 
@@ -662,7 +663,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Core · secondary: Hip flexors
 - **Equipment:** bodyweight · **pattern:** Core · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** 2-1-2 · **type:** reps
+- **Home / no gear:** yes (per side) · **tempo:** 2-1-2 · **type:** reps
 - **Avoid with (injury tags):** none
 - **Why:** Teaches you to keep your lower back steady while your arms and legs move — back-friendly core training.
 - **Feel it:** Deep in the lower stomach.
@@ -682,7 +683,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - Lower back arching off the floor
 - Moving fast and floppy
 
-**Swap alternatives:** Forearm Plank, Bird Dog
+**Swap alternatives:** Forearm Plank, Bird Dog, Reverse Crunch
 
 **Reviewer notes:** 
 
@@ -693,7 +694,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Core & Lower Back · secondary: Glutes, Shoulders
 - **Equipment:** bodyweight · **pattern:** Core · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** 2-2-2 · **type:** reps
+- **Home / no gear:** yes (per side) · **tempo:** 2-2-2 · **type:** reps
 - **Avoid with (injury tags):** none
 - **Why:** Trains the muscles that keep your spine steady — a favourite of physios for back health.
 - **Feel it:** Lower back muscles, glute of the raised leg, and stomach.
@@ -713,7 +714,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - Kicking the leg too high
 - Hips rotating open
 
-**Swap alternatives:** Dead Bug
+**Swap alternatives:** Dead Bug, Prone Superman (back raise)
 
 **Reviewer notes:** 
 
@@ -857,7 +858,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Heart & Legs · secondary: Glutes, Calves
 - **Equipment:** cardio · **pattern:** Cardio · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** – · **type:** cardio
+- **Home / no gear:** no · **tempo:** – · **type:** cardio
 - **Avoid with (injury tags):** none
 - **Why:** Burns lots of energy with very low impact — ideal for fat loss when you are starting out.
 - **Feel it:** Calves, glutes and a raised but comfortable heart rate.
@@ -888,12 +889,12 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Heart & Legs
 - **Equipment:** cardio · **pattern:** Cardio · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** – · **type:** cardio
+- **Home / no gear:** yes · **tempo:** – · **type:** cardio
 - **Avoid with (injury tags):** none
 - **Why:** The simplest cardio there is — free, low impact and easy to fit into any day.
 - **Feel it:** Warm and slightly out of breath, but comfortable.
 - **Breathing:** You can talk, but you couldn’t sing.
-- **If it hurts:** Knee, hip or foot pain: shorten your steps, walk on flatter ground or switch to the bike.
+- **If it hurts:** Knee, hip or foot pain: shorten your steps, walk on flatter ground, or switch to the bike (gym) or marching in place (home). → safer alternative: March in Place
 **Setup**
 1. Wear comfortable, supportive shoes. Gentle hills make it more effective.
 2. Start with 3–5 minutes of easy walking to warm up.
@@ -906,6 +907,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 **Common mistakes**
 - Strolling so slowly your breathing barely changes
 - Over-long strides that land hard on the heel
+- Eyes on your phone the whole way — look ahead, especially at kerbs and crossings
 
 
 **Reviewer notes:** 
@@ -917,7 +919,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Heart & Legs · secondary: Quads, Glutes
 - **Equipment:** cardio · **pattern:** Cardio · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** – · **type:** cardio
+- **Home / no gear:** no · **tempo:** – · **type:** cardio
 - **Avoid with (injury tags):** none
 - **Why:** Very joint-friendly cardio — a good choice with knee, hip or weight-related joint pain.
 - **Feel it:** Front of the thighs and a raised heart rate.
@@ -947,7 +949,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Heart & Legs · secondary: Glutes, Arms
 - **Equipment:** cardio · **pattern:** Cardio · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** – · **type:** cardio
+- **Home / no gear:** no · **tempo:** – · **type:** cardio
 - **Avoid with (injury tags):** none
 - **Why:** Walking-like movement with no impact; the handles let your arms help too.
 - **Feel it:** Thighs and glutes, with a raised heart rate.
@@ -977,7 +979,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Full Body & Heart · secondary: Back, Legs
 - **Equipment:** cardio · **pattern:** Cardio · **level:** 2
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** – · **type:** cardio
+- **Home / no gear:** no · **tempo:** – · **type:** cardio
 - **Avoid with (injury tags):** back
 - **Why:** Works legs, back and arms together with no impact — very efficient cardio once the technique is learned.
 - **Feel it:** Legs first, then back and arms; heart rate up.
@@ -1207,15 +1209,15 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Calves
 - **Equipment:** bodyweight · **pattern:** iso-calf · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** 2-1-1 · **type:** reps
+- **Home / no gear:** yes · **rep range:** 12–20 · **tempo:** 2-1-1 · **type:** reps
 - **Avoid with (injury tags):** none
 - **Why:** Stronger calves for walking, stairs and ankle stability — no machine needed.
 - **Feel it:** Calves, especially at the top.
 - **Breathing:** Breathe out as you rise, in as you lower.
 - **If it hurts:** Achilles pain: do the raises on flat ground instead of a step.
 **Setup**
-1. Stand with the balls of your feet on a sturdy step, heels hanging off.
-2. Hold a wall, rail or machine lightly for balance.
+1. Stand with the balls of your feet on a sturdy step (the bottom stair at home), heels hanging off.
+2. Hold a wall, banister, rail or machine lightly for balance.
 3. Legs straight but knees not locked.
 4. When 20 slow reps feel easy, hold a dumbbell or do one leg at a time.
 
@@ -1831,7 +1833,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - **Review:** ☐ OK  ☐ change  ☐ remove
 - **Primary muscle:** Core (obliques) · secondary: Glutes (outer hip), Shoulders
 - **Equipment:** bodyweight · **pattern:** Core · **level:** 1
-- **Starting load factor:** 0 × body weight · **load step:** 2.5 · **tempo:** hold · **type:** time
+- **Home / no gear:** yes · **hold:** 20→45 s (per side) · **tempo:** hold · **type:** time
 - **Avoid with (injury tags):** shoulder
 - **Why:** Strengthens the sides of your waist and hips, which keep your spine and pelvis stable.
 - **Feel it:** Side of the waist and outer hip on the bottom side.
@@ -1852,7 +1854,7 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 - Shoulder shrugged up to the ear
 - Rolling the chest toward the floor
 
-**Swap alternatives:** Forearm Plank, Cable Pallof Press
+**Swap alternatives:** Forearm Plank, Cable Pallof Press, Bird Dog
 
 **Reviewer notes:** 
 
@@ -1891,9 +1893,801 @@ For a qualified trainer / physiotherapist. The app is aimed at a complete gym be
 
 ---
 
+### 59. Chair Sit-to-Stand  `chair-squat`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Quads & Glutes · secondary: Adductors, Core
+- **Equipment:** bodyweight · **pattern:** Squat · **level:** 1
+- **Home / no gear:** yes · **rep range:** 8–15 · **tempo:** 3-0-1 · **type:** reps
+- **Avoid with (injury tags):** none
+- **Why:** A squat with a safe target: the chair sets your depth, so you can build leg strength and confidence — even with cranky knees.
+- **Feel it:** Front of the thighs and glutes.
+- **Breathing:** Breathe in as you sit down, out as you stand up.
+- **If it hurts:** Knees: use a higher seat (add a firm cushion) so you bend less, and push on your thighs with your hands to help. Pain should not build during the set — if it does, stop.
+**Setup**
+1. You need a sturdy chair without wheels, its back against a wall so it can’t slide.
+2. Sit on the front half of the seat, feet flat and hip-width, heels slightly behind your knees.
+3. Arms crossed on your chest (or hands on your thighs to help at first).
+
+**Cues**
+- Lean your chest forward a little, then stand up by pushing through your whole foot
+- Stand fully tall and squeeze your glutes
+- Sit back down slowly — about 3 seconds — and touch the seat lightly
+- Knees stay in line with your toes
+
+**Common mistakes**
+- Dropping heavily onto the chair
+- Rocking or swinging to get up
+- Knees falling inward as you stand
+- Using an office chair with wheels
+
+**Swap alternatives:** Bodyweight Squat, Wall Sit, Glute Bridge
+
+**Reviewer notes:** 
+
+---
+
+### 60. Bodyweight Squat  `bodyweight-squat`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Quads & Glutes · secondary: Adductors, Core
+- **Equipment:** bodyweight · **pattern:** Squat · **level:** 1
+- **Home / no gear:** yes · **rep range:** 12–20 · **tempo:** 3-0-1 · **type:** reps
+- **Avoid with (injury tags):** knee
+- **Why:** The foundation of leg training at home: builds strength for standing up, climbing stairs and every lunge that follows.
+- **Feel it:** Front of the thighs and glutes. Not a pinch at the front of the hip or pain in the knees.
+- **Breathing:** Breathe in as you sit down, out as you stand up.
+- **If it hurts:** Knees: squat only as deep as feels fine, or go back to sit-to-stands on a chair. Lower back: keep your chest up and squat a little less deep. → safer alternative: Chair Sit-to-Stand
+**Setup**
+1. Clear about 1 m × 1 m of floor. Trainers or bare feet on a non-slip surface — not socks.
+2. Feet about shoulder-width, toes turned out slightly.
+3. Arms straight out in front for balance, or hands together at your chest.
+
+**Cues**
+- Sit down and back between your heels, chest tall
+- Knees follow the direction of your toes
+- Go as low as you can with heels down and back flat — thighs level with the floor is plenty
+- Push the floor away through your whole foot to stand tall
+
+**Common mistakes**
+- Knees caving inward
+- Heels lifting off the floor
+- Rounding the back and dropping the chest
+- Rushing — the slow lowering is what makes bodyweight work hard
+
+**Swap alternatives:** Chair Sit-to-Stand, Split Squat (bodyweight), Wall Sit
+
+**Reviewer notes:** 
+
+---
+
+### 61. Wall Sit  `wall-sit`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Quads · secondary: Glutes, Adductors
+- **Equipment:** bodyweight · **pattern:** iso-quad · **level:** 1
+- **Home / no gear:** yes · **hold:** 20→60 s · **tempo:** hold · **type:** time
+- **Avoid with (injury tags):** knee
+- **Why:** A squat held still against a wall: builds thigh endurance with no balance or technique to worry about.
+- **Feel it:** A strong burn in the front of the thighs. Not pain in the kneecap.
+- **Breathing:** Breathe slowly and steadily the whole time — never hold your breath.
+- **If it hurts:** Knees: slide higher up the wall so your knees bend less (a shallow bend is fine). Lower back: press it gently into the wall. → safer alternative: Chair Sit-to-Stand
+**Setup**
+1. Stand with your back against a smooth, clear wall, feet hip-width and about two foot-lengths out from it.
+2. Wear trainers or stand on a non-slip floor so your feet can’t slide.
+
+**Cues**
+- Slide down until your knees are bent to a comfortable angle — never lower than thighs level with the floor
+- Knees above your ankles, not pushed past your toes
+- Back and head flat on the wall, hands off your thighs
+- To finish, slide back up the wall — don’t drop down
+
+**Common mistakes**
+- Feet too close to the wall, so the knees push forward
+- Resting your hands on your thighs
+- Holding your breath
+- Sitting lower than thighs level with the floor
+
+**Swap alternatives:** Chair Sit-to-Stand, Bodyweight Squat
+
+**Reviewer notes:** 
+
+---
+
+### 62. Split Squat (bodyweight)  `bw-split-squat`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Quads & Glutes · secondary: Adductors, Hamstrings
+- **Equipment:** bodyweight · **pattern:** Lunge · **level:** 1
+- **Home / no gear:** yes · **rep range:** 8–15 (per leg) · **tempo:** 3-0-1 · **type:** reps
+- **Avoid with (injury tags):** knee
+- **Why:** A lunge where your feet stay put — easy to balance, so you can work one leg at a time.
+- **Feel it:** Front leg’s thigh and glute; a stretch at the front of the back hip.
+- **Breathing:** Breathe in as you lower, out as you push up.
+- **If it hurts:** Knees: go less deep and keep more weight on the front heel. Balance: hold a wall, door frame or the back of a sturdy chair. → safer alternative: Bodyweight Squat
+**Setup**
+1. Stand in a long split stance: one foot forward, the other back on its toes, feet hip-width apart (not on one line).
+2. Hands on hips, or one hand on a wall or sturdy chair back for balance. Torso upright.
+
+**Cues**
+- Drop the back knee straight down toward the floor
+- Front heel stays flat, front knee in line with your toes
+- Push through the front foot to rise
+- Do all reps on one side, then switch
+
+**Common mistakes**
+- Feet on one line, so you wobble
+- Stance too short, so the front heel lifts
+- Leaning far forward
+- Banging the back knee on the floor
+
+**Swap alternatives:** Reverse Lunge (bodyweight), Bodyweight Squat, Chair Sit-to-Stand
+
+**Reviewer notes:** 
+
+---
+
+### 63. Reverse Lunge (bodyweight)  `bw-reverse-lunge`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Quads & Glutes · secondary: Hamstrings, Adductors
+- **Equipment:** bodyweight · **pattern:** Lunge · **level:** 2
+- **Home / no gear:** yes · **rep range:** 8–12 (per leg) · **tempo:** 2-0-1 · **type:** reps
+- **Avoid with (injury tags):** knee
+- **Why:** Trains one leg at a time for strength and balance; stepping back is gentler on the knees than stepping forward.
+- **Feel it:** Thigh and glute of the front leg.
+- **Breathing:** Breathe in as you step back and lower, out as you push back up.
+- **If it hurts:** Knees: take a slightly longer step and don’t go as deep. Balance: hold a wall, door frame or the back of a sturdy chair with one hand, or do split squats. → safer alternative: Split Squat (bodyweight)
+**Setup**
+1. Stand tall, feet hip-width, with about 1 m of clear floor behind you.
+2. Hands on hips, or one hand on a wall or sturdy chair back for balance.
+
+**Cues**
+- Take a long step back and land on the ball of your foot
+- Lower straight down until the back knee is just above the floor
+- Front heel stays flat — push through it to step back in
+- Torso tall, front knee in line with your toes
+
+**Common mistakes**
+- Front knee collapsing inward
+- Step so short the front heel lifts
+- Feet on one line like a tightrope — keep them hip-width
+- Dropping the back knee onto the floor
+
+**Swap alternatives:** Split Squat (bodyweight), Bodyweight Squat, Side Lunge
+
+**Reviewer notes:** 
+
+---
+
+### 64. Side Lunge  `bw-lateral-lunge`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Glutes & Inner Thighs · secondary: Quads, Adductors
+- **Equipment:** bodyweight · **pattern:** Lunge · **level:** 2
+- **Home / no gear:** yes · **rep range:** 8–12 (per leg) · **tempo:** 2-0-1 · **type:** reps
+- **Avoid with (injury tags):** knee
+- **Why:** Works the legs side to side — a direction most training skips — for stronger hips and steadier knees.
+- **Feel it:** Glute and thigh of the bent leg; a stretch along the inner thigh of the straight leg.
+- **Breathing:** Breathe in as you step out and sit back, out as you push back to standing.
+- **If it hurts:** Knees: take a smaller step and sit back only a little. Groin: shorten the step and move more slowly. → safer alternative: Bodyweight Squat
+**Setup**
+1. Stand tall with feet together and about 1.5 m of clear space to each side.
+2. Hands together at your chest or on your hips.
+
+**Cues**
+- Take a wide step out to one side, toes pointing forward or slightly out
+- Sit your hips back over that foot, bending the knee; the other leg stays straight
+- Bent knee tracks over your toes, heel flat
+- Push off the bent leg to return to standing
+
+**Common mistakes**
+- Knee shooting forward with the heel lifting
+- Rounding the back to get lower
+- Turning the stepping foot far out
+- Bouncing at the bottom
+
+**Swap alternatives:** Reverse Lunge (bodyweight), Bodyweight Squat, Fire Hydrant
+
+**Reviewer notes:** 
+
+---
+
+### 65. Single-Leg Glute Bridge  `single-leg-glute-bridge`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Glutes · secondary: Hamstrings, Core
+- **Equipment:** bodyweight · **pattern:** Hip hinge · **level:** 2
+- **Home / no gear:** yes · **rep range:** 8–15 (per leg) · **tempo:** 2-1-1 · **type:** reps
+- **Avoid with (injury tags):** none
+- **Why:** Doubles the work for each glute with no equipment and evens out left–right differences.
+- **Feel it:** Glute of the working leg and the back of that thigh.
+- **Breathing:** Breathe out as you lift, in as you lower.
+- **If it hurts:** Lower back: lift only to a straight line and keep the hips level. Hamstring cramp: bring the planted foot a little closer to your butt. → safer alternative: Glute Bridge
+**Setup**
+1. Lie on your back on a mat, knees bent, feet flat and hip-width, heels about a hand’s length from your butt.
+2. Lift one foot and hug that knee toward your chest (easier), or straighten that leg in line with the other thigh (harder).
+3. Arms by your sides, palms down.
+
+**Cues**
+- Drive through the heel of the planted foot
+- Lift until shoulder, hip and knee form a straight line
+- Keep both hips level — no tilting toward the lifted leg
+- Squeeze for 1–2 seconds at the top, lower slowly
+
+**Common mistakes**
+- Hips dropping or twisting to one side
+- Arching the lower back to get higher
+- Pushing through the toes
+
+**Swap alternatives:** Glute Bridge, Bodyweight Good Morning, Donkey Kick
+
+**Reviewer notes:** 
+
+---
+
+### 66. Bodyweight Good Morning  `bw-good-morning`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Hamstrings & Glutes · secondary: Lower back
+- **Equipment:** bodyweight · **pattern:** Hip hinge · **level:** 1
+- **Home / no gear:** yes · **rep range:** 10–15 · **tempo:** 3-0-1 · **type:** reps
+- **Avoid with (injury tags):** back
+- **Why:** Teaches the hip hinge — how to bend and lift things safely — and strengthens and stretches the back of the legs.
+- **Feel it:** A stretch in the back of the thighs, then the glutes as you stand. Not in the lower back.
+- **Breathing:** Breathe in as you hinge forward, out as you stand up.
+- **If it hurts:** Sharp or pinching pain means stop the set. Lower back: hinge only halfway with a long, flat back, or do glute bridges instead. → safer alternative: Glute Bridge
+**Setup**
+1. Stand tall, feet hip-width, knees softly bent — keep that bend the whole set.
+2. Arms crossed on your chest (or fingertips lightly behind your ears — never pull on your head).
+3. Optional: stand side-on to a mirror to check your back stays flat.
+
+**Cues**
+- Push your hips back as if closing a door with your butt
+- Chest moves forward and down with a long, flat back
+- Stop when you feel a good hamstring stretch — about when your torso is halfway to level
+- Squeeze your glutes to stand tall; don’t lean back
+
+**Common mistakes**
+- Rounding the back to go lower
+- Bending the knees more, so it turns into a squat
+- Leaning back at the top
+- Looking up and cranking the neck
+
+**Swap alternatives:** Glute Bridge, Single-Leg Glute Bridge, Prone Superman (back raise)
+
+**Reviewer notes:** 
+
+---
+
+### 67. Donkey Kick  `donkey-kick`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Glutes · secondary: Hamstrings, Core
+- **Equipment:** bodyweight · **pattern:** Glute isolation · **level:** 1
+- **Home / no gear:** yes · **rep range:** 12–20 (per leg) · **tempo:** 2-1-1 · **type:** reps
+- **Avoid with (injury tags):** wrist
+- **Why:** Isolates the main glute muscle — good for shape and for hip strength that protects your lower back.
+- **Feel it:** Glute of the kicking leg. Not the lower back.
+- **Breathing:** Breathe out as you lift, in as you lower.
+- **If it hurts:** Lower back: lift less high — stop when your thigh is level with your back. Wrists: rest on your forearms. Knees: kneel on a folded towel or cushion. → safer alternative: Glute Bridge
+**Setup**
+1. On hands and knees on a mat or folded towel: hands under shoulders, knees under hips.
+2. Back flat like a table, eyes on the floor.
+
+**Cues**
+- Keeping the knee bent at 90°, push the sole of your foot up toward the ceiling
+- Stop when your thigh is level with your back
+- Squeeze the glute for a moment, lower slowly
+- Hips stay square to the floor, stomach braced
+
+**Common mistakes**
+- Arching the lower back to kick higher
+- Swinging the leg with momentum
+- Rotating the hip open
+
+**Swap alternatives:** Fire Hydrant, Glute Bridge, Single-Leg Glute Bridge
+
+**Reviewer notes:** 
+
+---
+
+### 68. Fire Hydrant  `fire-hydrant`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Glutes (outer hip) · secondary: Core
+- **Equipment:** bodyweight · **pattern:** iso-abd · **level:** 1
+- **Home / no gear:** yes · **rep range:** 12–20 (per leg) · **tempo:** 2-1-1 · **type:** reps
+- **Avoid with (injury tags):** wrist
+- **Why:** Strengthens the side glutes that stop your knees caving in — the home version of the hip abduction machine.
+- **Feel it:** Outside of the hip and side of the glute on the lifting leg.
+- **Breathing:** Breathe out as you lift, in as you lower.
+- **If it hurts:** Hip pinch: lift less high. Wrists: rest on your forearms. Knees: kneel on a folded towel or cushion. → safer alternative: Glute Bridge
+**Setup**
+1. On hands and knees on a mat or folded towel: hands under shoulders, knees under hips.
+2. Back flat like a table, eyes on the floor.
+
+**Cues**
+- Keeping the knee bent at 90°, lift it out to the side
+- Stop before your hips start to tilt — usually about 45°
+- Hold for a moment, lower slowly
+- Weight stays even on both hands
+
+**Common mistakes**
+- Leaning the whole body away to lift higher
+- Rushing the reps
+- Letting the lower back sag
+
+**Swap alternatives:** Donkey Kick, Glute Bridge, Side Lunge
+
+**Reviewer notes:** 
+
+---
+
+### 69. Wall Push-Up  `wall-pushup`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Chest · secondary: Triceps, Front shoulders, Core
+- **Equipment:** bodyweight · **pattern:** Horizontal push · **level:** 1
+- **Home / no gear:** yes · **rep range:** 10–20 · **tempo:** 2-0-1 · **type:** reps
+- **Avoid with (injury tags):** none
+- **Why:** The gentlest push-up: start building chest and arm strength from day one, at any fitness level.
+- **Feel it:** Chest and the back of the arms.
+- **Breathing:** Breathe in as you lower, out as you push away.
+- **If it hurts:** Wrists: press through your fists (flat knuckles on the wall) so your wrists stay straight. Shoulders: stand closer to the wall and bend your elbows less.
+**Setup**
+1. Face a solid, clear wall (not a door or window) about an arm’s length away. Trainers or a non-slip floor so your feet can’t slide.
+2. Hands on the wall at chest height, a little wider than your shoulders.
+3. Body straight from head to heels; heels may lift slightly.
+
+**Cues**
+- Bend your elbows and bring your chest toward the wall, elbows about 45° from your sides
+- Body stays one straight line — no sagging hips
+- Push the wall away until your arms are straight
+- Step further back to make it harder
+
+**Common mistakes**
+- Standing so far back your feet slip
+- Poking the head toward the wall
+- Bending at the hips
+
+**Swap alternatives:** Incline Push-Up, Knee Push-Up
+
+**Reviewer notes:** 
+
+---
+
+### 70. Knee Push-Up  `knee-pushup`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Chest · secondary: Triceps, Front shoulders, Core
+- **Equipment:** bodyweight · **pattern:** Horizontal push · **level:** 1
+- **Home / no gear:** yes · **rep range:** 6–15 · **tempo:** 2-0-1 · **type:** reps
+- **Avoid with (injury tags):** wrist
+- **Why:** A floor push-up with less of your weight to lift — the step between incline push-ups and the full push-up.
+- **Feel it:** Chest and the back of the arms; your stomach works to keep you straight.
+- **Breathing:** Breathe in as you lower, out as you push up.
+- **If it hurts:** Kneecaps: kneel on a folded towel and rest on the thigh just above the knee. Wrists or shoulders: go back to incline or wall push-ups. → safer alternative: Incline Push-Up
+**Setup**
+1. Kneel on a mat or folded towel, hands on the floor a little wider than your shoulders.
+2. Walk your hands forward until your body is a straight line from head to knees — hips forward, not bent.
+3. Cross your ankles or rest your feet on the floor.
+
+**Cues**
+- Lower as one straight plank from knees to head, elbows about 45° from your sides
+- Chest to about a fist’s height from the floor
+- Push the floor away until your arms are straight
+- Squeeze your glutes so your hips don’t pike up
+
+**Common mistakes**
+- Bending at the hips (butt in the air) — that removes the work
+- Kneeling directly on the kneecap
+- Half reps
+- Elbows flared straight out
+
+**Swap alternatives:** Incline Push-Up, Wall Push-Up, Push-Up
+
+**Reviewer notes:** 
+
+---
+
+### 71. Pike Push-Up  `pike-pushup`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Shoulders · secondary: Triceps, Upper chest, Core
+- **Equipment:** bodyweight · **pattern:** Vertical push · **level:** 3
+- **Home / no gear:** yes · **rep range:** 5–12 · **tempo:** 2-0-1 · **type:** reps
+- **Avoid with (injury tags):** shoulder, wrist
+- **Why:** Turns the push-up into an overhead press — the main way to build shoulder strength without weights.
+- **Feel it:** Front and tops of the shoulders, and the back of the arms.
+- **Breathing:** Breathe in as you lower, out as you push up.
+- **If it hurts:** Sharp or pinching pain means stop the set. Shoulders: lower only halfway, or go back to regular push-ups. Wrists: turn your fingers slightly out. → safer alternative: Knee Push-Up
+**Setup**
+1. On a non-slip mat, start in a push-up position with hands shoulder-width apart.
+2. Walk your feet in and lift your hips high so your body makes an upside-down V; legs as straight as is comfortable.
+3. Head relaxed between your arms, eyes on the floor between your hands.
+
+**Cues**
+- Bend your elbows and lower the top of your head toward the floor just in front of your hands
+- Elbows point back at about 45°, not straight out
+- Hips stay high the whole time
+- Push back up until your arms are straight
+
+**Common mistakes**
+- Hips dropping so it becomes a regular push-up
+- Elbows flaring out wide
+- Dropping fast toward the floor — control every rep
+- Hands on a slippery floor
+
+**Swap alternatives:** Push-Up, Knee Push-Up
+
+**Reviewer notes:** 
+
+---
+
+### 72. Chair Triceps Dip  `chair-dip`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Triceps · secondary: Chest, Front shoulders
+- **Equipment:** bodyweight · **pattern:** iso-tri · **level:** 3
+- **Home / no gear:** yes · **rep range:** 6–12 · **tempo:** 2-0-1 · **type:** reps
+- **Avoid with (injury tags):** shoulder, wrist
+- **Why:** Builds the triceps — most of the back of your upper arm — with just a sturdy chair.
+- **Feel it:** Back of the upper arms. Not the front of the shoulder.
+- **Breathing:** Breathe in as you lower, out as you press up.
+- **If it hurts:** Sharp or pinching pain means stop the set. Front of the shoulder: lower less deep (elbows to 90° at most), or do close-grip knee push-ups instead. → safer alternative: Knee Push-Up
+**Setup**
+1. You need a sturdy chair without wheels or arms, its back against a wall so it can’t slide or tip. Never a folding or rolling chair.
+2. Sit on the front edge, hands on the edge beside your hips, fingers pointing forward.
+3. Slide your hips just off the seat, knees bent at 90° and feet flat (straighter legs make it harder).
+
+**Cues**
+- Bend your elbows straight back and lower your hips close to the chair
+- Stop when your elbows reach about 90° — or sooner
+- Shoulders down, away from your ears; chest open
+- Press through your palms to straighten your arms
+
+**Common mistakes**
+- Going so deep the shoulders roll forward
+- Elbows flaring out to the sides
+- Hips drifting far from the chair
+- Using a chair that can slide, fold or tip
+
+**Swap alternatives:** Knee Push-Up, Push-Up
+
+**Reviewer notes:** 
+
+---
+
+### 73. Table Row (inverted row)  `table-row`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Back (lats & mid back) · secondary: Biceps, Rear shoulders, Core
+- **Equipment:** bodyweight · **pattern:** Horizontal pull · **level:** 3
+- **Home / no gear:** yes · **rep range:** 6–12 · **tempo:** 3-1-1 · **type:** reps
+- **Avoid with (injury tags):** none
+- **Why:** The only real pulling exercise you can do at home without gear — builds the back and biceps to balance all the pushing.
+- **Feel it:** Between the shoulder blades and down the sides of your back; biceps help.
+- **Breathing:** Breathe out as you pull up, in as you lower.
+- **If it hurts:** Shoulders: pull only part-way with elbows closer to your sides. If the table moves, creaks or lifts at all: stop and do prone supermans instead. → safer alternative: Prone Superman (back raise)
+**Setup**
+1. SAFETY FIRST: only use a solid, heavy table that cannot tip or slide (e.g. a sturdy wooden dining table). Never a folding, glass, wheeled or lightweight table, a desk, or anything with a thin overhanging top.
+2. Test it before every session: stand and pull firmly up and toward you on the edge — if it lifts, rocks or creaks, don’t use it.
+3. Lie on your back under the table, chest under the edge; grip the edge with both hands about shoulder-width, arms straight.
+4. Knees bent and feet flat (easier) or legs straight (harder); body straight from shoulders to knees.
+
+**Cues**
+- Pull your chest up toward the edge, leading with your elbows
+- Body stays rigid — hips don’t sag
+- Squeeze your shoulder blades together at the top
+- Lower slowly until your arms are straight
+
+**Common mistakes**
+- Using a table that shifts, flexes or lifts at the far legs
+- Jerking up with momentum — this is when tables tip
+- Hips sagging
+- Shrugging toward your ears
+
+**Swap alternatives:** Prone Superman (back raise), Bird Dog
+
+**Reviewer notes:** 
+
+---
+
+### 74. Prone Superman (back raise)  `prone-superman`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Upper & Lower Back · secondary: Glutes, Rear shoulders
+- **Equipment:** bodyweight · **pattern:** Back extension · **level:** 1
+- **Home / no gear:** yes · **rep range:** 8–12 · **tempo:** 2-2-1 · **type:** reps
+- **Avoid with (injury tags):** back
+- **Why:** Strengthens the back of your body — spine, shoulder blades and glutes — for better posture, with no equipment.
+- **Feel it:** Between the shoulder blades, along the spine and in the glutes. A mild effort — never a pinch in the lower back.
+- **Breathing:** Breathe out as you lift, breathe normally during the hold, in as you lower.
+- **If it hurts:** Lower back: keep your legs down and lift only your chest and arms a few centimetres. Neck: keep your eyes on the floor. → safer alternative: Bird Dog
+**Setup**
+1. Lie face down on a mat, legs straight and hip-width.
+2. Arms bent in a “W” beside your head, thumbs pointing up (arms reaching forward is harder).
+3. Forehead resting on the mat or a small folded towel.
+
+**Cues**
+- Squeeze your glutes, then gently lift your chest and arms a few centimetres
+- Pull your shoulder blades back and down toward your back pockets
+- Once that feels easy, lift your legs a little too
+- Eyes on the floor, neck long — hold 2 seconds, lower slowly
+
+**Common mistakes**
+- Cranking up as high as possible (squeezes the lower back)
+- Looking up and straining the neck
+- Jerking up with momentum
+
+**Swap alternatives:** Bird Dog, Table Row (inverted row), Glute Bridge
+
+**Reviewer notes:** 
+
+---
+
+### 75. Mountain Climber  `mountain-climber`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Core & Heart · secondary: Shoulders, Hip flexors, Quads
+- **Equipment:** bodyweight · **pattern:** Core · **level:** 2
+- **Home / no gear:** yes · **hold:** 20→45 s · **tempo:** hold · **type:** time
+- **Avoid with (injury tags):** wrist, shoulder
+- **Why:** Core training that also raises your heart rate — a plank with moving legs.
+- **Feel it:** Stomach, front of the hips and shoulders; breathing gets faster.
+- **Breathing:** Breathe steadily in rhythm with your steps — don’t hold your breath.
+- **If it hurts:** Wrists or shoulders: switch to dead bugs. Lower back: slow down and keep your hips level. Knees: step slowly instead of running. → safer alternative: Forearm Plank
+**Setup**
+1. Low-impact version (start here): hands on a solid kitchen counter, or a sturdy chair seat with its back against a wall, body in a straight slanted line.
+2. Floor version: high plank on a non-slip mat, hands under shoulders, body straight from head to heels.
+
+**Cues**
+- Drive one knee toward your chest, then step it back as the other comes in
+- Hips stay level with your shoulders — no piking up
+- Shoulders stay over your hands
+- Step, don’t jump — slow and controlled is fine; speed is optional
+
+**Common mistakes**
+- Hips bouncing high in the air
+- Going so fast your form falls apart
+- Tiny shuffling steps
+- Holding your breath
+
+**Swap alternatives:** Forearm Plank, Dead Bug, Bird Dog
+
+**Reviewer notes:** 
+
+---
+
+### 76. Reverse Crunch  `reverse-crunch`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Lower Abs · secondary: Obliques
+- **Equipment:** bodyweight · **pattern:** Core · **level:** 1
+- **Home / no gear:** yes · **rep range:** 10–15 · **tempo:** 2-1-1 · **type:** reps
+- **Avoid with (injury tags):** back
+- **Why:** A gentle way to train the lower stomach: you curl the hips toward you instead of crunching the neck.
+- **Feel it:** Low on the stomach.
+- **Breathing:** Breathe out as you curl up, in as you lower.
+- **If it hurts:** Lower back: make the movement smaller — just a small hip curl — or do dead bugs. Neck: keep your head resting on the mat. → safer alternative: Dead Bug
+**Setup**
+1. Lie on your back on a mat, arms by your sides, palms down.
+2. Lift your legs with knees bent at 90°, shins level with the floor.
+
+**Cues**
+- Curl your hips up off the floor, bringing your knees toward your chest
+- Think “roll up”, not “swing up” — a small lift is enough
+- Lower your hips slowly until your tailbone touches down
+- Head and shoulders stay relaxed on the mat
+
+**Common mistakes**
+- Swinging the legs to throw the hips up
+- Dropping the feet to the floor between reps
+- Pushing hard through the hands
+
+**Swap alternatives:** Dead Bug, Lying Leg Raise
+
+**Reviewer notes:** 
+
+---
+
+### 77. Lying Leg Raise  `lying-leg-raise`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Lower Abs · secondary: Hip flexors
+- **Equipment:** bodyweight · **pattern:** Core · **level:** 2
+- **Home / no gear:** yes · **rep range:** 8–15 · **tempo:** 3-0-1 · **type:** reps
+- **Avoid with (injury tags):** back
+- **Why:** Strengthens the lower stomach by controlling the weight of your legs.
+- **Feel it:** Lower stomach. If you mostly feel your lower back, the range is too big.
+- **Breathing:** Breathe out as you lift, in as you lower slowly.
+- **If it hurts:** Lower back lifting or aching: bend your knees (bent-knee raise) and only lower as far as your back stays flat — or do reverse crunches instead. → safer alternative: Reverse Crunch
+**Setup**
+1. Lie on your back on a mat, legs straight (or knees slightly bent — easier), arms by your sides, palms down.
+2. Press your lower back gently into the floor and keep it there.
+
+**Cues**
+- Lift your legs together until they point at the ceiling
+- Lower them slowly — stop as soon as your lower back starts to lift
+- Stomach tight, ribs down
+- No swinging: smooth and slow both ways
+
+**Common mistakes**
+- Lower back arching off the floor
+- Dropping the legs fast
+- Pushing hard into the floor with the hands
+
+**Swap alternatives:** Reverse Crunch, Dead Bug
+
+**Reviewer notes:** 
+
+---
+
+### 78. Bicycle Crunch  `bicycle-crunch`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Abs & Obliques · secondary: Hip flexors
+- **Equipment:** bodyweight · **pattern:** Core · **level:** 2
+- **Home / no gear:** yes · **rep range:** 8–15 (per side) · **tempo:** 1-1-1 · **type:** reps
+- **Avoid with (injury tags):** back
+- **Why:** Works the front and sides of the stomach together with a slow, pedalling twist.
+- **Feel it:** Sides of the waist and the front of the stomach. Not the neck.
+- **Breathing:** Breathe out as you twist, in as you switch sides.
+- **If it hurts:** Neck: rest your fingertips lightly behind your ears — never pull on your head. Lower back: keep the straight leg higher, or do dead bugs. → safer alternative: Dead Bug
+**Setup**
+1. Lie on your back on a mat, knees bent over your hips (90°), lower back pressed gently into the floor.
+2. Fingertips lightly behind your ears, elbows wide.
+3. Lift your head and shoulder blades just off the floor.
+
+**Cues**
+- Bring one elbow toward the opposite knee as the other leg straightens out
+- Twist from your ribs, not by pulling with your elbow
+- Slow and controlled — pause briefly on each side
+- Lower back stays pressed down
+
+**Common mistakes**
+- Yanking the head forward with your hands
+- Racing through fast, floppy reps
+- Straight leg so low the lower back arches
+
+**Swap alternatives:** Dead Bug, Reverse Crunch
+
+**Reviewer notes:** 
+
+---
+
+### 79. March in Place  `march-in-place`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Heart & Legs · secondary: Hip flexors, Calves
+- **Equipment:** cardio · **pattern:** Cardio · **level:** 1
+- **Home / no gear:** yes · **tempo:** – · **type:** cardio
+- **Avoid with (injury tags):** none
+- **Why:** The easiest home cardio: no space, no noise, no impact — great for fat-loss days and for anyone starting out.
+- **Feel it:** Warm and a little out of breath, with your thighs and calves working.
+- **Breathing:** You can talk, but you couldn’t sing.
+- **If it hurts:** Knees or hips: lift the knees lower and slow down. Feet: wear supportive trainers.
+**Setup**
+1. Supportive trainers and about 1 m × 1 m of clear floor.
+2. Put on music, a podcast or a TV show — 10–30 minutes passes much quicker.
+3. Keep a wall or the back of a sturdy chair nearby to hold for balance if needed.
+
+**Cues**
+- March tall, lifting your knees toward hip height (lower is fine)
+- Swing your arms in rhythm
+- Speed up or lift the knees higher until you breathe faster but can still talk
+- Mix it up: side steps, step-touches, or laps of the house
+
+**Common mistakes**
+- Shuffling so slowly your breathing barely changes
+- Leaning back to lift the knees
+- Stomping down hard on the heels
+
+
+**Reviewer notes:** 
+
+---
+
+### 80. Step Jacks (low-impact jumping jacks)  `step-jacks`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Heart & Full Body · secondary: Shoulders, Glutes, Calves
+- **Equipment:** cardio · **pattern:** Cardio · **level:** 1
+- **Home / no gear:** yes · **tempo:** – · **type:** cardio
+- **Avoid with (injury tags):** none
+- **Why:** The heart-rate boost of jumping jacks without the jumping — joint-friendly and quiet enough for the neighbours.
+- **Feel it:** Heart rate up; legs and shoulders working.
+- **Breathing:** Steady breathing; you can still speak in short sentences.
+- **If it hurts:** Shoulders: raise your arms only to shoulder height, or keep your hands on your hips. Knees: smaller steps and a gentler pace.
+**Setup**
+1. Supportive trainers and about 1.5 m of clear space side to side (watch for lamps and shelves overhead).
+2. Stand tall, feet together, arms by your sides.
+
+**Cues**
+- Step one foot out to the side as both arms sweep up
+- Step it back in as the arms come down
+- Alternate sides in a steady rhythm
+- To work harder: go faster or add a small squat as you step out
+
+**Common mistakes**
+- Hunching the shoulders up
+- Locking the knees
+- Going so fast the steps turn into jumps (unless you want the impact)
+
+
+**Reviewer notes:** 
+
+---
+
+### 81. Shadow Boxing  `shadow-boxing`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Heart & Upper Body · secondary: Shoulders, Core, Calves
+- **Equipment:** cardio · **pattern:** Cardio · **level:** 1
+- **Home / no gear:** yes · **tempo:** – · **type:** cardio
+- **Avoid with (injury tags):** shoulder
+- **Why:** Fun, fast cardio that works the upper body and core — and a great stress release.
+- **Feel it:** Shoulders, arms and stomach; breathing faster.
+- **Breathing:** Breathe out sharply with each punch; never hold your breath.
+- **If it hurts:** Elbows: never snap the arm fully straight — punch to about 90% straight. Shoulders: keep punches at chest height and slow down.
+**Setup**
+1. Clear about 2 m × 2 m away from furniture, walls, lamps and pets.
+2. Feet shoulder-width, one foot half a step ahead, knees soft.
+3. Hands up by your cheeks, elbows in.
+
+**Cues**
+- Throw straight punches (jab, cross) by turning your hips and shoulders
+- Bring each hand straight back to your face
+- Stay light on the balls of your feet, stepping and shifting
+- Work in rounds: 2–3 min on, 1 min easy marching
+
+**Common mistakes**
+- Locking the elbow hard at the end of a punch
+- Dropping the hands between punches
+- Holding your breath
+- Standing flat-footed and stiff
+
+
+**Reviewer notes:** 
+
+---
+
+### 82. Stair Climbing  `stair-climb`
+
+- **Review:** ☐ OK  ☐ change  ☐ remove
+- **Primary muscle:** Heart & Legs · secondary: Glutes, Quads, Calves
+- **Equipment:** cardio · **pattern:** Cardio · **level:** 2
+- **Home / no gear:** yes · **tempo:** – · **type:** cardio
+- **Avoid with (injury tags):** knee
+- **Why:** Tough, effective cardio if you have a staircase — uses much more energy than walking on the flat.
+- **Feel it:** Glutes and thighs, with your heart rate clearly up.
+- **Breathing:** Breathing hard on the way up is fine; recover on the way down.
+- **If it hurts:** Knees: walk down slowly or take the lift down — or march in place instead. → safer alternative: March in Place
+**Setup**
+1. Optional — only if you have stairs: well lit, a handrail, no clutter, and shoes with grip (never socks or slippers).
+2. Warm up first with 2–3 minutes of marching in place.
+
+**Cues**
+- Walk up at a steady pace, whole foot on each step
+- Hold the handrail lightly
+- Walk down slowly and carefully — that’s your recovery
+- Build up gradually: a few minutes at first, then add a flight at a time
+
+**Common mistakes**
+- Rushing down the stairs
+- Taking two steps at a time before you are ready
+- Climbing in socks or slippers
+
+
+**Reviewer notes:** 
+
+---
+
 ## General questions
 1. Are the first-session starting loads safe and easy enough for a true beginner (male and female)?
 2. Is the weekly structure sensible (2–4 full-body days during fat loss, plus 2–3 low-impact cardio days; deload every 6th week)?
 3. Are the progression rules reasonable (add weight only after hitting the top of the rep range on every set)?
 4. Anything dangerous, missing, or misleading? Any exercise you would not give a beginner?
 5. Warm-up and cool-down routines (in the Gym 101 guide) — correct and sufficient?
+6. Home plans (no equipment): full-body days of squat/lunge, hinge/glute, push, pull/back and core, with walking, marching, step jacks, shadow boxing or stairs as cardio. Is the table row safe enough to offer to experienced users only, and is the prone superman a sensible no-gear pull substitute?

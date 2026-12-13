@@ -32,12 +32,12 @@ const WARM = [
   { id: 'cardio', name: 'Easy cardio', amt: '2 min', secs: 120, icon: 'pulse', g: ['all'], cues: ['Bike, cross-trainer or brisk walk', 'Breathing a little faster — you can still chat', 'Ease into it; this is not a workout'] },
   { id: 'arm-circles', name: 'Arm circles', amt: '10 forwards, 10 back', secs: 30, icon: 'circle', g: ['push', 'pull'], avoid: [], cues: ['Arms out to the sides', 'Start small, make the circles bigger', 'Shoulders relaxed, away from your ears'] },
   { id: 'wall-slides', name: 'Wall slides', amt: '8 slow reps', secs: 35, icon: 'wall', g: ['push', 'pull'], avoid: ['shoulder'], cues: ['Back, head and forearms against a wall', 'Slide your arms up as far as is comfortable', 'Slowly back down, squeezing shoulder blades'] },
-  { id: 'incline-pushup', name: 'Incline push-ups', amt: '8 easy reps', secs: 35, icon: 'wall', anim: 'incline-pushup', g: ['push'], avoid: ['wrist', 'shoulder'], cues: ['Hands on a bench or sturdy box', 'Body in one straight line', 'Easy effort — just waking up chest and arms'] },
+  { id: 'incline-pushup', name: 'Incline push-ups', amt: '8 easy reps', secs: 35, icon: 'wall', anim: 'incline-pushup', g: ['push'], avoid: ['wrist', 'shoulder'], cues: ['Hands on a bench or sturdy box', 'Body in one straight line', 'Easy effort — just waking up chest and arms'], home: ['Hands on a kitchen counter or a wall', 'Body in one straight line', 'Easy effort — just waking up chest and arms'] },
   { id: 'band-row', name: 'Shoulder-blade squeezes', amt: '10 reps', secs: 30, icon: 'arms', g: ['pull'], avoid: [], cues: ['Arms out in front, thumbs up', 'Pull elbows back and squeeze shoulder blades together', 'Hold 1 second, release slowly'] },
   { id: 't-spine', name: 'Standing trunk rotations', amt: '8 each way', secs: 30, icon: 'twist', g: ['pull', 'push', 'core'], avoid: ['back'], cues: ['Feet planted, knees soft', 'Arms folded across chest', 'Turn your upper body side to side — smooth, not forced'] },
-  { id: 'leg-swings', name: 'Leg swings', amt: '10 each leg', secs: 40, side: true, icon: 'legs', g: ['lower'], avoid: [], cues: ['Hold a wall or rack for balance', 'Swing one leg forward and back, relaxed', 'Let the swing grow gradually'] },
+  { id: 'leg-swings', name: 'Leg swings', amt: '10 each leg', secs: 40, side: true, icon: 'legs', g: ['lower'], avoid: [], cues: ['Hold a wall or rack for balance', 'Swing one leg forward and back, relaxed', 'Let the swing grow gradually'], home: ['Hold a wall or the back of a sturdy chair', 'Swing one leg forward and back, relaxed', 'Let the swing grow gradually'] },
   { id: 'bw-squat', name: 'Bodyweight squats', amt: '10 slow reps', secs: 40, icon: 'squat', g: ['lower'], avoid: ['knee'], cues: ['Feet shoulder-width, toes slightly out', 'Sit down and back to a comfortable depth', 'Knees follow your toes, chest up'] },
-  { id: 'box-squat', name: 'Sit-to-stand', amt: '10 slow reps', secs: 40, icon: 'squat', g: ['lower'], only: ['knee'], cues: ['Stand in front of a bench', 'Sit down slowly, stand back up', 'Only as deep as feels comfortable'] },
+  { id: 'box-squat', name: 'Sit-to-stand', amt: '10 slow reps', secs: 40, icon: 'squat', g: ['lower'], only: ['knee'], cues: ['Stand in front of a bench', 'Sit down slowly, stand back up', 'Only as deep as feels comfortable'], home: ['Stand in front of a sturdy chair (no wheels)', 'Sit down slowly, stand back up', 'Only as deep as feels comfortable'] },
   { id: 'hip-hinge', name: 'Hip hinges', amt: '10 reps', secs: 35, icon: 'hinge', g: ['lower'], avoid: [], cues: ['Hands on hips, knees soft', 'Push your hips back, flat back', 'Stand tall by squeezing your glutes'] },
   { id: 'glute-bridge', name: 'Glute bridges', amt: '10 reps', secs: 35, icon: 'legs', anim: 'glute-bridge', g: ['lower', 'core'], avoid: [], cues: ['Lie on your back, feet flat', 'Squeeze glutes, lift hips to a straight line', 'Pause 1 second at the top'] },
   { id: 'ankle-rocks', name: 'Ankle rocks', amt: '8 each side', secs: 30, side: true, icon: 'ankle', g: ['lower'], avoid: [], cues: ['Stand facing a wall, one foot forward', 'Drive the knee towards the wall, heel down', 'Rock back and forth, smooth'] },
@@ -45,21 +45,21 @@ const WARM = [
   { id: 'dead-bug', name: 'Dead bugs', amt: '6 each side', secs: 40, icon: 'spine', anim: 'dead-bug', g: ['core'], avoid: [], cues: ['On your back, arms up, knees over hips', 'Lower opposite arm and leg slowly', 'Keep your lower back gently on the floor'] },
 ];
 const COOL = [
-  { id: 'walk', name: 'Easy walk & breathe', amt: '30 s', secs: 30, icon: 'pulse', g: ['all'], cues: ['Walk slowly around the gym', 'Let your breathing settle'] },
+  { id: 'walk', name: 'Easy walk & breathe', amt: '30 s', secs: 30, icon: 'pulse', g: ['all'], cues: ['Walk slowly around the gym', 'Let your breathing settle'], home: ['Walk slowly around the room', 'Let your breathing settle'] },
   { id: 'quad', name: 'Standing quad stretch', amt: '20 s each side', secs: 40, side: true, icon: 'legs', g: ['lower'], avoid: ['knee'], cues: ['Hold a wall for balance', 'Bring heel towards your bottom', 'Knees together, hips pushed slightly forward'] },
   { id: 'ham', name: 'Hamstring stretch', amt: '20 s each side', secs: 40, side: true, icon: 'hinge', g: ['lower'], avoid: [], cues: ['Heel on a low step, leg straight-ish', 'Hinge forward from the hips, back long', 'Stretch in the back of the thigh — mild only'] },
   { id: 'hipflex', name: 'Hip flexor stretch', amt: '20 s each side', secs: 40, side: true, icon: 'stretch', g: ['lower'], avoid: ['knee'], cues: ['Split stance, back heel up (or kneel on a mat)', 'Tuck your tailbone, squeeze the back glute', 'Feel it at the front of the back hip'] },
   { id: 'glute', name: 'Figure-4 glute stretch', amt: '20 s each side', secs: 40, side: true, icon: 'legs', g: ['lower'], avoid: [], cues: ['Lie on your back (or sit on a bench)', 'Cross one ankle over the other knee', 'Pull the bottom leg towards you gently'] },
   { id: 'calf', name: 'Calf stretch', amt: '20 s each side', secs: 40, side: true, icon: 'ankle', g: ['lower'], avoid: [], cues: ['Hands on a wall, one foot back', 'Back heel down, back leg straight', 'Lean in until you feel the calf'] },
-  { id: 'chest', name: 'Doorway chest stretch', amt: '20 s each side', secs: 40, side: true, icon: 'wall', g: ['push'], avoid: ['shoulder'], cues: ['Forearm on a door frame or rack upright, elbow at shoulder height', 'Step through gently', 'Stretch across the chest — never in the shoulder joint'] },
+  { id: 'chest', name: 'Doorway chest stretch', amt: '20 s each side', secs: 40, side: true, icon: 'wall', g: ['push'], avoid: ['shoulder'], cues: ['Forearm on a door frame or rack upright, elbow at shoulder height', 'Step through gently', 'Stretch across the chest — never in the shoulder joint'], home: ['Forearm on a door frame, elbow at shoulder height', 'Step through gently', 'Stretch across the chest — never in the shoulder joint'] },
   { id: 'xbody', name: 'Cross-body shoulder stretch', amt: '20 s each side', secs: 40, side: true, icon: 'arms', g: ['push', 'pull'], avoid: [], cues: ['Bring one arm across your chest', 'Hold it above the elbow with the other hand', 'Shoulders down and relaxed'] },
-  { id: 'lat', name: 'Lat stretch', amt: '30 s', secs: 30, icon: 'stretch', g: ['pull'], avoid: [], cues: ['Hands on a bench or rack, arms straight', 'Push your hips back and let your chest sink', 'Feel it along the sides of your back'] },
+  { id: 'lat', name: 'Lat stretch', amt: '30 s', secs: 30, icon: 'stretch', g: ['pull'], avoid: [], cues: ['Hands on a bench or rack, arms straight', 'Push your hips back and let your chest sink', 'Feel it along the sides of your back'], home: ['Hands on a kitchen counter or the back of a sturdy chair, arms straight', 'Push your hips back and let your chest sink', 'Feel it along the sides of your back'] },
   { id: 'child', name: 'Child’s pose', amt: '30 s', secs: 30, icon: 'child', g: ['core', 'pull'], avoid: ['knee'], cues: ['Kneel, sit back towards your heels', 'Arms long in front, forehead down', 'Breathe into your back'] },
   { id: 'breath', name: 'Slow breathing', amt: '30 s', secs: 30, icon: 'breathe', g: ['all'], cues: ['In through your nose for 4', 'Out slowly for 6', 'Notice your heart rate coming down'] },
 ];
 
 // session items → muscle groups
-const GROUP = { squat: 'lower', lunge: 'lower', hinge: 'lower', 'iso-quad': 'lower', 'iso-ham': 'lower', 'iso-calf': 'lower', 'iso-abd': 'lower', 'iso-add': 'lower', hpush: 'push', vpush: 'push', 'iso-chest': 'push', 'iso-tri': 'push', 'iso-delt': 'push', hpull: 'pull', vpull: 'pull', 'iso-lat': 'pull', 'iso-bi': 'pull', 'iso-reardelt': 'pull', core: 'core', carry: 'core' };
+const GROUP = { squat: 'lower', lunge: 'lower', hinge: 'lower', 'iso-quad': 'lower', 'iso-ham': 'lower', 'iso-calf': 'lower', 'iso-abd': 'lower', 'iso-add': 'lower', hpush: 'push', vpush: 'push', 'iso-chest': 'push', 'iso-tri': 'push', 'iso-delt': 'push', hpull: 'pull', vpull: 'pull', 'iso-lat': 'pull', 'iso-bi': 'pull', 'iso-reardelt': 'pull', core: 'core', carry: 'core', 'iso-glute': 'lower', back: 'pull' };
 export function groupsOf(items) {
   const c = { lower: 0, push: 0, pull: 0, core: 0 };
   (items || []).forEach(it => { const g = GROUP[EX[it.id]?.pattern]; if (g) c[g]++; });
@@ -88,11 +88,13 @@ function pick(lib, items, budget, prof) {
 export function buildWarmup(items, prof = getState().profile) {
   const home = prof && prof.equip !== 'gym';
   const card = { ...WARM[0], ...(home ? { cues: ['March or jog on the spot, or walk briskly', 'Breathing a little faster — you can still chat', 'Ease into it; this is not a workout'] } : {}) };
-  return [card, ...pick(WARM, items, 180, prof)];
+  return [card, ...pick(WARM, items, 180, prof)].map(d => atHome(d, prof));
 }
+// home users (dumbbells / no gear): drills that mention gym kit get household wording
+const atHome = (d, prof) => (prof && prof.equip !== 'gym' && d.home ? { ...d, cues: d.home } : d);
 export function buildCooldown(items, prof = getState().profile) {
   const body = pick(COOL, items, 150, prof);
-  return [COOL[0], ...body, COOL[COOL.length - 1]];
+  return [COOL[0], ...body, COOL[COOL.length - 1]].map(d => atHome(d, prof));
 }
 const total = steps => steps.reduce((a, d) => a + d.secs, 0);
 const mm = s => Math.round(s / 60);

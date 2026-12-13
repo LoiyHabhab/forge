@@ -250,7 +250,7 @@ export const EXERCISES = [
     hurt: 'Knee, hip or foot pain: shorten your steps, walk on flatter ground, or switch to the bike (gym) or marching in place (home).',
     setup: ['Wear comfortable, supportive shoes. Gentle hills make it more effective.', 'Start with 3–5 minutes of easy walking to warm up.'],
     cues: ['Pace where you can talk but not sing', 'Stand tall, swing your arms, look ahead', 'Short, quick steps rather than long strides'],
-    mistakes: ['Strolling so slowly your breathing barely changes', 'Over-long strides that land hard on the heel'] }),
+    mistakes: ['Strolling so slowly your breathing barely changes', 'Over-long strides that land hard on the heel', 'Eyes on your phone the whole way — look ahead, especially at kerbs and crossings'] }),
   E({ id: 'stationary-bike', name: 'Stationary Bike', muscle: 'Heart & Legs', sec: ['Quads', 'Glutes'], equip: 'cardio', pattern: 'cardio', level: 1, kind: 'cardio', tempo: '', impact: 'low', avoid: [],
     why: 'Very joint-friendly cardio — a good choice with knee, hip or weight-related joint pain.',
     feel: 'Front of the thighs and a raised heart rate.',

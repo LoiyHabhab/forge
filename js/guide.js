@@ -24,6 +24,7 @@ export const GI = {
   flame: P('<path d="M12 22a7 7 0 01-7-7c0-3 2-5.5 3.5-7 0 2 1 3.5 2.5 3.5C11 8 10.5 5 13 2c1 3 6 6 6 13a7 7 0 01-7 7z"/>'),
   heart: P('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.3a4.3 4.3 0 017.5 2.5C19.5 15.4 12 20 12 20z"/><path d="M3.5 12h4l1.5-2.5 2.5 5 1.5-2.5h7.5"/>'),
   book: P('<path d="M4 4.5A1.5 1.5 0 015.5 3H20v15H5.5A1.5 1.5 0 004 19.5z"/><path d="M4 19.5A1.5 1.5 0 005.5 21H20v-3"/>'),
+  home: P('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
   stretch: P('<circle cx="13" cy="4" r="2"/><path d="M4 9l5-1 4 1 6-3"/><path d="M13 9l-1 5 4 3 1 4M12 14l-4 3-3 4"/>'),
 };
 
@@ -79,6 +80,10 @@ export const ARTICLES = [
 <ul class="dots"><li>Burns extra energy and builds heart health without leaving you wiped out for lifting</li><li>Good options: incline walking, bike, cross-trainer, rower. Bike and cross-trainer are the kindest on knees</li><li>Forge starts you at about 20 minutes (15 if you’re just getting going) and adds 5 minutes every two weeks, up to 45</li></ul>
 <p>Daily steps count too. A walk after meals is one of the easiest fat-loss habits there is.</p>`,
     next: ['fat-loss', 'habits'] },
+  { id: 'home', cat: 'train', icon: 'home', title: 'Training at home', tags: 'home no equipment bodyweight no gear push-up chair wall stairs living room',
+    body: `<p>No gym? Your bodyweight is enough to lose fat and get stronger — choose <b>No gear</b> in Settings and Forge builds full-body home workouts.</p>
+<ul class="dots"><li><b>Make it harder without weights:</b> more reps, a slow 3-second lowering, a pause at the bottom, then the next variation (wall → counter → knee → full push-up). Forge suggests the next step when you’re ready.</li><li><b>Effort:</b> stop each set with 1–3 good reps left.</li><li><b>Handy household items:</b> a sturdy chair without wheels (against a wall), a clear wall, the bottom stair, a towel or mat. A backpack with books adds load.</li><li><b>Safety:</b> non-slip floor, trainers, clear space. Only use furniture that can’t slide or tip — if in doubt, don’t.</li><li><b>Cardio:</b> a brisk walk outside, or march in place, step jacks or shadow boxing to music.</li></ul>`,
+    next: ['effort', 'zone2'] },
   { id: 'doms', cat: 'body', icon: 'bandage', title: 'Soreness vs pain', tags: 'doms sore muscles ache injury hurt pain',
     body: `<p><b>DOMS</b> (delayed onset muscle soreness) is a dull ache in the muscles you trained. It starts about 12–24 hours later, peaks at 1–3 days, then fades. It’s normal after new exercises and gets much milder within a few weeks. It is <b>not</b> a sign of a good workout.</p>
 <p><b>Helps:</b> walking, easy cycling, sleep, enough protein. Training while mildly sore is fine — it often eases once you’re warm.</p>

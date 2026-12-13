@@ -2,7 +2,7 @@ import { $, $$, I, toast, sheet, confirmSheet, haptic, beep, confetti, wakeLock 
 import { getState, mutate, save, latestWeight } from './store.js';
 import * as C from './calc.js';
 import { EX, EQUIP_LABEL } from './exercises.js';
-import { weekNumber, prescribe, lastLog, rpeText, allowed, isDeload } from './plan.js';
+import { weekNumber, prescribe, lastLog, rpeText, allowed, isDeload, cardioChoices } from './plan.js';
 import { loadStep, roundLoad, platesPerSide, readiness } from './engine.js';
 import { buildItems, makeItem, applyReadiness, logEntry } from './session.js';
 import { mountFigure } from './figure.js';
@@ -195,7 +195,7 @@ function drawEx(a) {
   ov.innerHTML = `<div class="wk-in">${topbar(a, `${a.idx + 1} / ${a.items.length}`)}
   <div class="row sp" style="margin-bottom:10px"><div><h1 style="font-size:25px;letter-spacing:-.02em">${ex.name}</h1><div class="row wrap" style="gap:6px;margin-top:6px"><span class="chip acc">${ex.muscle}</span><span class="chip">${EQUIP_LABEL[ex.equip]}</span>${it.adj === 'deload' ? '<span class="chip warn">Deload</span>' : it.rmode ? '<span class="chip warn">Lighter today</span>' : ''}${pIt ? `<span class="chip ss">⇄ Superset · ${EX[pIt.id].name}</span>` : ''}</div></div></div>
   <div class="fig" id="fig"><div class="cue" id="cue"></div></div>
-  <div class="card" style="margin:14px 0 12px;padding:14px"><div class="grid3" style="text-align:center"><div><b style="font-size:20px">${nWork}</b><div class="tiny">SETS</div></div><div><b style="font-size:20px">${timeEx ? it.rx.secs + 's' : it.rx.lo + '–' + it.rx.hi}</b><div class="tiny">${timeEx ? 'HOLD' : 'REPS'}</div></div><div><b style="font-size:20px">${pIt && a.idx < pi ? '0s' : it.rx.rest + 's'}</b><div class="tiny">REST</div></div></div>
+  <div class="card" style="margin:14px 0 12px;padding:14px"><div class="grid3" style="text-align:center"><div><b style="font-size:20px">${nWork}</b><div class="tiny">SETS</div></div><div><b style="font-size:20px">${timeEx ? it.rx.secs + 's' : it.rx.lo + '–' + it.rx.hi}</b><div class="tiny">${timeEx ? 'HOLD' : 'REPS'}${ex.side ? (ex.side === 'leg' ? ' / LEG' : ' / SIDE') : ''}</div></div><div><b style="font-size:20px">${pIt && a.idx < pi ? '0s' : it.rx.rest + 's'}</b><div class="tiny">REST</div></div></div>
   ${pv ? `<div class="small muted" style="margin-top:8px">Last time (${C.fmtDate(pv.d)}): <b style="color:var(--tx)">${pv.sets.filter(x => !x.warm).map(x => timeEx ? x.r + 's' : (x.w ? dW(x.w) + '×' : '') + x.r).join(' · ')}</b></div>${pv.note ? `<div class="small muted" style="margin-top:4px">📝 ${C.esc(pv.note)}</div>` : ''}` : ''}
   ${ex.tempo && !timeEx ? `<div class="hr"></div><div class="small muted">Tempo <b style="color:var(--tx)">${ex.tempo}</b> (lower · pause · lift, seconds)${it.rx.rpe ? ' · ' + rpeText(it.rmode === 'recover' ? 5 : it.rmode === 'easy' ? 7 : it.rx.rpe) : ''}</div>` : ''}</div>
   ${ex.why || ex.feel || ex.breath ? `<div class="cue-line">${ex.feel ? `<div><b>Feel it:</b> ${C.esc(ex.feel)}</div>` : ''}${ex.breath ? `<div><b>Breathe:</b> ${C.esc(ex.breath)}</div>` : ''}${ex.why && !seen ? `<div class="muted">${C.esc(ex.why)}</div>` : ''}</div>` : ''}
@@ -459,7 +459,7 @@ function drawCardio(a) {
   <div class="card" style="margin:14px 0"><div class="timer-big" id="ct">${C.mmss(c.elapsed)}</div><div class="center muted small" style="text-align:center">Target <b style="color:var(--tx)">${c.mins} min</b> · easy pace (Zone 2 — you can talk in sentences)</div>
   <div class="row" style="margin-top:12px;justify-content:center"><button class="btn sec sm" data-w="cmin" data-d="-5">−5 min</button><button class="btn sec sm" data-w="cmin" data-d="5">+5 min</button></div></div>
   <button class="btn" data-w="cstart" id="cs">${c.runStart ? 'Pause' : c.elapsed ? 'Resume' : 'Start timer'}</button>
-  <div class="row" style="margin:10px 0 14px"><button class="btn sec sm" data-w="cswap">${I.swap} Change machine</button><button class="btn sec sm" data-w="cfinish" style="margin-left:auto">Finish</button></div>
+  <div class="row" style="margin:10px 0 14px"><button class="btn sec sm" data-w="cswap">${I.swap} ${(s.profile.equip || 'gym') === 'gym' ? 'Change machine' : 'Change activity'}</button><button class="btn sec sm" data-w="cfinish" style="margin-left:auto">Finish</button></div>
   <details class="card" style="padding:14px" open><summary style="font-weight:700;list-style:none">Setup & tips</summary><div style="margin-top:12px"><ol class="steps">${ex.setup.map(x => `<li>${x}</li>`).join('')}</ol><ul class="dots">${ex.cues.map(x => `<li>${x}</li>`).join('')}</ul></div></details>
   <div class="tip">Warm up for the first 3–5 minutes at an easier pace. Finish with a slow 2-minute cool-down.</div></div>`;
   fig = mountFigure($('#fig', ov), animOf(c.id));
@@ -471,7 +471,7 @@ function drawCardio(a) {
 function cardioToggle() { const a = ac(), c = a.cardio; mutate(() => { if (c.runStart) { c.elapsed += (Date.now() - c.runStart) / 1000; c.runStart = null; } else c.runStart = Date.now(); }); drawCardio(a); }
 function cardioSwap() {
   const s = getState(), a = ac(), opts = s.plan.cardioOptions;
-  const sh = sheet(`<h2 style="margin-bottom:10px">Choose cardio</h2>${[...new Set([...opts, 'brisk-walk', 'stationary-bike', 'elliptical', 'rowing-machine'])].map(id => `<button class="ex-row" data-pick="${id}"><div class="grow"><b>${EX[id].name}</b><span>${EX[id].impact === 'low' ? 'Low impact' : ''}</span></div></button>`).join('')}`);
+  const sh = sheet(`<h2 style="margin-bottom:10px">Choose cardio</h2>${[...new Set([...opts, ...cardioChoices(s.profile), ...((s.profile.equip || 'gym') === 'gym' ? ['brisk-walk', 'stationary-bike', 'elliptical', 'rowing-machine'] : ['brisk-walk'])])].filter(id => EX[id]).map(id => `<button class="ex-row" data-pick="${id}"><div class="grow"><b>${EX[id].name}</b><span>${[EX[id].impact === 'low' && 'Low impact', EX[id].needs].filter(Boolean).join(' · ')}</span></div></button>`).join('')}`);
   sh.el.onclick = e => { const b = e.target.closest('[data-pick]'); if (!b) return; mutate(() => { a.cardio.id = b.dataset.pick; }); sh.close(); drawCardio(a); };
 }
 // Effort question, then the log is saved. From the watch it never blocks: unanswered after ASK_MS → "Just right".

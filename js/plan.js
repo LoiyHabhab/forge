@@ -8,14 +8,14 @@ const S = {
   squatB: ['goblet-squat', 'leg-press', 'goblet-box-squat', 'glute-bridge'],
   lunge: ['reverse-lunge', 'split-squat', 'step-up', 'leg-extension', 'glute-bridge'],
   hinge: ['db-rdl', 'glute-bridge'],
-  ham: ['leg-curl', 'lying-leg-curl', 'glute-bridge', 'db-rdl'],
+  ham: ['leg-curl', 'lying-leg-curl', 'single-leg-glute-bridge', 'glute-bridge', 'db-rdl'],
   hpush: ['chest-press-machine', 'db-bench-press', 'incline-pushup'],
   hpushB: ['db-bench-press', 'chest-press-machine', 'incline-pushup'],
   hpull: ['seated-row-machine', 'db-row', 'chest-supported-row'],
   vpull: ['lat-pulldown', 'db-row'],
   vpush: ['shoulder-press-machine', 'db-shoulder-press'],
   lateral: ['lateral-raise'],
-  tri: ['tricep-pushdown', 'incline-pushup'],
+  tri: ['tricep-pushdown', 'chair-dip', 'incline-pushup'],
   bi: ['bicep-curl', 'hammer-curl'],
   coreA: ['plank', 'dead-bug'], coreB: ['dead-bug', 'bird-dog', 'pallof-press'], coreC: ['bird-dog', 'plank', 'side-plank'],
   // muscle-build upgrades (barbell used only when the user opts in)
@@ -31,17 +31,56 @@ const S = {
   hpullC: ['cable-row', 'seated-row-machine', 'db-row'],
   vpullB: ['assisted-pullup', 'lat-pulldown', 'db-row'],
   biP: ['preacher-curl', 'bicep-curl', 'hammer-curl'],
-  coreM: ['ab-crunch-machine', 'dead-bug', 'bird-dog'],
-  backExt: ['back-extension', 'bird-dog'],
+  coreM: ['ab-crunch-machine', 'reverse-crunch', 'dead-bug', 'bird-dog'],
+  backExt: ['back-extension', 'prone-superman', 'bird-dog'],
   // optional accessories / finishers: skipped when the machine isn't available
-  fly: ['pec-deck'],
-  rear: ['rear-delt-machine', 'cable-face-pull'],
-  abd: ['hip-abduction'],
+  fly: ['pec-deck', 'pushup'],
+  rear: ['rear-delt-machine', 'cable-face-pull', 'prone-superman'],
+  abd: ['hip-abduction', 'fire-hydrant'],
   add: ['hip-adduction'],
   calf: ['seated-calf-raise', 'leg-press-calf-raise', 'standing-calf-raise'],
+  // ---- home / no equipment (profile.equip 'bodyweight'): intermediate order here, beginner order in SB ----
+  hSquat: ['bodyweight-squat', 'chair-squat', 'wall-sit', 'glute-bridge'],
+  hSquatB: ['bw-split-squat', 'bodyweight-squat', 'chair-squat', 'glute-bridge'],
+  hLunge: ['bw-reverse-lunge', 'bw-split-squat', 'bw-lateral-lunge', 'chair-squat', 'single-leg-glute-bridge'],
+  hLunge2: ['bw-lateral-lunge', 'bw-split-squat', 'bw-reverse-lunge', 'chair-squat', 'fire-hydrant'],
+  hHinge: ['single-leg-glute-bridge', 'glute-bridge', 'bw-good-morning'],
+  hHinge2: ['bw-good-morning', 'single-leg-glute-bridge', 'glute-bridge'],
+  hPush: ['pushup', 'incline-pushup', 'knee-pushup', 'wall-pushup'],
+  hPushB: ['pike-pushup', 'knee-pushup', 'incline-pushup', 'wall-pushup'],
+  hTri: ['chair-dip', 'knee-pushup'],
+  // pulling without gear: table rows only for experienced users (furniture must be solid; see its safety note); otherwise
+  // prone supermans for the upper back, and bird dogs as the back-safe fallback
+  hPull: ['table-row', 'prone-superman', 'bird-dog'],
+  hPull2: ['prone-superman', 'table-row', 'bird-dog'],
+  hAbd: ['fire-hydrant', 'donkey-kick'],
+  hGlute: ['donkey-kick', 'fire-hydrant', 'single-leg-glute-bridge', 'glute-bridge'],
+  hWall: ['wall-sit', 'chair-squat'],
+  hCoreA: ['plank', 'dead-bug', 'reverse-crunch'],
+  hCoreB: ['bicycle-crunch', 'dead-bug', 'bird-dog'],
+  hCoreC: ['lying-leg-raise', 'reverse-crunch', 'dead-bug'],
+  hCoreD: ['side-plank', 'bird-dog', 'plank'],
+  hMC: ['mountain-climber', 'dead-bug', 'plank'],
+};
+// beginner order for home slots: easier rungs of each ladder first (missing = same as S)
+const SB = {
+  hSquatB: ['bw-split-squat', 'chair-squat', 'glute-bridge'],
+  hLunge: ['bw-split-squat', 'chair-squat', 'single-leg-glute-bridge', 'glute-bridge'],
+  hLunge2: ['bodyweight-squat', 'bw-split-squat', 'chair-squat', 'glute-bridge'],
+  hHinge: ['glute-bridge', 'bw-good-morning'],
+  hHinge2: ['bw-good-morning', 'glute-bridge'],
+  hPush: ['incline-pushup', 'wall-pushup'],
+  hPushB: ['incline-pushup', 'wall-pushup'],
+  hTri: [],
+  hPull2: ['bird-dog', 'prone-superman'],
+  hCoreA: ['dead-bug', 'plank'],
+  hCoreB: ['dead-bug', 'bird-dog'],
+  hCoreC: ['reverse-crunch', 'dead-bug'],
 };
 const ROLE = { squat: 'c', squatB: 'c', lunge: 'c', hinge: 'c', ham: 'i', hpush: 'c', hpushB: 'c', hpull: 'c', vpull: 'c', vpush: 'c', lateral: 'i', tri: 'i', bi: 'i', coreA: 'core', coreB: 'core', coreC: 'core', squatX: 'c', hingeX: 'c', hpushX: 'c', vpushX: 'c',
-  squatH: 'c', squatS: 'c', hingeT: 'c', hpushI: 'c', hpullC: 'c', vpullB: 'c', biP: 'i', coreM: 'core', backExt: 'i', fly: 'i', rear: 'i', abd: 'i', add: 'i', calf: 'i' };
+  squatH: 'c', squatS: 'c', hingeT: 'c', hpushI: 'c', hpullC: 'c', vpullB: 'c', biP: 'i', coreM: 'core', backExt: 'i', fly: 'i', rear: 'i', abd: 'i', add: 'i', calf: 'i',
+  hSquat: 'c', hSquatB: 'c', hLunge: 'c', hLunge2: 'c', hHinge: 'c', hHinge2: 'c', hPush: 'c', hPushB: 'c', hPull: 'c', hPull2: 'c', hTri: 'i', hAbd: 'i', hGlute: 'i', hWall: 'i',
+  hCoreA: 'core', hCoreB: 'core', hCoreC: 'core', hCoreD: 'core', hMC: 'core' };
 
 // Sessions stay at <= 7 exercises and roughly <= 50 min (see sessionMinutes in views1.js).
 const FAT = {
@@ -54,7 +93,12 @@ const BUILD = {
   4: [['U1', 'Upper A (Strength)', ['hpushX', 'hpull', 'vpushX', 'vpull', 'tri', 'bi']], ['L1', 'Lower A (Strength)', ['squatX', 'hingeX', 'ham', 'lunge', 'coreA']], ['U2', 'Upper B (Volume)', ['hpushI', 'vpullB', 'hpullC', 'vpush', 'lateral', 'biP', 'tri']], ['L2', 'Lower B (Volume)', ['squatH', 'hingeT', 'lunge', 'ham', 'calf', 'coreM']]],
   5: [['U1', 'Upper A (Strength)', ['hpushX', 'hpull', 'vpushX', 'vpull', 'tri', 'bi']], ['L1', 'Lower A (Strength)', ['squatX', 'hingeX', 'ham', 'lunge', 'coreA']], ['U2', 'Upper B (Volume)', ['hpushI', 'vpullB', 'hpullC', 'vpush', 'lateral', 'biP', 'tri']], ['L2', 'Lower B (Volume)', ['squatH', 'hingeT', 'lunge', 'ham', 'calf', 'coreM']], ['F', 'Full Body + Core', ['squatS', 'hpush', 'vpull', 'rear', 'backExt', 'coreC']]],
 };
-const FILL = ['glute-bridge', 'dead-bug', 'bird-dog', 'standing-calf-raise', 'plank'];
+// Home (no equipment): full-body days so every session hits legs, push, pull/back and core; same templates for both
+// phases (prescribe() sets reps/rest/effort per phase). Day E is a lighter full-body + conditioning day.
+const HOME_DAYS = [['A', 'Full Body A', ['hSquat', 'hPush', 'hPull', 'hHinge', 'hAbd', 'hCoreA']], ['B', 'Full Body B', ['hLunge', 'hPushB', 'hPull2', 'hHinge2', 'calf', 'hCoreB']],
+  ['C', 'Full Body C', ['hLunge2', 'hPush', 'hPull', 'hGlute', 'hTri', 'hWall', 'hCoreC']], ['D', 'Full Body D', ['hSquatB', 'hPushB', 'hPull2', 'hHinge2', 'hGlute', 'hCoreD']],
+  ['E', 'Full Body E (lighter) + Conditioning', ['hSquat', 'hPush', 'hPull2', 'hAbd', 'hMC', 'hCoreB']]];
+const FILL = ['glute-bridge', 'dead-bug', 'bird-dog', 'standing-calf-raise', 'plank', 'wall-pushup', 'reverse-crunch', 'chair-squat'];
 const LAYOUT = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5] };
 
 const LEVEL_CAP = { beginner: 2, intermediate: 3 };
@@ -67,19 +111,26 @@ export function allowed(ex, prof, phase) {
   return ex.level <= (LEVEL_CAP[prof.experience] || 2);
 }
 function pick(slot, prof, phase, used, avoid) {
-  if (avoid) for (const id of S[slot]) { const ex = EX[id]; if (!used.has(id) && !avoid.has(id) && allowed(ex, prof, phase)) return id; }
-  for (const id of S[slot]) { const ex = EX[id]; if (!used.has(id) && allowed(ex, prof, phase)) return id; }
+  const list = (prof.experience !== 'intermediate' && SB[slot]) || S[slot];
+  // prefer not to stack two rungs of the same bodyweight ladder in one session (e.g. glute bridge + single-leg bridge)
+  const bwl = e => e.equip === 'bodyweight' && e.pattern !== 'core';
+  const near = id => bwl(EX[id]) && [...used].some(u => bwl(EX[u]) && (EX[u].regress === id || EX[id].regress === u));
+  if (avoid) for (const id of list) { const ex = EX[id]; if (!used.has(id) && !avoid.has(id) && !near(id) && allowed(ex, prof, phase)) return id; }
+  for (const id of list) { const ex = EX[id]; if (!used.has(id) && !near(id) && allowed(ex, prof, phase)) return id; }
   return null; // nothing new fits (equipment/injury/level): skip the slot rather than repeat an exercise
 }
+// Gym: the machines. Home (dumbbells / no gear): walking first (best for steps), then low-impact indoor options.
+export const HOME_CARDIO = ['brisk-walk', 'march-in-place', 'step-jacks', 'shadow-boxing', 'stair-climb'];
 export const cardioChoices = prof => {
   const g = (prof.equip || 'gym') === 'gym';
-  return g ? ['treadmill-incline-walk', 'stationary-bike', 'elliptical'].map(id => EX[id]).filter(e => !(prof.injuries || []).some(i => e.avoid.includes(i))).map(e => e.id) : ['brisk-walk'];
+  const ok = (g ? ['treadmill-incline-walk', 'stationary-bike', 'elliptical'] : HOME_CARDIO).map(id => EX[id]).filter(e => !(prof.injuries || []).some(i => e.avoid.includes(i))).map(e => e.id);
+  return ok.length ? ok : ['brisk-walk'];
 };
 
 export function generatePlan(prof, phase = prof.phase || 'cut', startKey = dayKey()) {
   const wd = [...new Set((prof.workDays || []).map(Number).filter(d => d >= 0 && d <= 6))].sort((a, b) => a - b).slice(0, 5);
   const days = wd.length >= 2 ? wd.length : Math.max(2, Math.min(5, prof.days || 3));
-  const tpl = phase === 'build' ? BUILD[Math.max(3, days)] : FAT[Math.min(days, 4)];
+  const tpl = prof.equip === 'bodyweight' ? HOME_DAYS.slice(0, days) : phase === 'build' ? BUILD[Math.max(3, days)] : FAT[Math.min(days, 4)];
   const sessions = {};
   const build = (slots, avoid) => {
     const used = new Set(); const items = [];
@@ -134,12 +185,21 @@ function prescribeBase(item, week, phase, prof) {
   const ex = EX[item.id], role = item.role;
   const deload = isDeload(week);
   const learn = week <= 2 && prof.experience === 'beginner';
+  const per = ex.side === 'leg' ? 'per leg' : ex.side === 'side' ? 'per side' : '';
   if (ex.kind === 'time') {
-    const secs = Math.min(60, 20 + 5 * Math.floor((week - 1) / 1.5));
-    return { sets: deload ? 2 : 3, kind: 'time', secs, rest: 45, note: ex.pattern === 'carry' ? 'Walk tall and slow, shoulders down. Stop when your grip or posture slips.' : 'Hold with perfect form. Stop when your hips sag.' };
+    const [h0, h1] = ex.hold || [20, 60];
+    const secs = Math.min(h1, h0 + 5 * Math.floor((week - 1) / 1.5));
+    return { sets: deload ? 2 : 3, kind: 'time', secs, rest: 45, note: ex.pattern === 'carry' ? 'Walk tall and slow, shoulders down. Stop when your grip or posture slips.' : ex.id === 'mountain-climber' ? 'Steady steps, hips level. Slow down rather than lose form.' : 'Hold with perfect form. Stop when your hips sag.' + (per ? ' Time is ' + per + '.' : '') };
   }
   if (ex.kind === 'cardio') return { kind: 'cardio' };
-  if (ex.pattern === 'core') return { sets: deload ? 2 : learn ? 2 : 3, lo: 8, hi: 12, rest: 45, rpe: 6, note: ex.id === 'dead-bug' || ex.id === 'bird-dog' ? 'reps per side' : '' };
+  if (ex.pattern === 'core') { const [lo, hi] = ex.reps || [8, 12]; return { sets: deload ? 2 : learn ? 2 : 3, lo, hi, rest: 45, rpe: 6, note: per ? 'reps ' + per : '' }; }
+  // bodyweight with a rep range (home exercises, push-ups, bridges, calf raises): more reps, slow tempo, stop 1–3 reps short of
+  // failure; progress by reps, then tempo/pauses, then the next variation (engine.js BW_NEXT)
+  if (ex.reps && ex.equip === 'bodyweight') {
+    const [lo, hi] = ex.reps, main = role === 'c', build = phase === 'build';
+    const sets = deload ? 2 : learn ? 2 : build && main ? 4 : 3;
+    return { sets, lo, hi, rest: main ? (build ? 90 : 75) : 45, rpe: deload ? 6 : learn ? 5.5 : build ? 8.5 : 7.5, bw: true, note: [per && 'reps ' + per, 'Slow lowering; stop with 1–3 good reps left'].filter(Boolean).join(' · ') };
+  }
   if (phase === 'build') {
     const strength = role === 'c' && /(squat|deadlift|bench|press|rdl|row|pulldown)/.test(ex.id) && !item.volume;
     const base = role === 'c' ? { sets: 4, lo: 6, hi: 10, rest: 120 } : { sets: 3, lo: 10, hi: 15, rest: 60 };

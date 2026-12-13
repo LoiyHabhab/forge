@@ -220,7 +220,7 @@ export const HOME = [
     setup: ['Clear about 2 m × 2 m away from furniture, walls, lamps and pets.', 'Feet shoulder-width, one foot half a step ahead, knees soft.', 'Hands up by your cheeks, elbows in.'],
     cues: ['Throw straight punches (jab, cross) by turning your hips and shoulders', 'Bring each hand straight back to your face', 'Stay light on the balls of your feet, stepping and shifting', 'Work in rounds: 2–3 min on, 1 min easy marching'],
     mistakes: ['Locking the elbow hard at the end of a punch', 'Dropping the hands between punches', 'Holding your breath', 'Standing flat-footed and stiff'] }),
-  C({ id: 'stair-climb', name: 'Stair Climbing', muscle: 'Heart & Legs', sec: ['Glutes', 'Quads', 'Calves'], level: 2, avoid: ['knee'], regress: 'march-in-place',
+  C({ id: 'stair-climb', name: 'Stair Climbing', muscle: 'Heart & Legs', sec: ['Glutes', 'Quads', 'Calves'], level: 2, avoid: ['knee'], regress: 'march-in-place', needs: 'Needs stairs',
     why: 'Tough, effective cardio if you have a staircase — uses much more energy than walking on the flat.',
     feel: 'Glutes and thighs, with your heart rate clearly up.',
     breath: 'Breathing hard on the way up is fine; recover on the way down.',

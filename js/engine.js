@@ -93,7 +93,7 @@ export function suggest(state, id, rx, ctx = {}) {
   const units = ctx.units || state.settings?.units || 'kg', today = ctx.today || dayKey(), prefs = ctx.prefs || state.exPrefs || {};
   if (!ex || ex.kind !== 'reps') return { w: 0, note: '' };
   const hist = exerciseHistory(state.logs, id);
-  if (isBW(ex)) return bwSuggest(ex, hist, rx);
+  if (isBW(ex)) return bwSuggest(ex, hist, rx, p);
   const pf = prefs[id] || {};
   const out = core();
   // deload week: same reps, ~10% lighter. Logged as `adj` so it never drags the next baseline down.
@@ -171,14 +171,23 @@ function assistDecision(ex, ref, prev, rx, units, prefs) {
   return { w, holdW: w, hold: true, note: 'Same assistance — beat last time\'s reps (' + work.map(s => s.r).join(', ') + ').' };
 }
 // Bodyweight: reps first, then a harder variation.
-export const BW_NEXT = { 'incline-pushup': 'pushup', 'glute-bridge': 'hip-thrust', 'standing-calf-raise': 'seated-calf-raise', 'back-extension': null };
-function bwSuggest(ex, hist, rx) {
+// A list = candidates in order; the first one the user's equipment and joints allow is offered (workout.js re-checks allowed()).
+export const BW_NEXT = { 'incline-pushup': ['knee-pushup', 'pushup'], 'glute-bridge': ['hip-thrust', 'single-leg-glute-bridge'], 'standing-calf-raise': 'seated-calf-raise', 'back-extension': null,
+  // home ladders: wall → incline → knee → full push-up; chair → squat → split squat → reverse lunge; bridge → single-leg
+  'wall-pushup': 'incline-pushup', 'knee-pushup': 'pushup', 'chair-squat': 'bodyweight-squat', 'bodyweight-squat': 'bw-split-squat', 'bw-split-squat': 'bw-reverse-lunge',
+  'reverse-crunch': 'lying-leg-raise', 'dead-bug': null };
+const EQ_HOME = { gym: null, dumbbells: ['dumbbell', 'bodyweight'], bodyweight: ['bodyweight'] };
+export function bwNext(id, p = {}) {
+  const eq = EQ_HOME[p.equip || 'gym'], inj = p.injuries || [];
+  return [].concat(BW_NEXT[id] || []).find(x => EX[x] && (!eq || eq.includes(EX[x].equip)) && !inj.some(t => EX[x].avoid.includes(t))) || null;
+}
+function bwSuggest(ex, hist, rx, p) {
   if (!hist.length) return { w: 0, note: 'Bodyweight' };
   const top = h => h.work.length >= rx.sets && h.work.every(s => s.r >= rx.hi);
   const n = hist.length, mastered = n >= 2 && top(hist[n - 1]) && top(hist[n - 2]);
-  const last = hist[n - 1].work.map(s => s.r);
-  if (mastered && BW_NEXT[ex.id]) return { w: 0, mastered: true, upgrade: BW_NEXT[ex.id], note: `Top reps two sessions running — you're ready for ${EX[BW_NEXT[ex.id]].name}.` };
-  if (mastered) return { w: 0, mastered: true, note: 'Mastered! Add 2 reps per set or slow the lowering to 3–4 seconds.' };
+  const last = hist[n - 1].work.map(s => s.r), next = mastered ? bwNext(ex.id, p) : null;
+  if (next) return { w: 0, mastered: true, upgrade: next, note: `Top reps two sessions running — you're ready for ${EX[next].name}.` };
+  if (mastered) return { w: 0, mastered: true, note: 'Mastered! Slow the lowering to 3–4 seconds, add a 2-second pause, or add 2 reps per set.' };
   return { w: 0, note: 'Bodyweight — beat last time (' + last.join(', ') + ').' };
 }
 

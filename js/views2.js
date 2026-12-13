@@ -2,7 +2,7 @@ import { $, $$, I, toast, sheet, confirmSheet, haptic } from './ui.js';
 import { recoveryCard } from './recovery.js';
 import { getState, mutate, latestWeight, replaceAll, reset, exportJSON, addWeight } from './store.js';
 import * as C from './calc.js';
-import { EX, EXERCISES, EQUIP_LABEL } from './exercises.js';
+import { EX, EXERCISES, EQUIP_LABEL, isHome } from './exercises.js';
 import { generatePlan, trendSeries, lastLog } from './plan.js';
 import { lineChart, bars, ring } from './charts.js';
 import { mountFigure } from './figure.js';
@@ -97,9 +97,9 @@ A.delLog = async t => { if (await confirmSheet({ title: 'Delete workout?', body:
 
 export function libraryView(host) {
   const f = { q: '', eq: 'all' };
-  host.innerHTML = `<div class="top"><div><h1>Exercises</h1><div class="sub">Tap any exercise for an animated how-to</div></div></div>${guideLink()}<div class="search">${I.search}<input class="inp" id="q" placeholder="Search exercises or muscles"></div><div class="pill-row" style="margin-bottom:14px" id="eqs">${[['all', 'All'], ['machine', 'Machines'], ['dumbbell', 'Dumbbells'], ['bodyweight', 'Bodyweight'], ['cable', 'Cable'], ['barbell', 'Barbell'], ['cardio', 'Cardio']].map(([k, l]) => `<button class="pill ${k === 'all' ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div><div id="list"></div>`;
+  host.innerHTML = `<div class="top"><div><h1>Exercises</h1><div class="sub">Tap any exercise for an animated how-to</div></div></div>${guideLink()}<div class="search">${I.search}<input class="inp" id="q" placeholder="Search exercises or muscles"></div><div class="pill-row" style="margin-bottom:14px" id="eqs">${[['all', 'All'], ['home', 'Home · no gear'], ['machine', 'Machines'], ['dumbbell', 'Dumbbells'], ['bodyweight', 'Bodyweight'], ['cable', 'Cable'], ['barbell', 'Barbell'], ['cardio', 'Cardio']].map(([k, l]) => `<button class="pill ${k === 'all' ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div><div id="list"></div>`;
   const list = $('#list', host);
-  const draw = () => { const q = f.q.toLowerCase(); list.innerHTML = EXERCISES.filter(e => (f.eq === 'all' || e.equip === f.eq) && (!q || (e.name + e.muscle + e.sec.join(' ')).toLowerCase().includes(q))).map(e => exRow(e.id, e.muscle + ' · ' + EQUIP_LABEL[e.equip], `data-go="/ex/${e.id}"`)).join('') || '<p class="muted">No matches.</p>'; };
+  const draw = () => { const q = f.q.toLowerCase(); list.innerHTML = (f.eq === 'home' ? '<p class="tiny" style="margin:-4px 2px 10px">No gym needed. A few use a sturdy chair, a wall, a stair or a towel — each setup says exactly what.</p>' : '') + (EXERCISES.filter(e => (f.eq === 'all' || e.equip === f.eq || (f.eq === 'home' && isHome(e))) && (!q || (e.name + e.muscle + e.sec.join(' ')).toLowerCase().includes(q))).map(e => exRow(e.id, e.muscle + ' · ' + EQUIP_LABEL[e.equip], `data-go="/ex/${e.id}"`)).join('') || '<p class="muted">No matches.</p>'); };
   $('#q', host).oninput = e => { f.q = e.target.value; draw(); };
   $('#eqs', host).onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; f.eq = b.dataset.k; $$('#eqs .pill', host).forEach(x => x.classList.toggle('on', x === b)); draw(); };
   draw();
