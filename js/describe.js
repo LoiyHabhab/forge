@@ -9,7 +9,7 @@ import * as C from './calc.js';
 import * as AI from './ai.js';
 import { go, render } from './core.js';
 import { mascotSVG } from './mascot.js';
-import { FOODS, FOOD } from './fooddb.js';
+import { FOOD } from './fooddb.js';
 import { MEALS, F, addEntries, defMeal, searchFoods, syncDay } from './food.js';
 
 const MEAL = Object.fromEntries(MEALS), r1 = v => Math.round(v * 10) / 10, fmtK = v => Math.round(v).toLocaleString();
@@ -124,6 +124,22 @@ function findMatch(s, name) {
   for (let i = w.length - 1; i > 0; i--) { const m = tryQ(w.slice(0, i).join(' '), w.slice(i)); if (m) return m; }
   return null;
 }
+// Food-list lines sent with an AI estimate: the best local matches for each phrase (and its shorter tails), not the whole
+// database — ~40 lines instead of ~360 keeps the request ~8× smaller; the model still estimates foods that are not listed.
+export function aiCandidates(s, text, extra = '', max = 40) {
+  const parts = parseMeal(String(text || '') + (extra ? ', ' + extra : '')).parts.map(p => p.name).filter(Boolean);
+  const out = new Map(), add = f => { if (f && !f.noG && out.size < max && !out.has(f.id)) out.set(f.id, f); };
+  const tails = n => { const w = n.split(' '), r = []; for (let i = 1; i < w.length; i++) r.push(w.slice(i).join(' '), w.slice(0, w.length - i).join(' ')); return r.filter(q => q.length >= 3); };
+  parts.forEach(n => { add(PREF[n] && FOOD[PREF[n]]); add(findMatch(s, n)?.food); }); // best guess for every phrase first
+  parts.forEach(n => { searchFoods(s, n).slice(0, 4).forEach(add); tails(n).forEach(q => { add(PREF[q] && FOOD[PREF[q]]); searchFoods(s, q).slice(0, 2).forEach(add); }); });
+  return [...out.values()].map(f => `${f.id}|${f.n}|${Math.round(f.k)}`);
+}
+// A free-text food name (e.g. from a photo estimate) → the closest database food, or null.
+export function matchName(s, name) {
+  const n = String(name || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\s(with|and|in|on)\s.*$/, '').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (n.length < 3) return null;
+  const m = findMatch(s, (TYPO[n] || n)); return m ? m.food : null;
+}
 const lblQty = l => { const m = String(l).match(/^(\d+(?:\.\d+)?|\d+\/\d+)\s/); return m ? num(m[1]) || 1 : 1; };
 function servingFor(f, unit, size) {
   const S = f.s || [];
@@ -166,7 +182,6 @@ const gid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).sli
 const cap = t => { t = String(t || '').trim().slice(0, 60); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 // ================= editable list =================
-const dbList = s => [...FOODS, ...F(s).custom.filter(f => !f.noG)].map(f => `${f.id}|${f.n}|${Math.round(f.k)}`);
 const findFood = (s, id) => FOOD[id] || F(s).custom.find(f => f.id === id) || null;
 // Use the database numbers for an AI item only if the model picked an id AND its energy density agrees closely (±30%).
 function aiMatch(s, it) {
@@ -220,7 +235,7 @@ export function openDescribe({ d = C.dayKey(), m = null, text = '', onAdded, aut
     return `<div class="dm-recent"><h4>Recent descriptions</h4>${L.slice(0, 6).map((r, i) => `<div class="dm-rrow"><button class="grow dm-rtxt" data-x="reuse" data-i="${i}"><span>${esc(r.t)}</span><small>${MEAL[r.m] || ''} · ${fmtK(r.k)} kcal · ${r.items.length} item${r.items.length === 1 ? '' : 's'}</small></button><button class="btn sm sec dm-radd" data-x="relog" data-i="${i}" aria-label="Add “${esc(r.t.slice(0, 40))}” again to the selected meal">+ Add</button></div>`).join('')}</div>`;
   };
   function inputHTML() {
-    const on = key(), cost = on ? AI.cents(AI.describeEstimate(AI.modelOf(S()))) : '';
+    const on = key(), cost = on ? AI.cents(AI.describeEstimate()) : '';
     return head(replace ? 'Edit what you ate' : 'Tell me what you ate') + `${replace ? `<p class="tip dm-repl">Editing a logged meal: saving replaces the ${old.length} item${old.length === 1 ? '' : 's'} you added from these words.</p>` : ''}<div class="field dm-field"><label for="dm-ta">Describe your meal in your own words</label>
       <textarea id="dm-ta" class="inp dm-ta" rows="4" maxlength="${MAXLEN}" placeholder="e.g. ${esc(EXAMPLES[st.ex])}">${esc(st.text)}</textarea>
       <div class="row sp tiny dm-hint"><span>Amounts help: “6 oz”, “2 cups”, “a handful”, “half a plate”.</span><span id="dm-n">${st.text.length}/${MAXLEN}</span></div></div>
@@ -288,7 +303,7 @@ export function openDescribe({ d = C.dayKey(), m = null, text = '', onAdded, aut
     st.busyFix = !!fix; st.view = 'busy'; st.err = null; st.status = ''; draw();
     st.ctrl = new AbortController();
     try {
-      const r = await AI.describeMeal(st.text, { signal: st.ctrl.signal, foods: dbList(S()), prev: fix ? snapshot() : null, fix, onRetry: (c, ms) => { const el = $('#dm-st', box); if (el) el.textContent = `Anthropic is busy — retrying in ${Math.round(ms / 1000)} s…`; } });
+      const r = await AI.describeMeal(st.text, { signal: st.ctrl.signal, prev: fix ? snapshot() : null, fix, onRetry: (c, ms) => { const el = $('#dm-st', box); if (el) el.textContent = `Anthropic is busy — retrying in ${Math.round(ms / 1000)} s…`; } });
       if (!sh.el.isConnected) return;
       st.mode = 'ai'; st.note = r.note; st.assumptions = r.assumptions; st.fix = '';
       if (r.meal && !st.mTouched && !mealFromText(st.text)) st.m = r.meal;

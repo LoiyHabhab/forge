@@ -1,18 +1,20 @@
-// "Snap your meal" (optional AI): photo → shrunk on the phone (≤1024 px JPEG) → Claude estimates items, grams and macros
+// "Snap your meal" (optional AI): photo → shrunk on the phone (≤784 px JPEG) → Claude estimates items, grams and macros
 // → editable list → the user confirms → normal diary entries. The photo only lives in memory for this request.
 import { $, sheet, toast, haptic } from './ui.js';
 import { getState, mutate } from './store.js';
 import * as C from './calc.js';
 import * as AI from './ai.js';
 import { mascotSVG } from './mascot.js';
-import { FOODS, FOOD } from './fooddb.js';
+import { FOOD } from './fooddb.js';
+import { matchName } from './describe.js';
 import { MEALS, F, addEntries } from './food.js';
 
 const MEAL = Object.fromEntries(MEALS), r1 = v => Math.round(v * 10) / 10;
 const CONF = { high: ['High', 'good'], medium: ['Medium', 'warn'], low: ['Low', 'bad'] };
 
-// Shrink to ≤ max px on the long side and re-encode as JPEG (also drops EXIF/location metadata).
-export async function shrink(file, max = 1024, q = 0.82) {
+// Shrink to ≤ max px on the long side and re-encode as JPEG (also drops EXIF/location metadata). Image input costs
+// ceil(w/28)·ceil(h/28) tokens: 784×588 = 588 tokens vs 1036 at 1024×768 — still plenty to tell foods, plate and cutlery apart.
+export async function shrink(file, max = 784, q = 0.82) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image(); img.src = url; await img.decode();
@@ -22,12 +24,12 @@ export async function shrink(file, max = 1024, q = 0.82) {
     return { b64: data.slice(data.indexOf(',') + 1), url: data, w, h };
   } finally { URL.revokeObjectURL(url); }
 }
-const dbList = s => [...FOODS, ...F(s).custom.filter(f => !f.noG)].map(f => `${f.id}|${f.n}|${Math.round(f.k)}`);
 const findFood = (s, id) => FOOD[id] || F(s).custom.find(f => f.id === id) || null;
-// Accept the model's database match only if it is plausible (energy density within 2× of its own estimate).
+// The photo request carries no food list (it would triple its size); each item is matched to the database here by name and
+// accepted only if plausible: energy density within ±30% of the model's own estimate.
 function match(s, it) {
-  const f = it.dbId && findFood(s, it.dbId); if (!f || f.noG || !(it.grams > 0)) return null;
-  if (it.kcal > 0) { const ratio = (f.k / 100) / (it.kcal / it.grams); if (ratio < 0.5 || ratio > 2) return null; }
+  const f = (it.dbId && findFood(s, it.dbId)) || matchName(s, it.name); if (!f || f.noG || !(it.grams > 0)) return null;
+  if (it.kcal > 0) { const ratio = (f.k / 100) / (it.kcal / it.grams); if (ratio < 0.77 || ratio > 1.3) return null; }
   return f;
 }
 function macros(it) {
@@ -51,7 +53,7 @@ export function openSnap({ d = C.dayKey(), m = 's', onAdded } = {}) {
     <div class="row sp" style="gap:10px"><div class="num sn-g"><button data-x="dec" data-i="${i}" aria-label="Less">−</button><input type="number" inputmode="decimal" min="0" step="any" data-e="g" value="${Math.round(it.g)}" aria-label="Grams"><button data-x="inc" data-i="${i}" aria-label="More">+</button></div><span class="small muted">${it.food?.ml ? 'ml' : 'g'}</span><div class="sn-k grow"><b data-k>${Math.round(v.k)}</b> kcal<span class="tiny" data-p> · ${r1(v.p)} g protein</span></div></div></div>`; };
   const draw = () => {
     if (st.view === 'consent') box.innerHTML = head('Snap your meal') + `<div class="mz-row" style="margin-bottom:12px">${mascotSVG('think', { size: 64 })}<p class="small grow">Take a photo of your plate and the AI coach estimates what's on it. You check and edit everything before it's added.</p></div>
-      <div class="card sn-consent"><b>Before you start</b><ul class="dots small"><li>The photo is shrunk on this phone and sent <b>only to Anthropic</b> (Claude), once, to make the estimate.</li><li>Forge <b>never stores</b> the photo — it is discarded as soon as the estimate is back.</li><li>Photo estimates are rough (often ±20–30%, more for sauces and oil). Adjust the grams if you know better.</li><li>Uses your API key; about ${AI.cents(AI.snapEstimate(AI.modelOf(getState())))} per photo.</li></ul></div>
+      <div class="card sn-consent"><b>Before you start</b><ul class="dots small"><li>The photo is shrunk on this phone and sent <b>only to Anthropic</b> (Claude), once, to make the estimate.</li><li>Forge <b>never stores</b> the photo — it is discarded as soon as the estimate is back.</li><li>Photo estimates are rough (often ±20–30%, more for sauces and oil). Adjust the grams if you know better.</li><li>Uses your API key; about ${AI.cents(AI.snapEstimate())} per photo.</li></ul></div>
       <button class="btn" data-x="agree">Got it — continue</button>`;
     else if (st.view === 'pick') box.innerHTML = head('Snap your meal') + `<p class="small muted" style="margin-bottom:12px">Shoot from above with the whole plate in view. A fork or hand in the picture helps judge portion size.</p>${pickers}${st.err ? `<div class="tip warn" role="alert" style="margin-top:12px">${C.esc(st.err)}</div>` : ''}<p class="tiny" style="margin-top:12px">🔒 Sent only to Anthropic for this estimate, never stored by Forge.</p>`;
     else if (st.view === 'busy') box.innerHTML = head('Looking at your meal…') + `<div class="sn-busy">${st.img ? `<img src="${st.img}" alt="Your meal photo" class="sn-img">` : ''}<div class="sn-scan" aria-hidden="true"></div></div><p class="small muted" style="text-align:center;margin:10px 0" id="sn-st" aria-live="polite">${C.esc(st.status || 'Estimating foods and portions… (5–15 s)')}</p><button class="btn sec" data-x="cancel">Cancel</button>`;
@@ -75,7 +77,7 @@ export function openSnap({ d = C.dayKey(), m = 's', onAdded } = {}) {
     st.img = img.url; st.view = 'busy'; st.err = null; st.status = ''; draw();
     st.ctrl = new AbortController();
     try {
-      const r = await AI.snapMeal(img.b64, { signal: st.ctrl.signal, foods: dbList(getState()), onRetry: (c, ms) => { const el = $('#sn-st', box); if (el) el.textContent = `Anthropic is busy — retrying in ${Math.round(ms / 1000)} s…`; } });
+      const r = await AI.snapMeal(img.b64, { signal: st.ctrl.signal, onRetry: (c, ms) => { const el = $('#sn-st', box); if (el) el.textContent = `Anthropic is busy — retrying in ${Math.round(ms / 1000)} s…`; } });
       img = null; // drop our reference to the encoded photo
       if (!sh.el.isConnected) return;
       st.note = r.note;

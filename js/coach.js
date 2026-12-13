@@ -77,7 +77,7 @@ function paintLive() { if (raf) return; raf = requestAnimationFrame(() => { raf 
 // send a message (or re-run the last question with resend=true after an error)
 export async function send(text, { resend = false } = {}) {
   if (live) return;
-  if (!resend) mutate(s => { s.coach = [...(s.coach || []), { role: 'user', text }].slice(-40); });
+  if (!resend) mutate(s => { s.coach = [...(s.coach || []), { role: 'user', text, t: Date.now() }].slice(-40); });
   else mutate(s => { while (s.coach?.length && s.coach[s.coach.length - 1].err) s.coach.pop(); });
   const ctrl = new AbortController();
   live = { text: '', ctrl, status: 'Coach is thinking…' };
@@ -89,12 +89,12 @@ export async function send(text, { resend = false } = {}) {
     });
     const auto = getState().settings.aiAuto === 'auto' && r.proposal?.changes?.length;
     if (auto) { const ok = AI.validate(r.proposal.changes).ok; if (ok.length) { mutate(s => { AI.snapshot(s); s.aiLog = [...(s.aiLog || []), { d: C.dayKey(), summary: r.text.slice(0, 200), changes: ok.map(AI.describe), seen: false }].slice(-10); }); AI.apply(ok); } }
-    mutate(s => { s.coach = [...s.coach, { role: 'assistant', text: r.text, proposal: r.proposal, applied: !!auto, mem: r.memory.length ? r.memory.map(m => m.t) : undefined, cut: r.cut || undefined }].slice(-40); });
+    mutate(s => { s.coach = [...s.coach, { role: 'assistant', text: r.text, t: Date.now(), proposal: r.proposal, applied: !!auto, mem: r.memory.length ? r.memory.map(m => m.t) : undefined, cut: r.cut || undefined }].slice(-40); });
     if (r.memory.length && !onCoach()) toast('🧠 Coach remembered: ' + r.memory[0].t.slice(0, 40));
   } catch (e) {
     const part = (e.partial || '').trim();
     mutate(s => {
-      if (part) s.coach.push({ role: 'assistant', text: part, stopped: e.code === 'aborted' || undefined });
+      if (part) s.coach.push({ role: 'assistant', text: part, t: Date.now(), stopped: e.code === 'aborted' || undefined });
       if (e.code !== 'aborted') s.coach.push({ role: 'assistant', text: AI.errText(e), err: true, code: e.code });
       else if (!part && s.coach[s.coach.length - 1]?.role === 'user') s.coach.pop(); // stopped before any answer: drop the question
       s.coach = s.coach.slice(-40);

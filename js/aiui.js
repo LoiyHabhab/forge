@@ -82,17 +82,17 @@ export function explainSheet(id, where, qk) {
   const pick = () => { box.innerHTML = head + (turns.length ? `<div class="ai-chat">${convo()}</div>` : '<p class="small muted" style="margin-bottom:12px">Pick a question — your coach answers using your plan and history.</p>') + `<div class="ai-exq">${QS.map(([k, l]) => `<button class="ex-row" data-q="${k}"><div class="grow"><b>${l}</b></div><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div><form class="row ai-form ai-form-sh" id="ax-f"><input class="inp" id="ax-q" placeholder="Or type your own question…" autocomplete="off" style="flex:1" aria-label="Question"><button class="btn ai-send" aria-label="Send">➤</button></form>`; $('#ax-f', box).onsubmit = e => { e.preventDefault(); const v = $('#ax-q', box).value.trim(); if (v) ask(`About ${ex.name} (id ${ex.id}): ${v}` + (where === 'wk' ? workoutCtx(id) : ''), v); }; };
   async function ask(q, short) {
     ctrl = new AbortController();
-    turns.push({ role: 'user', text: q, short });
+    turns.push({ role: 'user', text: q, short, t: Date.now() });
     const paint = (t, status) => { box.innerHTML = head + `<div class="ai-chat">${convo()}<div class="ai-b ai-a ai-live" aria-live="polite">${t ? md(t) + '<span class="ai-caret" aria-hidden="true"></span>' : `<div class="mz-row ai-typing">${mascotSVG('think', { size: 40 })}<span>${C.esc(status || 'Coach is thinking…')}</span></div>`}</div></div><button class="btn sec ai-stop" data-x="stop">■ Stop</button>`; };
     paint('');
-    const hist = [...base, ...turns.filter(t => !t.err).map(t => ({ role: t.role, text: t.text }))];
+    const hist = [...base, ...turns.filter(t => !t.err).map(t => ({ role: t.role, text: t.text, t: t.t }))];
     try {
-      const r = await AI.chat(hist, { signal: ctrl.signal, onText: t => paint(t), onRetry: (c, ms) => paint('', `Anthropic is busy — retrying in ${Math.round(ms / 1000)} s…`) });
-      turns.push({ role: 'assistant', text: r.text });
+      const r = await AI.chat(hist, { kind: 'explain', ex: id, signal: ctrl.signal, onText: t => paint(t), onRetry: (c, ms) => paint('', `Anthropic is busy — retrying in ${Math.round(ms / 1000)} s…`) });
+      turns.push({ role: 'assistant', text: r.text, t: Date.now() });
       // keep the Q&A in the main coach chat so it can be continued there
-      mutate(s => { s.coach = [...(s.coach || []), { role: 'user', text: short || q }, { role: 'assistant', text: r.text, mem: r.memory.length ? r.memory.map(m => m.t) : undefined }].slice(-40); });
+      mutate(s => { s.coach = [...(s.coach || []), { role: 'user', text: short || q, t: Date.now() }, { role: 'assistant', text: r.text, t: Date.now(), mem: r.memory.length ? r.memory.map(m => m.t) : undefined }].slice(-40); });
     } catch (e) {
-      if (e.partial) turns.push({ role: 'assistant', text: e.partial.trim() + (e.code === 'aborted' ? ' …' : '') });
+      if (e.partial) turns.push({ role: 'assistant', text: e.partial.trim() + (e.code === 'aborted' ? ' …' : ''), t: Date.now() });
       if (e.code !== 'aborted') turns.push({ role: 'assistant', text: AI.errText(e), err: true });
       else if (!e.partial) turns.pop();
     }
@@ -114,12 +114,29 @@ export function explainSheet(id, where, qk) {
 A.aiExplain = t => explainSheet(t.dataset.ex, t.dataset.where || 'ex', t.dataset.q);
 
 // ---------------- Settings › AI Coach extras (cost, usage, memory, privacy) ----------------
+const KIND = { chat: 'Coach chat', explain: 'Ask coach (exercise)', review: 'Weekly review', describe: 'Described meals', snap: 'Meal photos', plan: 'Plan builds', other: 'Other' };
+const ktok = n => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1000 ? (n / 1000).toFixed(n >= 1e4 ? 0 : 1) + 'K' : String(n));
+const mName = id => (AI.MODELS.find(m => m[0] === id) || [])[1]?.split(' (')[0] || id;
 export function aiSettingsExtra(s) {
   if (!s.settings.aiKey) return '';
-  let est = null; try { est = AI.chatEstimate(s); } catch (e) {}
-  const u = s.aiUsage, memN = (Array.isArray(s.aiMemory) ? s.aiMemory : []).length;
-  return `<div class="ai-cost"><b>What it costs</b><p class="tiny">${est ? `With ${C.esc((AI.MODELS.find(m => m[0] === est.model) || [])[1]?.split(' (')[0] || est.model)}, a chat message costs about <b>${AI.cents(est.first)}</b> when you start a chat and about <b>${AI.cents(est.next)}</b> for each follow-up within a few minutes (your data, ~${Math.round(est.ctxTokens / 100) / 10}K tokens, is cached between messages). A meal photo is about ${AI.cents(AI.snapEstimate(est.model))}.` : 'Costs depend on the model you pick.'} Estimates from Anthropic's list prices; billed by Anthropic to your API account.</p>
-  ${u?.calls ? `<p class="tiny">This device so far: ${u.calls} request${u.calls === 1 ? '' : 's'} · about ${u.usd >= 0.01 ? '$' + u.usd.toFixed(2) : AI.cents(u.usd)} in total${u.last ? ` · last one ${AI.cents(u.last.usd)}${u.last.cr ? ` (${u.last.cr.toLocaleString()} tokens from cache)` : ''}` : ''}.</p>` : ''}</div>
+  let e = null; try { e = AI.estimates(s); } catch (err) {}
+  const u = s.aiUsage || {}, M = u.mon && u.mon.m === C.dayKey().slice(0, 7) ? u.mon : null, memN = (Array.isArray(s.aiMemory) ? s.aiMemory : []).length;
+  const coachCheap = AI.modelOf(s) === AI.MODELS[0][0];
+  const est = e ? `<ul class="dots tiny ai-est">
+    <li>Coach question: <b>${AI.usd(e.chatFirst)}</b> to start a chat, <b>${AI.usd(e.chatNext)}</b> per follow-up within 5 min (your summary, ~${ktok(e.ctxTok)} tokens, is cached)</li>
+    <li>Describe a meal: <b>${AI.usd(e.describe)}</b> · meal photo: <b>${AI.usd(e.snap)}</b>${coachCheap ? '' : ` (${C.esc(mName(e.em))})`}</li>
+    <li>AI plan build: <b>${AI.usd(e.plan)}</b> (once)</li>
+    <li>Typical month — 1 coach question, 3 described meals and 1 photo a day: <b>about ${AI.usd(e.month)}</b></li></ul>` : '<p class="tiny">Costs depend on the model you pick.</p>';
+  const byK = M ? Object.entries(M.by || {}).sort((a, b) => b[1].usd - a[1].usd).map(([k, v]) => `<li>${C.esc(KIND[k] || k)}: ${v.n} · ${ktok(v.tok)} tokens · ${AI.usd(v.usd)}</li>`).join('') : '';
+  return `<div class="ai-cost"><b>What it costs</b> <span class="tiny">(${C.esc(mName(e?.model || AI.modelOf(s)))}, Anthropic list prices)</span>${est}
+  <p class="tiny">Estimates: what is sent is measured from your data right now; reply length is assumed. Billed by Anthropic to your API account.</p>
+  ${coachCheap ? '' : `<div style="margin:10px 0 12px"><b class="small">Meal estimates use</b><div class="tiny" style="margin-bottom:6px">Describe a meal and meal photos. ${C.esc(mName(AI.MODELS[0][0]))} is ~20–40× cheaper and handles this well.</div><div class="seg">${[['', 'Cheapest'], ['same', 'Coach model']].map(([k, l]) => `<button class="${(s.settings.aiEstModel || '') === k ? 'on' : ''}" data-act="aiEstSet" data-v="${k}">${C.esc(l)}</button>`).join('')}</div></div>`}
+  <div class="ai-usage" style="margin-top:10px"><b class="small">Used this month</b>${M ? `<p class="tiny">${M.calls} request${M.calls === 1 ? '' : 's'} · ${ktok(M.in + M.cr + M.cw)} tokens in (${ktok(M.cr)} from cache) · ${ktok(M.out)} out · about <b>${AI.usd(M.usd)}</b></p><ul class="dots tiny">${byK}</ul>` : '<p class="tiny">Nothing yet this month.</p>'}
+  ${u.prev ? `<p class="tiny">${C.esc(C.fmtDate(u.prev.m + '-01', { month: 'long', year: 'numeric' }))}: ${u.prev.calls} requests · ${ktok(u.prev.tok)} tokens · ${AI.usd(u.prev.usd)}</p>` : ''}
+  ${u.calls ? `<p class="tiny">All time on this device${u.since ? ' since ' + C.esc(C.fmtDate(u.since)) : ''}: ${u.calls} requests · ${AI.usd(u.usd)}${u.last ? ` · last one ${AI.cents(u.last.usd)}${u.last.cr ? ` (${u.last.cr.toLocaleString()} tokens from cache)` : ''}` : ''}. <button class="link" data-act="aiUsageReset">Reset</button></p>` : ''}
+  <p class="tiny">Counted from the token usage Anthropic reports with each answer; your Anthropic console shows the exact bill.</p></div></div>
   <div class="row sp" style="margin:12px 0"><div><b>Coach memory</b><div class="tiny">${memN ? memN + ' saved fact' + (memN === 1 ? '' : 's') : 'Facts you tell the coach (injuries, preferences)'}${s.settings.aiMemOff === true ? ' · learning off' : ''}</div></div><button class="btn sm sec" data-act="aiMemory" style="width:auto">Manage</button></div>
   <p class="tiny" style="margin-bottom:12px">🔒 Your key is stored only on this device, is sent only to Anthropic and is never included in backups, exports or reports. Meal photos are sent to Anthropic once for the estimate and are not kept by Forge.</p>`;
 }
+A.aiEstSet = t => { mutate(s => { if (t.dataset.v) s.settings.aiEstModel = t.dataset.v; else delete s.settings.aiEstModel; }); render(); };
+A.aiUsageReset = async () => { if (await confirmSheet({ title: 'Reset the usage counter?', body: 'Only the counter on this phone is reset. Your Anthropic bill is not affected.', ok: 'Reset' })) { AI.resetUsage(); toast('Usage counter reset'); render(); } };

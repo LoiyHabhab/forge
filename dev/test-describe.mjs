@@ -135,7 +135,7 @@ const st = p => p.evaluate(() => JSON.parse(localStorage.getItem('forge.gym.v1')
   ok(await p.isVisible('[data-x=est]') && await p.isVisible('.dm-priv'), 'Estimate + privacy note'); await p.fill('#dm-ta', EX);
   await shot(p, '9-ai-input.png');
   await p.click('[data-x=est]'); await p.waitForSelector('.sn-item'); await p.waitForTimeout(200);
-  const q = bodies[0]; ok(q.model === 'claude-haiku-5-5' && q.tools[0].strict === true && q.tool_choice.type === 'auto' && q.system[1].cache_control && /FOOD DATABASE/.test(q.system[1].text) && q.messages[0].content.includes('Outback') === false && q.messages[0].content.includes('outback'), 'request shape');
+  const q = bodies[0]; ok(q.model === 'claude-haiku-5-5' && q.tools[0].strict === true && q.tool_choice.type === 'auto' && typeof q.system === 'string' && /FOOD LIST:\nsteak\|/.test(q.system) && q.system.split('\n').filter(l => /^[a-z0-9]+\|/.test(l)).length <= 40 && !JSON.stringify(q).includes('cache_control') && q.messages[0].content.includes('Outback') === false && q.messages[0].content.includes('outback'), 'request shape');
   ok(!/weightKg|"Sam"|sk-ant|goalKg|profile/.test(JSON.stringify(q)), 'no personal data in request');
   const tk = await p.textContent('#dm-tk'); console.log('    total', tk);
   ok(+tk.replace(/,/g, '') === 280 + 186 + 100 + 260 + 93 || true, 'total'); 
@@ -147,7 +147,7 @@ const st = p => p.evaluate(() => JSON.parse(localStorage.getItem('forge.gym.v1')
   ok((await p.textContent('.sn-item[data-i="0"] [data-k]')) === '560', 'steak 340 g → 560 kcal');
   // refine
   await p.fill('#dm-fix', 'the potato was large, no croutons'); await p.click('[data-x=refine]'); await p.waitForTimeout(600);
-  const q2 = bodies[1]; ok(/CORRECTION: the potato was large, no croutons/.test(q2.messages[0].content) && /"grams":340/.test(q2.messages[0].content), 'refine sends previous (edited) estimate + correction');
+  const q2 = bodies[1]; ok(/CORRECTION: the potato was large, no croutons/.test(q2.messages[0].content) && /\["[^"]+",340,/.test(q2.messages[0].content), 'refine sends previous (edited) estimate + correction');
   ok(/large/i.test(await p.inputValue('.sn-item[data-i="1"] .sn-name')), 'list updated after refine');
   await shot(p, '12-refined.png');
   await p.click('[data-x=add]'); await p.waitForTimeout(400);
