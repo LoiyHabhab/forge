@@ -5,8 +5,10 @@
 //    thumb?: poseIndex }
 // Optional per pose: armLen / armLenB = [upper arm, forearm] length factors (default [1,1]) for limbs that point toward or away
 // from the viewer (foreshortening), e.g. the wide elbows of a face pull seen from the side. Give them on every pose of an anim.
+// legLen / legLenB = [thigh, shin] and torsoLen = factor do the same for legs and trunk (front views, a knee lifted out to the side).
 // props.move[i].sc = [scale per pose] (+ pivot:[x,y]) scales a moving prop (something coming toward the viewer).
 // props.scroll = { step, gap }: ground marks that slide backward `step` px per pose step (walking on the spot), repeating every `gap`.
+// props.clip = true: moving `back` props are clipped to the picture and the floor line (a flight of stairs sliding past).
 // All joints are [x,y] in a 260x190 viewBox; floor is y=170; figure faces right.
 // Segment lengths are enforced by the renderer so poses only need approximate directions.
 import { mount3D, supports3D, MUS_LABEL } from './fig3d.js';
@@ -24,12 +26,13 @@ const ONE = [1, 1], TOE = [11, 3];
 
 export function solve(p) {
   const hip = p.hip;
-  const neck = norm(hip, p.neck, LEN.torso);
+  const ll = p.legLen || ONE, llB = p.legLenB || ll;
+  const neck = norm(hip, p.neck, LEN.torso * (p.torsoLen ? p.torsoLen[0] : 1));
   const head = norm(neck, p.head, LEN.head);
-  const knee = norm(hip, p.knee, LEN.thigh);
-  const foot = norm(knee, p.foot, LEN.shin);
-  const kneeB = norm(hip, p.kneeB || p.knee, LEN.thigh);
-  const footB = norm(kneeB, p.footB || p.foot, LEN.shin);
+  const knee = norm(hip, p.knee, LEN.thigh * ll[0]);
+  const foot = norm(knee, p.foot, LEN.shin * ll[1]);
+  const kneeB = norm(hip, p.kneeB || p.knee, LEN.thigh * llB[0]);
+  const footB = norm(kneeB, p.footB || p.foot, LEN.shin * llB[1]);
   const al = p.armLen || ONE, alB = p.armLenB || al;
   const elbow = norm(neck, p.elbow, LEN.uarm * al[0]);
   const hand = norm(elbow, p.hand, LEN.farm * al[1]);
@@ -40,7 +43,7 @@ export function solve(p) {
   return { hip, neck, head, knee, foot, kneeB, footB, elbow, hand, elbowB, handB, toe, toeB, focus: p.focus };
 }
 
-const dflt = (p, k) => k === 'toe' ? TOE : k === 'toeB' ? p.toe || TOE : k === 'armLen' ? ONE : k === 'armLenB' ? p.armLen || ONE : /B$/.test(k) ? p[k.slice(0, -1)] : null;
+const dflt = (p, k) => k === 'toe' ? TOE : k === 'toeB' ? p.toe || TOE : k === 'armLen' || k === 'legLen' || k === 'torsoLen' ? ONE : k === 'armLenB' ? p.armLen || ONE : k === 'legLenB' ? p.legLen || ONE : /B$/.test(k) ? p[k.slice(0, -1)] : null;
 export function mix(a, b, t) {
   const out = {};
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
@@ -73,7 +76,7 @@ function build(svg, anim, o = {}) {
     for (let x = -gap, i = 0; x <= 260 + gap; x += gap / 2, i++) el('line', i % 2 ? { x1: x, y1: FLOOR + 7.5, x2: x - 3, y2: FLOOR + 11.5, class: 'fig-ground-s' } : { x1: x, y1: FLOOR + 7.5, x2: x - 6, y2: FLOOR + 15.5 }, g.scroll);
   }
   g.back = el('g', {}, svg);
-  g.backMove = el('g', {}, svg);
+  g.backMove = el('g', {}, pr.clip ? el('svg', { x: 0, y: 0, width: 260, height: FLOOR + 3 }, svg) : svg); // clip: moving props that run past the picture (a sliding flight of stairs)
   // range of motion: faint outlines of the start and the end position (live figures only; they fade near their own pose)
   g.ghosts = o.ghost && !anim.cycle && anim.poses.length > 1 ? [0, anim.poses.length - 1].map(i => {
     const gg = el('g', { class: 'fig-ghost' }, svg), s = solve(anim.poses[i]);

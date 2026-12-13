@@ -374,6 +374,17 @@ export function poseBody(J, O, out) {
       out[o + 3] = u[0] * mu + f[0] * mf; out[o + 4] = u[1] * mu + f[1] * mf;
     }
   }
+  const tw = O.twist || 0, ctw = Math.cos(tw), stw = Math.sin(tw);
+  if (tw) { // shoulder girdle turned about the spine: the trunk twists progressively from the pelvis (fixed) up to the shoulders
+    const T = I.torso.T;
+    for (let i = 0, o = I.torso.v * 6; i < T.nv; i++, o += 6) {
+      const px = out[o] - J.hip[0], py = out[o + 1] - J.hip[1], pz = out[o + 2] - J.hip[2], t = px * u[0] + py * u[1], a = px * f[0] + py * f[1];
+      const w = tw * sm(5, 40, t), c = Math.cos(w), q = Math.sin(w), a2 = a * c + pz * q;
+      out[o] = J.hip[0] + u[0] * t + f[0] * a2; out[o + 1] = J.hip[1] + u[1] * t + f[1] * a2; out[o + 2] = J.hip[2] + pz * c - a * q;
+      const nt = out[o + 3] * u[0] + out[o + 4] * u[1], na = out[o + 3] * f[0] + out[o + 4] * f[1], nz = out[o + 5], na2 = na * c + nz * q;
+      out[o + 3] = u[0] * nt + f[0] * na2; out[o + 4] = u[1] * nt + f[1] * na2; out[o + 5] = nz * c - na * q;
+    }
+  }
   const uh = unit(sub(J.head, J.neck)), fh = [uh[1], -uh[0], 0], nb = mad(J.neck, u, .5);
   ev('head', [nb, mad(nb, uh, 26)], [0, 0, -1]);
   for (const s of [1, -1]) {
@@ -389,7 +400,7 @@ export function poseBody(J, O, out) {
     const pnp = orthU(H.pn, d2, e1f), psi = Math.atan2(dot(cross(e1f, pnp), d2), dot(e1f, pnp));
     ev('arm' + sfx, [sh, el, hd], hA, [1, H.wrist / 20.4], [0, psi]);
     { // shoulder bridge: fuller and higher the more the upper arm is raised (the deltoid / trapezius bunch up toward the neck)
-      const ad = unit(sub(el, sh)), up = dot(ad, u), rz = sm(-.8, .3, up), a0 = add(mad(nb, u, -4.4 + 3.4 * sm(-.2, .9, up)), [0, 0, sg * 6.6]);
+      const ad = unit(sub(el, sh)), up = dot(ad, u), rz = sm(-.8, .3, up), a0 = add(mad(mad(nb, u, -4.4 + 3.4 * sm(-.2, .9, up)), f, sg * 6.6 * stw), [0, 0, sg * 6.6 * ctw]);
       const k = .72 + .28 * rz, k0 = k * (.92 + .1 * sm(.1, .9, up));
       ev('delt' + sfx, [a0, sh, mad(sh, ad, DL1)], hinge(a0, sh, el, f), [len(sub(sh, a0)) / DL0, 1], null, R => R.b === 0 && R.jf == null ? k0 + (k - k0) * R.t / DL0 : k);
     }

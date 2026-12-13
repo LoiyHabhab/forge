@@ -152,3 +152,30 @@ hidden; resolution is capped at 2× / 0.9 Mpx and drops in steps of 25% (down to
 `prefers-reduced-motion` stops the camera sweep. Verify with `NODE_PATH=$(npm root -g) node dev/anim-ui.mjs [--shots dir]`
 (strip, rep time vs tempo, controls, 2D fallback with and without WebGL, off-screen pause, context count while browsing every
 exercise) in addition to `dev/anim-sanity.js` and `dev/anim3d-check.js`.
+
+## Round 5: home / bodyweight set (`js/anim-e.js`, `js/anim3d-e.js`)
+**Home props.** 2D: `CHAIR(xBack, xFront)` (seat top y 134), `WALL(x, w)`, `MAT(x0, x1)`, a `p-wood` table, prop classes `p-mat`,
+`p-wall`, `p-wood`. 3D kit in `anim3d-e.js`: `chair(P, xb, xf, mk)` (wooden frame + cushion whose top is y 134, either way round),
+`wall(P, x, d, mk)` (free-standing piece of wall with a skirting board, face at x, body on the `d` side; it is excluded from
+the camera fit with `nb: 1`, leave it out where it would stand between the athlete and the front camera), `mat`, materials
+`P.col.wood` and `P.col.wall`. An item with `nb: 1` does not count for the camera framing.
+**Front views in 2D.** Besides `armLen`, a pose may carry `legLen` / `legLenB` = `[thigh, shin]` and `torsoLen` = `[factor]`
+(side lunge and step jacks are drawn from the front, the fire hydrant's lifted thigh points at the viewer); `fit(p)` in
+`anim-e.js` takes all of them from the authored joints. The 3D figure always solves with the full lengths, so give such an
+exercise absolute `[x,y,z]` hand / foot targets or its own `anim` timeline.
+**Sideways travel and trunk rotation (3D).** `rz` (per pose, in `all` / `poses[i]`) moves pelvis, trunk, head and the default
+arm targets sideways while the feet keep their absolute z (side lunge: the stepping foot goes to z 70, `rz` 44). `twist`
+(degrees, + = the near / right shoulder comes forward) turns the shoulder girdle about the spine: the trunk skin twists
+progressively from the pelvis up, the head keeps facing forward (bicycle crunch, the cross in shadow boxing).
+**Loops.** Continuous movements are `cycle` animations sampled from a phase function (`loop(n, fn, cues)` in `anim-e.js`:
+n samples + the first one again; `pulse(ph, a, b)` = a smooth 0 -> 1 -> 0). Keep a planted foot's target exactly the same in
+every sample where it is down (it is then pinned in 3D) and let only one limb travel at a time for "step, don't jump" moves.
+A tempo is ignored by cycles, so build pauses into the phase function (bicycle crunch: move 60 % of each half, then hold).
+**Stairs without leaving the picture.** `stair-climb` slides the flight down and back two steps per stride cycle: the stance
+foot rides its step, the swing foot climbs two steps as seen from the stairs (straight up first, then over the next nose).
+2D: `props.clip: true` clips moving `back` props to the picture and the floor line; the flight is one path translated by
+`move.to`, the handrail is parallel to it and therefore static. 3D: the steps are `dyn` boxes placed from `J.t`; they sink
+into the floor at the bottom and come out from under a static landing at the top, so nothing pops.
+**Lying / kneeling contacts.** Supine and prone figures use `xf: LIFT(d)` so the trunk rests on the mat; a hand, knee or shin
+that must stay on the floor while the trunk turns about it needs an in-between pose (the 2D in-between is forward-kinematic
+from the hip: knee push-up has 3 poses for that reason). `pose({ head })` pins the head (bridges, crunches).

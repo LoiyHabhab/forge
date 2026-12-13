@@ -35,9 +35,13 @@ function check(only) {
   const FEET = {
     'leg-extension': 'air', 'leg-curl': 'air', 'lying-leg-curl': 'air', 'dead-bug': 'air', 'assisted-pullup': 'air', 'stationary-bike': 'air',
     'bird-dog': 'air', 'db-row': 'one', 'side-plank': 'one', 'treadmill-incline-walk': 'one', 'farmers-carry': 'one', 'brisk-walk': 'one', 'step-up': 'one', 'reverse-lunge': 'one', 'elliptical': 'air',
+    // set E (home): tops of the feet rest on the floor on all fours / lying, one leg works at a time, loops lift one foot
+    'donkey-kick': 'air', 'fire-hydrant': 'air', 'knee-pushup': 'air', 'prone-superman': 'air', 'lying-leg-raise': 'air', 'reverse-crunch': 'air', 'bicycle-crunch': 'air',
+    'single-leg-glute-bridge': 'one', 'bw-reverse-lunge': 'one', 'bw-lateral-lunge': 'one', 'mountain-climber': 'one', 'march-in-place': 'one', 'step-jacks': 'one', 'stair-climb': 'one',
   };
   // open hands that rest on the athlete's own body or hang free on purpose
-  const FREE_HANDS = new Set(['back-extension', 'hip-thrust', 'side-plank', 'seated-calf-raise', 'treadmill-incline-walk', 'brisk-walk', 'bird-dog', 'goblet-squat', 'standing-calf-raise', 'db-row']);
+  const FREE_HANDS = new Set(['back-extension', 'hip-thrust', 'side-plank', 'seated-calf-raise', 'treadmill-incline-walk', 'brisk-walk', 'bird-dog', 'goblet-squat', 'standing-calf-raise', 'db-row',
+    'chair-squat', 'bw-good-morning', 'bw-reverse-lunge', 'bw-split-squat', 'prone-superman', 'bicycle-crunch']);
   const SEG = [['sh', 'elbow', 27], ['elbow', 'hand', 25], ['hj', 'knee', 35], ['knee', 'foot', 33]];
   const JK = ['hip', 'neck', 'head', 'sh', 'shB', 'elbow', 'elbowB', 'hand', 'handB', 'hj', 'hjB', 'knee', 'kneeB', 'foot', 'footB', 'toe', 'toeB'];
   const SOFT = { pad: 1, padR: 1, mat: 1, tread: 1, belt: 1 }, SKIP = { cable: 1, acc: 1, screen: 1 };
@@ -105,7 +109,7 @@ function check(only) {
       for (const k of ['hand', 'handB', 'elbow', 'elbowB', 'knee', 'kneeB']) {
         const p = R[k];
         if (!/knee/.test(k)) { const d = dist(p, hc); if (d < (/hand/.test(k) ? 8.4 : 9.5)) fail('IN-HEAD', `${k} is ${d.toFixed(1)} from the centre of the head at ${tag}`, k); }
-        const r = [p[0] - R.hip[0], p[1] - R.hip[1], p[2]], tt = r[0] * u[0] + r[1] * u[1], fx = r[0] * fw[0] + r[1] * fw[1], e = Math.hypot(fx / 7.2, r[2] / 11);
+        const r = [p[0] - R.hip[0], p[1] - R.hip[1], p[2] - R.hip[2]], tt = r[0] * u[0] + r[1] * u[1], fx = r[0] * fw[0] + r[1] * fw[1], e = Math.hypot(fx / 7.2, r[2] / 11);
         if (tt > 3 && tt < 43 && e < 1) fail('IN-TORSO', `${k} is inside the trunk (${(e * 100).toFixed(0)}% of the way out) at ${tag}`, k);
       }
       // body mesh vs floor and equipment

@@ -15,6 +15,9 @@
 .p-pad{fill:var(--prop-pad);stroke:var(--prop);stroke-width:1.5}
 .p-weight{fill:var(--prop-w);stroke:var(--prop);stroke-width:1.5}
 .p-metal{fill:#aab6cf;stroke:none}
+.p-mat{fill:#2b5c6e;opacity:.6;stroke:none}
+.p-wall{fill:var(--prop-pad);stroke:var(--prop);stroke-width:1.2;opacity:.8}
+.p-wood{fill:#6b5a48;stroke:#8d7861;stroke-width:1.2}
 .p-bar{stroke:#aab6cf;stroke-width:3;stroke-linecap:round}
 .fig-missing{display:grid;place-items:center;height:100%;color:var(--fig-dim);font-size:13px}
 /* ---- 3D viewer (js/fig3d.js) ---- */

@@ -40,6 +40,7 @@ const COL = {
   plate: mat('#30343d', .42, .7, 3, [3, 1, 0, 0]), weight: mat('#1a1b1f', .62, 0, 7), iron: mat('#2a2d34', .5, .5), plastic: mat('#23262e', .28),
   acc: mat('#b6ff3c', .45), belt: mat('#131419', .78, 0, 4, [.5, 0, 0, 0]), mat: mat('#2b5c6e', .9, 0, 8), tread: mat('#1c1d22', .6, 0, 5),
   screen: mat('#0b0d12', .15, 0, 6, [1, 0, 0, 0]), cable: mat('#111216', .5), rack: mat('#d3d7de', .38, .3, 10), white: mat('#eceef1', .5),
+  wood: mat('#8a6b4c', .62), wall: mat('#aeb4c2', .92), // home props: chair / table / stairs, a piece of painted wall
   skin: { c: SKIN, ro: .55, me: 0, tx: 0, tp: [0, 0, 0, 0], sk: 1 },
 };
 for (const k in COL) COL[k].n = k; // material name, carried on every item as `mn` (dev/anim-sanity.js looks for pads, plates, mats)
@@ -102,7 +103,9 @@ function ik(R, T, l1, l2, H, pole) {
 // targets) are what gets interpolated, so the 2D forward-kinematic arcs are kept and the overrides blend smoothly on top.
 function resolve(s, o) {
   o = o || {};
-  const sw = o.sh ?? SW, hw = o.hipw ?? HW, D = { sw, hw, toeOut: o.toeOut || 0, toeOutB: o.toeOutB ?? o.toeOut ?? 0 };
+  // rz = lateral shift of the whole pelvis / trunk (side lunge: the feet keep their absolute z, hands and elbows travel with the
+  // trunk); twist = degrees the shoulder girdle is turned about the spine (+ = near / right shoulder forward)
+  const sw = o.sh ?? SW, hw = o.hipw ?? HW, D = { sw, hw, toeOut: o.toeOut || 0, toeOutB: o.toeOutB ?? o.toeOut ?? 0, rz: o.rz || 0, twist: o.twist || 0 };
   for (const [sg, x] of [[1, ''], [-1, 'B']]) {
     const g = k => o[k + x] ?? o[k];
     const one = (k, dz) => {
@@ -123,17 +126,19 @@ function mixD(a, b, t) {
 }
 // pin = { hand|handB|foot|footB: [x,y,z] }: exact targets that replace the interpolated ones (contacts that do not move between two poses)
 export function pose3D(s, D, pin, lift) {
-  const J = { hip: [s.hip[0], s.hip[1], 0], neck: [s.neck[0], s.neck[1], 0], head: [s.head[0], s.head[1], 0] };
-  const tg = k => pin && pin[k] ? pin[k] : [s[k][0] + D[k][0], s[k][1] + D[k][1], D[k][2]];
+  const rz = D.rz || 0, tw = (D.twist || 0) * D2R, ct = Math.cos(tw), st = Math.sin(tw);
+  const J = { hip: [s.hip[0], s.hip[1], rz], neck: [s.neck[0], s.neck[1], rz], head: [s.head[0], s.head[1], rz], twist: tw };
+  const tg = k => pin && pin[k] ? pin[k] : [s[k][0] + D[k][0], s[k][1] + D[k][1], D[k][2] + (rz && /^(hand|elbow)/.test(k) ? rz : 0)];
   const u = unit(sub(J.neck, J.hip)), f = [-u[1], u[0], 0];
   for (const [sg, x] of [[1, ''], [-1, 'B']]) {
     // scapular motion: the shoulder girdle protracts / retracts with the reach and elevates when the arm goes overhead
     const ht = tg('hand' + x), r = sub(ht, J.neck), pr = clamp(dot(r, f) / 45, -.5, 1) * 2.3, elv = clamp((dot(r, u) - 6) / 40, 0, 1);
     // the glenohumeral joint sits a little below the base of the neck (the 2D figure hangs its arms from the neck point)
-    const up = elv * 4.6 - 3.2 + (lift || 0), sh = [J.neck[0] + f[0] * pr + u[0] * up, J.neck[1] + f[1] * pr + u[1] * up, sg * (D.sw - elv * 1.4)];
+    const up = elv * 4.6 - 3.2 + (lift || 0), sl = sg * (D.sw - elv * 1.4), fo = pr * ct + sl * st;
+    const sh = [J.neck[0] + f[0] * fo + u[0] * up, J.neck[1] + f[1] * fo + u[1] * up, rz + sl * ct - pr * st];
     const [el, hd] = ik(sh, ht, A1, A2, tg('elbow' + x), [-1, 1, 0]);
     J['sh' + x] = sh; J['elbow' + x] = el; J['hand' + x] = hd;
-    const hj = [J.hip[0], J.hip[1], sg * D.hw];
+    const hj = [J.hip[0], J.hip[1], rz + sg * D.hw];
     const [kn, ft] = ik(hj, tg('foot' + x), L1, L2, tg('knee' + x), [1, 0, 0]);
     J['hj' + x] = hj; J['knee' + x] = kn; J['foot' + x] = ft;
     const t2 = s['toe' + x], f2 = s['foot' + x], tv = [t2[0] - f2[0], t2[1] - f2[1]], out = D['toeOut' + x] * D2R;
@@ -521,7 +526,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   const src = a3.anim ? Object.assign({}, anim, a3.anim) : anim;
   const poses = src.poses, np = poses.length;
   // the 2D drawing may foreshorten arms (armLen); the 3D figure has real depth, so it always solves with the full limb lengths
-  const full = p => p.armLen || p.armLenB ? Object.assign({}, p, { armLen: null, armLenB: null }) : p;
+  const full = p => p.armLen || p.armLenB || p.legLen || p.legLenB || p.torsoLen ? Object.assign({}, p, { armLen: null, armLenB: null, legLen: null, legLenB: null, torsoLen: null }) : p;
   const s2 = poses.map(p => deps.solve(full(p)));
   const ovs = poses.map((_, i) => resolve(s2[i], Object.assign({}, a3.all, a3.poses && a3.poses[i])));
   const tline = timeline(src, { tempo: opts.tempo, reps: opts.reps });
@@ -560,7 +565,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
     J.focus = s.focus; J.t = a + (b - a) * e;
     if (XF) {
       const r = J.raw = {}; for (const k of JK) r[k] = J[k];
-      r.t = J.t; r.miss = J.miss; r.missB = J.missB;
+      r.t = J.t; r.miss = J.miss; r.missB = J.missB; r.twist = J.twist;
       const B = J.bendS = XF.bend ? XF.bend.at(J, toW(r)) : null;
       for (const k of JK) J[k] = XF.pt(B ? XF.bend.joint(B, k, r[k]) : r[k]);
     }
@@ -581,7 +586,7 @@ export function mount3D(container, anim, a3, deps, opts = {}) {
   };
   // a3.footY = S-space y of a raised surface the feet stand on (step, calf block); a3.spine = spinal flexion (number or J => number)
   const footY = a3.footY != null ? 170 - a3.footY : FLOOR_Y;
-  const bodyOpts = J => ({ hands: { '': handOf(J, ''), B: handOf(J, 'B') }, breath: .024 * air, floorY: footY, plant: a3.plant, heel: a3.footY != null, spine: typeof a3.spine === 'function' ? a3.spine(J) : a3.spine || 0 });
+  const bodyOpts = J => ({ hands: { '': handOf(J, ''), B: handOf(J, 'B') }, breath: .024 * air, floorY: footY, plant: a3.plant, twist: J.twist || 0, heel: a3.footY != null, spine: typeof a3.spine === 'function' ? a3.spine(J) : a3.spine || 0 });
 
   // Scene bounds over the whole movement -> camera framing. Three boxes: the athlete (every pose and the in-betweens), the
   // moving equipment (bar, dumbbells, handles, sled) and the static equipment. The camera frames the athlete exactly and only
