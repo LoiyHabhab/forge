@@ -1,6 +1,6 @@
 import { $, $$, I, toast, sheet, confirmSheet, haptic } from './ui.js';
 import { recoveryCard } from './recovery.js';
-import { getState, mutate, latestWeight, replaceAll, reset, exportJSON, addWeight } from './store.js';
+import { getState, mutate, latestWeight, addWeight } from './store.js';
 import * as C from './calc.js';
 import { EX, EXERCISES, EQUIP_LABEL, isHome } from './exercises.js';
 import { generatePlan, trendSeries, lastLog } from './plan.js';
@@ -10,19 +10,9 @@ import { exRow, animOf, streak } from './views1.js';
 import { A, go, render } from './core.js';
 import { mascotSVG } from './mascot.js';
 import * as IN from './insights.js';
-import * as H from './health.js';
-import { buildReport } from './report.js';
-import * as N from './native.js';
-import { nativeSettings } from './nativeui.js';
-import { watchSettings } from './watchui.js';
-import * as AI from './ai.js';
-import { aiSettingsExtra, explainCard } from './aiui.js';
+import { explainCard } from './aiui.js';
 import { bodyCard, openMeasureSheet } from './body.js';
-import * as PH from './photos.js';
-import { guardRebuild, misfits } from './planedit.js';
-import { markBackedUp, backupStatus } from './backup.js';
-import { dataToolsHTML, backupPayload, backupName } from './datatools.js';
-import { guideLink, learnCard } from './guide.js';
+import { guideLink } from './guide.js';
 
 export function switchPhase(phase) {
   mutate(s => { s.profile.phase = phase; s.plan = generatePlan(s.profile, phase, C.dayKey()); s.calAdjust = 0; s.active = null; s.maint = null; });
@@ -135,83 +125,4 @@ export function exerciseView(host, id) {
   return () => f.destroy();
 }
 
-export function settingsView(host) {
-  const s = getState(), p = s.profile, u = s.settings.units;
-  const seg = (k, opts, cur) => `<div class="seg" data-pseg="${k}">${opts.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  host.innerHTML = `<div class="top"><div><h1>Settings</h1><div class="sub">Everything is stored on this device</div></div></div><div class="stagger">
-  <div class="card"><h3>Profile & plan</h3>
-  <div class="field"><label>Name</label><input class="inp" id="s-name" value="${C.esc(p.name || '')}"></div>
-  <div class="field"><label>Goal weight (${C.uW(u)})</label><input class="inp" id="s-goal" type="number" step="0.1" inputmode="decimal" value="${C.dispW(p.goalKg, u)}"></div>
-  <div class="field"><label>Training days <span class="muted small">pick 2–5</span></label><div class="seg wd">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n, i) => `<button type="button" class="${wdOf(p, s).includes(i) ? 'on' : ''}" data-swd="${i}">${n}</button>`).join('')}</div></div>
-  <div class="field"><label>Cardio days <span class="muted small">optional, easy walking/bike</span></label><div class="seg wd">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((n, i) => { const lift = wdOf(p, s).includes(i), on = cdOf(p, s).includes(i); return `<button type="button" class="${on ? 'on' : ''}" ${lift ? 'disabled style="opacity:.35"' : ''} data-scd="${i}">${n}</button>`; }).join('')}</div><p class="tiny" style="margin-top:6px">${cdOf(p, s).length ? 'Tap days to add or remove cardio. Saved when you rebuild the plan.' : 'No cardio days — only your strength days are scheduled.'}</p></div>
-  <div class="field"><label>Usual workout time</label><input class="inp" id="s-wt" type="time" value="${p.workTime || '17:30'}"></div>
-  <div class="field"><label>Equipment</label>${seg('equip', [['gym', 'Gym'], ['dumbbells', 'Dumbbells'], ['bodyweight', 'No gear']], p.equip)}</div>
-  <div class="field"><label>Experience</label>${seg('experience', [['beginner', 'Beginner'], ['intermediate', 'Intermediate']], p.experience)}</div>
-  <div class="field"><label>Daily activity</label>${seg('activity', [['low', 'Low'], ['light', 'Light'], ['moderate', 'Active']], p.activity)}</div>
-  <div class="field"><label>Joint issues</label><div class="pill-row">${[['knee', 'Knees'], ['back', 'Lower back'], ['shoulder', 'Shoulders'], ['wrist', 'Wrists']].map(([k, l]) => `<button class="pill ${p.injuries.includes(k) ? 'on' : ''}" data-pinj="${k}">${l}</button>`).join('')}</div></div>
-  <div class="field"><label>Barbell exercises (muscle phase)</label>${seg('barbell', [['false', 'Off'], ['true', 'I can use a barbell']], p.barbell)}</div>
-  <button class="btn" data-act="rebuild">Save & rebuild my plan</button><p class="tiny" style="margin-top:8px">Rebuilding keeps all history. Your current week schedule is regenerated.</p></div>
-  <div class="card"><h3>Phase</h3><p class="small muted" style="margin-bottom:10px">Current: <b style="color:var(--tx)">${s.plan.phase === 'cut' ? 'Fat loss' : 'Muscle building'}</b></p><button class="btn sec" data-act="phase">${s.plan.phase === 'cut' ? 'Switch to muscle building' : 'Switch to fat loss'}</button></div>
-  ${learnCard(s)}
-  <div class="card"><h3>App</h3><div class="field"><label>Units</label><div class="seg" data-useg>${[['kg', 'kg'], ['lb', 'lb']].map(([v, l]) => `<button class="${u === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div></div>
-  <div class="row sp" style="margin-bottom:10px"><span>Sounds</span><button class="pill ${s.settings.sound ? 'on' : ''}" data-act="tog" data-k="sound">${s.settings.sound ? 'On' : 'Off'}</button></div>
-  <div class="row sp"><span>Vibration</span><button class="pill ${s.settings.vibrate ? 'on' : ''}" data-act="tog" data-k="vibrate">${s.settings.vibrate ? 'On' : 'Off'}</button></div></div>
-  ${N.hasNative() ? (() => { const r = { ...N.DEFAULT_REMINDERS, ...(s.settings.reminders || {}) }; const row = (k, l) => `<div class="row sp" style="margin-bottom:10px"><div><b>${l}</b></div><div class="row" style="gap:8px"><input class="inp" type="time" data-rt="${k}" value="${r[k].time}" style="width:118px;padding:8px 10px;font-size:15px"><button class="pill ${r[k].on ? 'on' : ''}" data-act="remTog" data-k="${k}">${r[k].on ? 'On' : 'Off'}</button></div></div>`; return `<div class="card"><h3>Reminders</h3>${row('workout', 'Workout days')}${row('weigh', 'Weigh-in (Mon & Thu)')}${row('water', 'Daily hydration')}</div>`; })() : ''}
-  <div class="card" id="stepcard" aria-busy="true"><h3>Automatic steps</h3><div class="skel"></div><div class="skel w60"></div><div class="skel h44"></div></div>
-  <div class="card"><h3>AI Coach (Claude)</h3>${s.settings.aiKey ? `<div class="field"><label>Model</label><select class="inp" id="aim">${AI.MODELS.map(([v, l]) => `<option value="${v}" ${(s.settings.aiModel || AI.MODELS[0][0]) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div class="row sp" style="margin-bottom:12px"><div><b>Share full history</b><div class="tiny">All weigh-ins, workouts, bests &amp; daily logs. Off = last 10 workouts only (cheaper).</div></div><button class="pill ${s.settings.aiFull !== false ? 'on' : ''}" data-act="aiFull">${s.settings.aiFull !== false ? 'On' : 'Off'}</button></div><div class="field"><label>When the coach suggests plan changes</label><div class="seg">${[['ask', 'Ask me first'], ['auto', 'Apply automatically']].map(([k, l]) => `<button class="${(s.settings.aiAuto || 'ask') === k ? 'on' : ''}" data-act="aiAutoSet" data-v="${k}">${l}</button>`).join('')}</div><p class="tiny" style="margin-top:6px">${(s.settings.aiAuto || 'ask') === 'auto' ? 'Auto: changes are applied instantly within safe limits, and the coach reviews your week automatically once a week. You can always undo.' : 'Ask: nothing changes until you tap Apply.'}</p></div>
-  <button class="btn sec" style="margin-bottom:10px" data-act="aiBuild">✨ Build my whole plan with AI</button>${s.planBackup ? '<button class="btn sec" style="margin-bottom:10px" data-act="aiUndo">↩ Undo last AI change</button>' : ''}
-  ${aiSettingsExtra(s)}<div class="row"><button class="btn sm" data-go="/coach">Open coach</button><button class="btn sm sec" data-act="aiOff">Remove key</button></div>` : '<p class="small muted" style="margin-bottom:10px"><span class="chip">Off</span> Optional: chat with a coach that knows your data, snap meal photos, and get plan suggestions. Needs your own Anthropic API key.</p><button class="btn sec" data-go="/coach">Set up AI Coach</button>'}</div>
-  <div class="card"><h3>Your data</h3>${backupStatus(s)}<button class="btn sec" data-act="export" style="margin-bottom:10px">${N.hasNative() ? 'Save backup to Downloads' : 'Export backup (JSON)'}</button>${N.hasNative() ? '<button class="btn sec" data-act="shareBk" style="margin-bottom:10px">Share backup…</button>' : ''}${dataToolsHTML(s)}<div class="tiny" style="margin:4px 0 6px">For other AI assistants (ChatGPT, Claude, Gemini…):</div><div class="row" style="margin-bottom:10px"><button class="btn sec sm" data-act="copyRpt">Copy as text</button><button class="btn sec sm" data-act="shareRpt">${N.hasNative() ? 'Share file' : 'Download .md'}</button></div><button class="btn sec" style="margin-bottom:10px" data-act="restore">Restore from backup…</button><button class="btn danger" data-act="wipe">Erase everything</button><p class="tiny" style="margin-top:8px">Back up regularly — clearing browser data deletes your history.</p></div>
-  <div class="card"><h3>Install on Android</h3><p class="small muted">Open this page in Chrome → ⋮ menu → <b>Install app</b> (or "Add to Home screen"). It then runs full screen and works offline.</p></div>
-  <p class="tiny" style="text-align:center">Barcode lookups: data © Open Food Facts contributors (openfoodfacts.org), ODbL — crowd-sourced estimates.</p>
-  <p class="tiny" style="text-align:center">App build: ${window.FORGE_BUILD || 'dev'}</p>
-  <p class="tiny" style="text-align:center;padding:8px 20px">Forge provides general fitness guidance, not medical advice. Stop if you feel sharp pain, dizziness or chest discomfort, and consult a doctor before starting if you have health conditions.</p></div>`;
-  host.onchange = e => { if (e.target.id === 'aim') { mutate(st => { st.settings.aiModel = e.target.value; }); return; } const t = e.target.closest('[data-rt]'); if (!t) return; mutate(st => { const r = (st.settings.reminders = { ...N.DEFAULT_REMINDERS, ...(st.settings.reminders || {}) }); r[t.dataset.rt] = { ...r[t.dataset.rt], time: t.value || r[t.dataset.rt].time }; }); N.syncReminders(); toast('Reminder updated'); };
-  host.onclick = e => {
-    const sc = e.target.closest('[data-scd]'); if (sc && !sc.disabled) { const i = +sc.dataset.scd; mutate(st => { const a = cdOf(st.profile, st); st.profile.cardioDays = a.includes(i) ? a.filter(x => x !== i) : [...a, i].sort((x, y) => x - y); }); $$('[data-scd]').forEach(b => b.classList.toggle('on', cdOf(getState().profile, getState()).includes(+b.dataset.scd))); return; }
-    const sw = e.target.closest('[data-swd]'); if (sw) { const i = +sw.dataset.swd; mutate(st => { let a = wdOf(st.profile, st); if (a.includes(i)) { if (a.length > 2) a = a.filter(x => x !== i); else toast('Pick at least 2 days'); } else if (a.length < 5) a = [...a, i].sort((x, y) => x - y); else toast('Max 5 lifting days'); st.profile.workDays = a; st.profile.days = a.length; }); $$('[data-swd]').forEach(b => b.classList.toggle('on', wdOf(getState().profile, getState()).includes(+b.dataset.swd))); return; }
-    const sg = e.target.closest('[data-pseg] button'); if (sg) { let v = sg.dataset.v; const k = sg.parentElement.dataset.pseg; mutate(st => { st.profile[k] = k === 'days' ? +v : k === 'barbell' ? v === 'true' : v; }); $$('button', sg.parentElement).forEach(b => b.classList.toggle('on', b === sg)); return; }
-    const inj = e.target.closest('[data-pinj]'); if (inj) { const k = inj.dataset.pinj; mutate(st => { const a = st.profile.injuries; st.profile.injuries = a.includes(k) ? a.filter(x => x !== k) : [...a, k]; }); inj.classList.toggle('on'); return; }
-    const us = e.target.closest('[data-useg] button'); if (us) { mutate(st => { st.settings.units = us.dataset.v; st.profile.units = us.dataset.v; }); render(); }
-  };
-  nativeSettings(host);
-  watchSettings(host);
-  H.status().then(st => {
-    const c = $('#stepcard', host); if (!c) return;
-    const synced = s.settings.stepsSyncedAt ? new Date(s.settings.stepsSyncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null;
-    let body;
-    if (!st.native) body = `<p class="small muted" style="margin-bottom:12px">Pull steps automatically from your Galaxy Watch / Samsung Health. This needs the Forge Android app (a small wrapper around this site) — web browsers can't read step data.</p><a class="btn" href="${H.APK_URL}" download>Download Forge for Android</a><p class="tiny" style="margin-top:8px">After installing: allow "install unknown apps" for your browser, open Forge, then come back here and tap Connect. Your data is stored per app, so use Export → Import to move your history over.</p>`;
-    else if (!st.available) body = `<p class="small muted" style="margin-bottom:12px">Health Connect isn't ready (${st.status}). Install or update it from Google Play, then tap Connect.</p><button class="btn" data-act="hcConnect">Connect</button>`;
-    else if (!st.granted || !s.settings.stepsAuto) body = `<p class="small muted" style="margin-bottom:12px">Your watch syncs to Samsung Health, which shares with Health Connect. Allow Forge to read <b>steps</b> and your daily total fills in automatically.</p><button class="btn" data-act="hcConnect">Connect Health Connect</button><p class="tiny" style="margin-top:8px">In Samsung Health: Settings → Health Connect → allow Samsung Health to write Steps.</p>`;
-    else body = `<div class="row sp" style="margin-bottom:10px"><span class="chip good">Connected</span><span class="muted small">${synced ? 'Last sync ' + synced : ''}</span></div><div class="row wrap"><button class="btn sec sm" data-act="hcSync">Sync now</button>${s.settings.weightAuto ? '<span class="chip good">Weight synced</span>' : '<button class="btn sec sm" data-act="hcWeight">Also sync weight</button>'}<button class="btn sec sm" data-act="hcOff">Disconnect</button></div>`;
-    c.removeAttribute('aria-busy'); c.innerHTML = '<h3>Automatic steps</h3>' + body;
-  });
-}
-A.hcConnect = async () => { const r = await H.connect(); toast(r.ok ? 'Steps connected ✓' : 'Not connected — allow Steps in Health Connect'); render(); };
-A.hcSync = async () => { const ok = await H.syncSteps(true); toast(ok ? 'Steps synced ✓' : 'Sync failed'); render(); };
-A.hcWeight = async () => { const ok = await H.enableWeight(); toast(ok ? 'Weight sync on ✓' : 'Weight permission not granted'); render(); };
-A.hcOff = () => { mutate(s => { s.settings.stepsAuto = false; }); render(); };
-A.remTog = async t => { const k = t.dataset.k; mutate(st => { const r = (st.settings.reminders = { ...N.DEFAULT_REMINDERS, ...(st.settings.reminders || {}) }); r[k] = { ...r[k], on: !r[k].on }; }); const ok = await N.syncReminders(); if (ok === false) { mutate(st => { st.settings.reminders[k].on = false; }); toast('Allow notifications for Forge in Android settings'); } render(); };
-A.aiFull = () => { mutate(s => { s.settings.aiFull = s.settings.aiFull === false; }); render(); };
-A.aiOff = () => { mutate(s => { delete s.settings.aiKey; s.coach = []; }); toast('Key removed'); render(); };
-A.tog = t => { const k = t.dataset.k; mutate(s => { s.settings[k] = !s.settings[k]; }); render(); };
-A.rebuild = async () => {
-  const v = parseFloat($('#s-goal').value), u = getState().settings.units;
-  const wt = $('#s-wt').value || '17:30', name = $('#s-name').value.trim();
-  const how = await guardRebuild(); if (!how) return; // custom / AI-built plan: ask before overwriting
-  mutate(s => { s.profile.workTime = wt; const r = (s.settings.reminders = { ...N.DEFAULT_REMINDERS, ...(s.settings.reminders || {}) }); r.workout = { ...r.workout, time: wt }; s.profile.name = name; if (v > 0) s.profile.goalKg = C.parseW(v, u); if (how === 'rebuild') { s.plan = generatePlan(s.profile, s.plan.phase, C.dayKey()); s.active = null; } });
-  N.syncReminders();
-  if (how === 'keep') { const bad = misfits(getState()); toast(bad.length ? `Saved. ${bad.length} exercise${bad.length > 1 ? 's' : ''} no longer fit — see Plan › Edit` : 'Settings saved ✓'); render(); return; }
-  toast('Plan rebuilt ✓'); go('/plan');
-};
-A.phase = async () => { const pl = getState().plan, to = pl.phase === 'cut' ? 'build' : 'cut'; if (await confirmSheet({ title: 'Switch phase?', body: 'A new plan and calorie targets are generated. History is kept.' + (pl.edited || pl.aiBuilt ? ' <b>Your ' + (pl.aiBuilt ? 'AI-built' : 'customised') + ' plan will be replaced.</b>' : ''), ok: 'Switch' })) switchPhase(to); };
-A.export = async () => { const pay = await backupPayload(); if (!pay) return; const r = await N.saveBackup(pay.text, backupName('forge-backup-' + C.dayKey(), pay.locked)); if (r.ok) markBackedUp(); toast(r.ok ? (r.path ? 'Saved to ' + r.path : 'Backup saved') : 'Could not save backup'); };
-A.shareBk = async () => { const pay = await backupPayload(); if (!pay) return; const r = await N.shareBackup(pay.text, backupName('forge-backup-' + C.dayKey(), pay.locked)); if (r?.ok) markBackedUp(); };
-A.wipe = async () => { if (await confirmSheet({ title: 'Erase everything?', body: 'All workouts, weights, measurements, progress photos and your plan will be deleted from this device.', ok: 'Erase', danger: true })) { reset(); try { await PH.clearAll(); } catch (e) {} location.hash = '#/today'; render(); } };
-
-A.copyRpt = async () => { const t = buildReport(); try { await navigator.clipboard.writeText(t); toast('Copied — paste it into any AI chat'); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); toast('Copied — paste it into any AI chat'); } };
-A.shareRpt = async () => { const n = 'forge-history-' + C.dayKey() + '.md'; await N.shareBackup(buildReport(), n, 'text/markdown'); };
-
-function wdOf(p, s) { return p.workDays || s.plan.sched.filter(x => x.type === 'lift').map(x => x.dow); }
-
-function cdOf(p, s) { return Array.isArray(p.cardioDays) ? p.cardioDays : s.plan.sched.filter(x => x.type === 'cardio').map(x => x.dow); }
+// Settings (#/settings and its sub-screens) and its actions live in js/settings.js.

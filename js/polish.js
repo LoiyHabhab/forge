@@ -18,10 +18,7 @@ export function decorate(view, host) {
     if (!s.active && en.type !== 'rest' && !doneOn(s, today, en.type === 'cardio' ? 'cardio' : en.session) && !s.logs.some(l => l.d === today))
       ($('.hero-sub', hero) || hero).insertAdjacentHTML('beforeend', '<button class="btn sm ghost not-today" data-act="dayChange">Not today?</button>');
   }
-  if (view === 'settings') {
-    const app = $$('.card h3', host).find(h => h.textContent.trim() === 'App')?.parentElement;
-    app?.insertAdjacentHTML('beforeend', '<button class="btn sec sm" style="margin-top:14px" data-act="tourStart">Replay the app tour</button>');
-  }
+  // Settings › Learn & help renders its own "Replay the app tour" row (js/settings.js).
 }
 
 // ---------- first-run guided tour (Today screen, 4 dismissible tips) ----------
@@ -89,12 +86,16 @@ export function maybeWhatsNew() {
   if (!show) return;
   setTimeout(() => {
     if ($('.sheet') || $('.wk') || tourEl) return;
-    const sh = sheet(`<h2 style="margin-bottom:4px">What’s new</h2><p class="muted small" style="margin-bottom:14px">Forge was updated (build ${C.esc(build)}).</p>${NOTES.map(([i, t, b]) => `<div class="wn-row"><span class="wn-i" aria-hidden="true">${i}</span><div><b>${t}</b><p class="small muted">${b}</p></div></div>`).join('')}<button class="btn" style="margin-top:8px" data-ok>Nice</button>`);
-    sh.el.querySelector('[data-ok]').onclick = () => sh.close();
+    showWhatsNew(build);
   }, 1400);
+}
+// Also opened on demand from Settings › Learn & help (js/settings.js).
+export function showWhatsNew(build) {
+  const sh = sheet(`<h2 style="margin-bottom:4px">What’s new</h2><p class="muted small" style="margin-bottom:14px">${build ? `Forge was updated (build ${C.esc(build)}).` : 'Recent improvements in Forge.'}</p>${NOTES.map(([i, t, b]) => `<div class="wn-row"><span class="wn-i" aria-hidden="true">${i}</span><div><b>${t}</b><p class="small muted">${b}</p></div></div>`).join('')}<button class="btn" style="margin-top:8px" data-ok>Nice</button>`);
+  sh.el.querySelector('[data-ok]').onclick = () => sh.close();
 }
 
 // ---------- storage-full warning ----------
 let warned = 0;
-onSaveError(() => { if (Date.now() - warned < 60000) return; warned = Date.now(); toast('Storage is full — save a backup in Settings › Your data'); });
+onSaveError(() => { if (Date.now() - warned < 60000) return; warned = Date.now(); toast('Storage is full — save a backup in Settings › Data & backup'); });
 A.tourStart = () => { mutate(s => { delete s.settings.tourDone; s.settings.tourForce = true; }); location.hash = '#/today'; };

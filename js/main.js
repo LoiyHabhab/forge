@@ -7,7 +7,8 @@ import { onboarding } from './onboarding.js';
 import { coachView } from './coach.js';
 import { planView, sessionView } from './views1.js';
 import { todayView } from './today.js';
-import { progressView, libraryView, exerciseView, settingsView, logView } from './views2.js';
+import { progressView, libraryView, exerciseView, logView } from './views2.js';
+import { settingsView } from './settings.js';
 import { bodyView } from './body.js';
 import { foodView } from './food.js';
 import { startWorkout, resumeWorkout } from './workout.js';
@@ -116,6 +117,7 @@ window.__forgeBack = () => {
   const ob = document.querySelector('[data-act=obBack]'); if (ob) { ob.click(); return 'handled'; }
   const parts = location.hash.replace(/^#\/?/, '').split('/'), h = parts[0] || 'today';
   if (parts[1] && (h === 'plan' || h === 'session') && parts[parts.length - 1] === 'edit') { location.hash = h === 'plan' ? '#/plan' : '#/session/' + parts[1]; return 'handled'; }
+  if (h === 'settings' && parts[1]) { location.hash = '#/settings'; return 'handled'; } // sub-screen -> Settings hub
   if (['plan', 'progress', 'library', 'settings'].includes(h)) { location.hash = '#/today'; return 'handled'; }
   if (h !== 'today') { if (history.length > 1) history.back(); else location.hash = '#/today'; return 'handled'; }
   return 'exit';

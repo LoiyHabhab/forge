@@ -52,7 +52,7 @@ export function backupStatus(s) {
 function validBackup(j) { return j && typeof j === 'object' && j.profile && typeof j.profile === 'object' && j.plan && typeof j.plan === 'object'; }
 async function applyRestore(j, label) {
   if (!validBackup(j)) { toast('That file is not a valid Forge backup'); return false; }
-  const ok = await confirmSheet({ title: 'Restore this backup?', body: `${C.esc(label)}<br><b>${C.esc(summary(j))}</b><br><br>It replaces what is on this device now. You can undo this from Settings › Restore.`, ok: 'Restore' });
+  const ok = await confirmSheet({ title: 'Restore this backup?', body: `${C.esc(label)}<br><b>${C.esc(summary(j))}</b><br><br>It replaces what is on this device now. You can undo this from Settings › Data &amp; backup › Restore.`, ok: 'Restore' });
   if (!ok) return false;
   const cur = getState();
   try { flush(); localStorage.setItem(UNDO, JSON.stringify({ at: Date.now(), data: cur })); } catch (e) {}

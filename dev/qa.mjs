@@ -74,7 +74,9 @@ async function seed(page, o = {}) {
   await page.reload(); await page.waitForSelector('.view *'); await settle(page, 300);
 }
 const state = page => page.evaluate(() => JSON.parse(localStorage.getItem('forge.gym.v1')));
-const ROUTES = s => ['#/today', '#/plan', '#/plan/edit', '#/session/' + Object.keys(s.plan.sessions)[0], '#/session/' + Object.keys(s.plan.sessions)[0] + '/edit', '#/progress', '#/library', '#/ex/leg-press', '#/ex/plank', '#/settings', '#/food', '#/body', '#/recovery', '#/log/' + (s.logs[s.logs.length - 1]?.id || 'x'), '#/coach'];
+// Settings hub + every sub-screen (js/settings.js)
+const SETTINGS = ['#/settings', ...['profile', 'plan', 'nutrition', 'reminders', 'health', 'ai', 'data', 'feel', 'help', 'about'].map(c => '#/settings/' + c)];
+const ROUTES = s => ['#/today', '#/plan', '#/plan/edit', '#/session/' + Object.keys(s.plan.sessions)[0], '#/session/' + Object.keys(s.plan.sessions)[0] + '/edit', '#/progress', '#/library', '#/ex/leg-press', '#/ex/plank', ...SETTINGS, '#/food', '#/body', '#/recovery', '#/log/' + (s.logs[s.logs.length - 1]?.id || 'x'), '#/coach'];
 
 async function overflowCheck(page, where) {
   const o = await page.evaluate(() => { const W = innerWidth; const bad = [...document.querySelectorAll('#app *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > W + 2 && getComputedStyle(e).position !== 'fixed' && !e.closest('.pill-row,.seg,.heat,svg,.fig,canvas,.week,[style*="overflow"]'); }).slice(0, 3).map(e => e.className + ':' + Math.round(e.getBoundingClientRect().right)); return { sw: document.scrollingElement.scrollWidth, W, bad }; });
@@ -144,14 +146,14 @@ T.planEditing = async () => {
   const snap = JSON.stringify((await state(page)).plan.sessions[key].items);
   await page.reload(); await settle(page); check(JSON.stringify((await state(page)).plan.sessions[key].items) === snap, 'edits not persisted');
   // rebuild guard: keep → plan untouched; rebuild → fresh plan
-  await goRoute(page, '#/settings'); await page.click('[data-act=rebuild]'); await page.waitForSelector('.sheet [data-r=keep]');
+  await goRoute(page, '#/settings/plan'); await page.click('[data-act=rebuild]'); await page.waitForSelector('.sheet [data-r=keep]');
   await shot(page, 'rebuild-guard');
   await page.click('.sheet [data-r=keep]'); await settle(page);
   check(JSON.stringify((await state(page)).plan.sessions[key].items) === snap, 'keep option changed the plan');
-  await goRoute(page, '#/settings'); await page.click('[data-act=rebuild]'); await page.waitForSelector('.sheet [data-r=rebuild]'); await page.click('.sheet [data-r=rebuild]'); await settle(page);
+  await goRoute(page, '#/settings/plan'); await page.click('[data-act=rebuild]'); await page.waitForSelector('.sheet [data-r=rebuild]'); await page.click('.sheet [data-r=rebuild]'); await settle(page);
   s = await state(page); check(!s.plan.edited, 'rebuild kept edited flag');
   // injury validation: add knee issue, keep plan → misfits flagged in the editor, and Add hides knee-unfriendly moves
-  await goRoute(page, '#/settings'); await page.click('[data-pinj=knee]'); await page.click('[data-act=rebuild]'); await settle(page);
+  await goRoute(page, '#/settings/plan'); await page.click('[data-pinj=knee]'); await page.click('[data-act=rebuild]'); await settle(page);
   s = await state(page);
   if (await page.$('.sheet [data-r=keep]')) { await page.click('.sheet [data-r=keep]'); await settle(page); }
   await goRoute(page, '#/plan/edit');
@@ -277,7 +279,7 @@ T.corruptStorage = async () => {
   // structurally odd but valid JSON → migrate repairs it
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('forge.gym.v1')); s.weights = 'oops'; s.logs.push(null, { d: 'bad' }); s.daily = []; s.plan.sessions[Object.keys(s.plan.sessions)[0]].items.push({ id: 'no-such-exercise' }); s.active = { type: 'lift', items: [{ id: 'nope' }] }; localStorage.setItem('forge.gym.v1', JSON.stringify(s)); });
   await page.reload(); await page.waitForSelector('.hero');
-  for (const r of ['#/progress', '#/plan', '#/settings']) await goRoute(page, r);
+  for (const r of ['#/progress', '#/plan', ...SETTINGS]) await goRoute(page, r);
   const s = await state(page); check(Array.isArray(s.weights) && s.weights.length >= 1 && !s.active, 'migrate did not repair state');
   // plan missing entirely → regenerated
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('forge.gym.v1')); s.plan = { broken: true }; localStorage.setItem('forge.gym.v1', JSON.stringify(s)); });
@@ -295,12 +297,12 @@ T.backupRestore = async () => {
   check((await state(page)).settings.lastBackup, 'lastBackup not recorded');
   // wipe a log, then restore the file through Settings › Restore
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('forge.gym.v1')); s.logs = []; localStorage.setItem('forge.gym.v1', JSON.stringify(s)); }); await page.reload(); await settle(page);
-  await goRoute(page, '#/settings'); await page.click('[data-act=restore]'); await page.waitForSelector('#rs-f', { state: 'attached' });
+  await goRoute(page, '#/settings/data'); await page.click('[data-act=restore]'); await page.waitForSelector('#rs-f', { state: 'attached' });
   await shot(page, 'restore-sheet');
   await page.setInputFiles('#rs-f', file); await page.waitForSelector('.sheet [data-y]'); await page.click('.sheet [data-y]'); await settle(page, 600);
   check((await state(page)).logs.length === 6, 'restore did not bring back the logs');
   // undo restore is offered
-  await goRoute(page, '#/settings'); await page.click('[data-act=restore]'); check(await page.$('.sheet [data-r=undo]'), 'undo restore not offered'); await page.click('.scrim');
+  await goRoute(page, '#/settings/data'); await page.click('[data-act=restore]'); check(await page.$('.sheet [data-r=undo]'), 'undo restore not offered'); await page.click('.scrim');
   noErrors(page, 'backupRestore'); await c.close();
 };
 
@@ -353,7 +355,7 @@ T.visual = async () => {
   await seed(page);
   const clipped = () => page.evaluate(() => [...document.querySelectorAll('#app .card .btn, #app .card b, #app .card h3, #app .ex-row b')].filter(e => { const r = e.getBoundingClientRect(), cd = e.closest('.card,.ex-row').getBoundingClientRect(); return r.width && (r.right > cd.right + 1 || r.left < cd.left - 1); }).slice(0, 3).map(e => e.textContent.trim().slice(0, 30)));
   const s = await state(page), key = Object.keys(s.plan.sessions)[0];
-  for (const r of ['#/today', '#/food', '#/progress', '#/session/' + key, '#/ex/leg-press', '#/settings', '#/coach']) { await goRoute(page, r); const bad = await clipped(); check(!bad.length, `${r}: clipped by its card: ${bad.join(', ')}`); await shot(page, 'visual-' + r.replace(/[#/]+/g, '_')); }
+  for (const r of ['#/today', '#/food', '#/progress', '#/session/' + key, '#/ex/leg-press', ...SETTINGS, '#/coach']) { await goRoute(page, r); const bad = await clipped(); check(!bad.length, `${r}: clipped by its card: ${bad.join(', ')}`); await shot(page, 'visual-' + r.replace(/[#/]+/g, '_')); }
   const split = await page.evaluate(() => [...document.querySelectorAll('h1 .gls, h2 .gls, h3 .gls, h4 .gls')].length); check(!split, 'glossary wrapped a heading');
   await goRoute(page, '#/today'); await page.click('[data-act=startWorkout]'); await page.waitForSelector('[data-w=begin]'); await page.click('[data-w=begin]'); await settle(page, 300);
   await page.click('.wk .setrow.cur [data-w=check]'); await page.waitForSelector('.restbar'); await settle(page, 300);

@@ -90,7 +90,7 @@ export function dataToolsHTML(s) {
 A.cloudTip = () => {
   const nat = N.hasNative();
   const sh = sheet(`<h2 style="margin-bottom:10px">Keep a backup in the cloud</h2>
-  <ol class="dt-steps small">${nat ? `<li>Tap <b>Share backup…</b> in Settings › Your data.</li><li>In the share sheet pick <b>Drive</b> (or OneDrive, Dropbox, Gmail…).</li><li>Choose a folder (e.g. "Forge backups") and tap <b>Save</b>.</li><li>New phone? Install Forge, then Settings › <b>Restore from backup…</b> and pick the file from Drive.</li>` : `<li>Tap <b>Export backup (JSON)</b> — the file lands in your Downloads.</li><li>Upload it to Google Drive / OneDrive, or email it to yourself.</li><li>To restore: Settings › <b>Restore from backup…</b> and pick the file.</li>`}</ol>
+  <ol class="dt-steps small">${nat ? `<li>Tap <b>Share backup…</b> in Settings › Data &amp; backup.</li><li>In the share sheet pick <b>Drive</b> (or OneDrive, Dropbox, Gmail…).</li><li>Choose a folder (e.g. "Forge backups") and tap <b>Save</b>.</li><li>New phone? Install Forge, then Settings › <b>Restore from backup…</b> and pick the file from Drive.</li>` : `<li>Tap <b>Export backup (JSON)</b> — the file lands in your Downloads.</li><li>Upload it to Google Drive / OneDrive, or email it to yourself.</li><li>To restore: Settings › <b>Restore from backup…</b> and pick the file.</li>`}</ol>
   <p class="tiny" style="margin:10px 0 14px">Forge never uploads anything by itself — the copy goes only where you send it. Turn on <b>Protect backups with a password</b> first if you'd rather the cloud copy can't be read by anyone else.</p>
   <button class="btn" data-ok>Got it</button>`);
   sh.el.querySelector('[data-ok]').onclick = () => sh.close();

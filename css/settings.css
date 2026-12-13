@@ -1,0 +1,123 @@
+/* Settings hub + sub-screens (js/settings.js): grouped inset cards, icon badges, switches, sticky back header. */
+.view.st-still,.view.st-still .stagger>*{animation:none}
+.view.st-in{animation:stIn .3s var(--ease) both}.view.st-out{animation:stOut .3s var(--ease) both}
+@keyframes stIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes stOut{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.view.st-in,.view.st-out{animation-fill-mode:backwards}
+
+/* sticky header */
+.st-head{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:10px;margin:calc(-14px - var(--safe-t)) -16px 10px;padding:calc(var(--safe-t) + 10px) 16px 10px;background:linear-gradient(180deg,var(--bg) 78%,rgba(10,15,30,0))}
+.st-head h1{font-size:var(--fs-xl);line-height:1.2;font-weight:800;letter-spacing:-.01em;min-width:0;overflow-wrap:anywhere}
+.st-back{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);color:var(--tx)}
+.st-back svg{width:20px;height:20px}
+.st-back:active{transform:scale(.94)}
+
+/* sections & cards */
+.st-sec{margin-bottom:22px;scroll-margin-top:80px}
+.st-sh{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin:0 6px 8px}
+.card.st-card{padding:0;margin-bottom:0;overflow:hidden}
+.card.st-card.st-pad,.st-pad{padding:16px}
+.st-foot{font-size:12.5px;color:var(--tx2);margin:8px 6px 0;line-height:1.45}
+.st-foot.st-in-card{margin:0;padding:0 16px 14px}
+.st-sec.st-hl>.card,.st-hl.card{animation:stHl 2s var(--ease)}
+@keyframes stHl{0%,30%{box-shadow:0 0 0 2px var(--acc),0 0 24px -4px rgba(182,255,60,.55)}100%{box-shadow:0 0 0 0 rgba(182,255,60,0)}}
+
+/* rows */
+.st-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;width:100%;text-align:left;color:inherit;position:relative}
+.st-row+.st-row,.st-card>.st-row+.nfix-link{border-top:1px solid var(--line)}
+.st-tap{cursor:pointer;transition:background-color .15s}
+.st-tap:active{background:rgba(255,255,255,.05)}
+@media (hover:hover){.st-tap:hover{background:rgba(255,255,255,.03)}}
+.st-tap:focus-visible,.st-sw-b:focus-visible,.st-back:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.st-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.st-l>b{font-size:15px;font-weight:650;color:var(--tx);line-height:1.3}
+.st-l>span{font-size:12.5px;color:var(--tx2);line-height:1.42}
+.st-l>span b{color:var(--tx);font-weight:650}
+.st-c{flex:none;display:flex;align-items:center;gap:8px}
+.st-val{color:var(--tx2);font-size:14px}
+.st-val:empty{display:none}
+.st-chev{flex:none;display:grid;place-items:center;color:var(--tx3)}
+.st-chev svg{width:18px;height:18px}
+.st-block{flex-direction:column;align-items:stretch;gap:10px}
+.st-ctl{width:100%}
+.st-hint{display:block;font-size:12px;color:var(--tx2);margin-top:6px}
+.st-btns{flex-wrap:wrap;gap:8px}
+.st-btns .btn:not(.sm){flex:1 1 100%}
+.st-note{align-items:flex-start}
+.st-note>svg{flex:none}
+.st-note .chip{flex:none;margin-top:1px}
+a.btn{text-decoration:none}
+
+/* switch */
+.st-sw{flex:none;position:relative;width:51px;height:31px;border-radius:99px;background:rgba(255,255,255,.16);transition:background-color .2s}
+.st-sw i{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#e8edf8;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .22s var(--ease)}
+[aria-checked=true]>.st-sw,[aria-checked=true] .st-sw{background:var(--acc)}
+[aria-checked=true]>.st-sw i,[aria-checked=true] .st-sw i{transform:translateX(20px);background:#0b1200}
+.st-sw-b{flex:none;display:grid;place-items:center;min-width:52px;min-height:44px}
+.st-sw-b:disabled{opacity:.45}
+
+/* inputs */
+.st-pair{display:flex;align-items:center;gap:6px}
+.st-pair small{color:var(--tx2);font-size:13px;min-width:38px}
+.st-num{width:78px;padding:10px 10px;font-size:16px;text-align:right}
+.st-time{width:130px;padding:9px 8px;font-size:15px}
+.st-seg.wd button:disabled{opacity:.35}
+.st-sec>.card+.card{margin-top:14px}
+.st-row .btn.sm{white-space:normal}
+.st-btns .btn.ghost{flex:1 1 100%}
+.st-time:disabled{opacity:.45}
+.st-seg button{font-size:13.5px}
+.st-keyrow{display:flex;gap:8px}.st-keyrow .inp{flex:1;min-width:0}
+.st-rem .st-c{gap:4px}
+.st-dirty .st-l b{color:var(--acc)}
+.st-dot{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(182,255,60,.18);animation:stPulse 1.8s ease-in-out infinite}
+@keyframes stPulse{50%{box-shadow:0 0 0 7px rgba(182,255,60,.04)}}
+.st-danger{border-color:rgba(255,107,122,.35)}
+.st-danger .st-l>b{color:#ffb3bb}
+.st-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 16px 4px}
+.st-tile{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 4px;text-align:center;min-width:0}
+.st-tile b{display:block;font-size:16px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-tile span{font-size:11.5px;color:var(--tx2)}
+.st-tiles+.st-row{border-top:0}
+
+/* icon badges */
+.st-ic{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;color:var(--c);background:color-mix(in srgb,var(--c) 17%,transparent);border:1px solid color-mix(in srgb,var(--c) 24%,transparent)}
+.st-ic svg{width:21px;height:21px}
+.st-ic.sm{width:32px;height:32px;border-radius:9px}.st-ic.sm svg{width:18px;height:18px}
+
+/* hub */
+.st-hero{display:flex;align-items:center;gap:14px;width:100%;text-align:left;color:inherit;padding:14px 14px 14px 10px;margin-bottom:14px;background:linear-gradient(135deg,#1c3a1a 0%,#12304a 60%,#161f3d 100%);border-color:rgba(182,255,60,.25)}
+.st-hero:active{transform:scale(.99)}
+.st-blaze{flex:none;display:grid;place-items:center;width:64px;height:64px}
+.st-hero b{display:block;font-size:20px;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
+.st-hero-goal{display:block;font-size:13.5px;color:#c3cee6;margin-top:1px}
+.st-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.st-chips .chip{padding:3px 9px}
+.st-search{margin-bottom:14px}
+.st-search .inp{font-size:16px;padding-top:12px;padding-bottom:12px}
+.st-groups{display:flex;flex-direction:column;gap:14px}
+.st-groups[hidden]{display:none}
+.st-hub .st-cat{min-height:64px;gap:14px}
+.st-hub .st-cat+.st-cat{border-top:0}
+.st-hub .st-cat+.st-cat::before{content:"";position:absolute;top:0;left:68px;right:0;height:1px;background:var(--line)}
+.st-hub .st-l>b{font-size:15.5px}
+.st-hub .st-l>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#st-res .card{margin-bottom:14px}
+.st-empty{display:flex;align-items:center;gap:12px}
+.st-build{text-align:center;font-size:12px;color:var(--tx2);margin:18px 0 4px}
+
+/* cards mounted by other modules inside a sub-screen (nativeui.js, watchui.js, aiui.js) */
+.st-sub>.card:not(.st-card),.st-sub>.st-sec+.card{margin:-8px 0 22px}
+.st-sub .card:not(.st-card)>h3{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin-bottom:12px}
+.st-card .nfix-link{padding:12px 16px;margin:0;min-height:52px}
+.st-ai .ai-cost{margin-top:0}
+.st-ai>.row:last-child,.st-ai>p:last-child{margin-bottom:0!important}
+/* Health Connect extras use pill On/Off buttons: draw them as switches here */
+.st-sub #hcx .pill{position:relative;flex:none;width:52px;min-width:52px;height:44px;min-height:44px;padding:0;border:0;background:none;font-size:0;color:transparent}
+.st-sub #hcx .pill::before{content:"";position:absolute;left:0;top:6.5px;width:51px;height:31px;border-radius:99px;background:rgba(255,255,255,.16);transition:background-color .2s}
+.st-sub #hcx .pill::after{content:"";position:absolute;left:2px;top:8.5px;width:27px;height:27px;border-radius:50%;background:#e8edf8;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .22s var(--ease)}
+.st-sub #hcx .pill.on::before{background:var(--acc)}
+.st-sub #hcx .pill.on::after{transform:translateX(20px);background:#0b1200}
+
+@media (max-width:370px){.st-tiles{grid-template-columns:repeat(2,1fr)}.st-num{width:70px}.st-time{width:124px}.st-hero b{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.view.st-in,.view.st-out,.st-sec.st-hl>.card,.st-dot{animation:none}.st-sec.st-hl>.card{box-shadow:0 0 0 2px var(--acc)}.st-sw,.st-sw i,.st-sub #hcx .pill::before,.st-sub #hcx .pill::after{transition:none}}

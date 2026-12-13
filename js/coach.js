@@ -43,7 +43,7 @@ export const isBusy = () => !!live;
 
 function bubble(m, i, all) {
   if (m.role === 'user') return `<div class="ai-b ai-u">${C.esc(m.text)}</div>`;
-  if (m.err) return `<div class="ai-b ai-err" role="alert"><b>⚠ ${C.esc(m.text)}</b>${i === all.length - 1 ? `<div class="row" style="margin-top:8px">${['bad_key', 'forbidden', 'no_key'].includes(m.code) ? '<button class="btn sm sec" data-go="/settings">Open settings</button>' : ''}${m.code !== 'no_key' ? '<button class="btn sm sec" data-act="retryChat">Try again</button>' : ''}</div>` : ''}</div>`;
+  if (m.err) return `<div class="ai-b ai-err" role="alert"><b>⚠ ${C.esc(m.text)}</b>${i === all.length - 1 ? `<div class="row" style="margin-top:8px">${['bad_key', 'forbidden', 'no_key'].includes(m.code) ? '<button class="btn sm sec" data-go="/settings/ai">Open AI settings</button>' : ''}${m.code !== 'no_key' ? '<button class="btn sm sec" data-act="retryChat">Try again</button>' : ''}</div>` : ''}</div>`;
   const pr = m.proposal;
   return `<div class="ai-b ai-a">${md(m.text)}${m.stopped ? '<div class="tiny ai-note">Stopped</div>' : ''}${m.cut ? '<div class="tiny ai-note">Answer was cut short — ask “continue” for the rest.</div>' : ''}${(m.mem || []).length ? `<button class="ai-mem-chip" data-act="aiMemory">🧠 Remembered: ${m.mem.map(C.esc).join(' · ')}</button>` : ''}${pr ? `<div class="hr"></div><b class="small">Proposed changes</b><ul class="dots">${pr.changes.map(c => `<li>${C.esc(AI.describe(c))}</li>`).join('')}</ul>${m.applied ? '<span class="chip good">Applied ✓</span>' : `<div class="row"><button class="btn sm" data-act="applyProp" data-i="${i}">Apply</button><button class="btn sm sec" data-act="dismissProp" data-i="${i}">No thanks</button></div>`}` : ''}</div>`;
 }
