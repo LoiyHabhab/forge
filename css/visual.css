@@ -9,9 +9,6 @@ body:has(.restbar) .wk{padding-bottom:calc(120px + var(--safe-b))}
 /* numbered steps: block flow so glossary-wrapped words stay inline with the sentence */
 .steps li{display:block;position:relative;padding-left:36px}
 .steps li::before{position:absolute;left:0;top:9px}
-/* 3D viewer hint: fade out after a few seconds so it doesn't sit on the coaching cue */
-.f3d-hint{animation:f3dHintOut .6s 4s forwards}
-@keyframes f3dHintOut{to{opacity:0}}
 /* barcode: when the camera is unavailable the message already says what to do — don't repeat it */
 .bcx:has(.bcx-msg:not([hidden])) .bcx-hint{display:none}
 /* link-styled buttons (<a class="btn">) look like every other button */
