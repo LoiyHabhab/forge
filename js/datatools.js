@@ -1,4 +1,4 @@
-// Settings › Your data extras: spreadsheet (CSV) export, password-protected backups, "keep a copy in the cloud" tips.
+// Settings › Data & backup extras: spreadsheet (CSV) export, password-protected backups, "keep a copy in the cloud" tips.
 // Pure logic lives in export.js (CSV) and cryptobackup.js (WebCrypto); this file is the UI and the glue that
 // backup.js / views2.js call to get the backup text (encrypted when protection is on).
 import { $, toast, sheet, haptic } from './ui.js';
@@ -80,7 +80,7 @@ export function unlockBackup(text, fileLabel = '') {
   });
 }
 
-// ---- Settings › Your data mount ----
+// ---- Settings › Data & backup mount ----
 export function dataToolsHTML(s) {
   const lock = lockOf(s), nat = N.hasNative();
   return `<button class="btn sec" data-act="csvSheet" style="margin-bottom:10px">Export spreadsheet (CSV)…</button>

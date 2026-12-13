@@ -74,7 +74,7 @@ export function foodTable(s) {
   return { header: ['Date', 'Meal', 'Food', 'Quantity', 'Unit', 'Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)'], rows };
 }
 
-// The datasets offered in Settings › Your data.
+// The datasets offered in Settings › Data & backup.
 export const TABLES = [
   ['workouts', 'Workouts', 'One row per set', workoutsTable],
   ['weights', 'Body weight', 'Every weigh-in', weightsTable],

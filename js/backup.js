@@ -42,7 +42,7 @@ export function backupReminder(s) {
 A.bkNow = async () => { const pay = await backupPayload(); if (!pay) return; const r = await N.saveBackup(pay.text, backupName('forge-backup-' + C.dayKey(), pay.locked)); if (r.ok) { markBackedUp(); toast('Backup saved ✓'); } else toast('Could not save backup'); render(); };
 A.bkLater = () => { mutate(s => { s.dismissed.bkUntil = Date.now() + 7 * DAY; }); render(); };
 
-// Line shown in Settings › Your data.
+// Line shown in Settings › Data & backup.
 export function backupStatus(s) {
   const auto = N.hasNative() ? ` · automatic weekly copy ${s.settings.autoBackupAt ? 'saved ' + ago(s.settings.autoBackupAt) : 'pending'} (newest 3 kept in Downloads)` : '';
   return `<p class="tiny" style="margin:0 0 10px">Last backup: <b>${ago(s.settings.lastBackup)}</b>${auto}</p>`;

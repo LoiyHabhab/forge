@@ -174,7 +174,7 @@ A.hcExtraTog = async t => {
 };
 const fmtMins = m => `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min`;
 
-/** Mounted by settingsView (views2.js): adds the troubleshooting row and the Health Connect extras card. */
+/** Mounted by Settings › Reminders and › Health & devices (js/settings.js): adds the troubleshooting row and the Health Connect extras card. */
 export function nativeSettings(host) {
   const np = NP(); if (!np) return;
   const remCard = host.querySelector('[data-act=remTog]')?.closest('.card');
