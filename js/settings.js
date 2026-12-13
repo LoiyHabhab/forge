@@ -31,8 +31,6 @@ const DAY = 864e5;
 const ago = t => { if (!t) return 'never'; const d = Math.floor((Date.now() - t) / DAY); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
 const wdOf = s => s.profile.workDays || s.plan.sched.filter(x => x.type === 'lift').map(x => x.dow);
 const cdOf = s => (Array.isArray(s.profile.cardioDays) ? s.profile.cardioDays : s.plan.sched.filter(x => x.type === 'cardio').map(x => x.dow));
-const planLift = s => s.plan.sched.filter(x => x.type === 'lift').map(x => x.dow).sort().join();
-const planCardio = s => s.plan.sched.filter(x => x.type === 'cardio').map(x => x.dow).sort().join();
 const dayList = a => (a.length ? [...a].sort((x, y) => x - y).map(i => DAYS[i]).join(' · ') : 'none');
 const t12 = t => { try { const [h, m] = t.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return t; } };
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
@@ -42,7 +40,7 @@ const ACT = { low: 'Mostly seated', light: 'On my feet some', moderate: 'Active'
 const modelName = s => (AI.MODELS.find(m => m[0] === AI.modelOf(s)) || [, ''])[1].split(' (')[0];
 const remOf = s => ({ ...N.DEFAULT_REMINDERS, ...(s.settings.reminders || {}) });
 const PLAN_DIRTY = 'stPlanDirty';
-const planDirty = s => sessionStorage.getItem(PLAN_DIRTY) === '1' || [...wdOf(s)].sort().join() !== planLift(s) || [...cdOf(s)].sort().join() !== planCardio(s);
+const planDirty = () => sessionStorage.getItem(PLAN_DIRTY) === '1';
 const markDirty = () => sessionStorage.setItem(PLAN_DIRTY, '1');
 
 // ---------- icons (24px stroke, same style as ui.js) ----------
@@ -145,7 +143,7 @@ function hub(host, s, same, prev) {
     <span class="grow"><b>${esc(p.name || 'Hi there')}</b><span class="st-hero-goal">${gl} · ${C.dispW(cur, u)} → ${C.dispW(p.goalKg, u)} ${C.uW(u)}</span>
     <span class="st-chips"><span class="chip acc">${u === 'lb' ? 'lb' : 'kg'}</span><span class="chip">${(wdOf(s) || []).length} workouts / week</span>${s.settings.aiKey ? '<span class="chip good">AI on</span>' : ''}</span></span>
     <span class="st-chev">${IC.chev}</span></button>
-  <div class="search st-search" role="search"><span aria-hidden="true">${I.search}</span><input class="inp" id="st-q" type="search" placeholder="Search settings — e.g. backup, units" aria-label="Search settings" autocomplete="off" enterkeyhint="search"></div>
+  <div class="search st-search" role="search"><span aria-hidden="true">${I.search}</span><input class="inp" id="st-q" type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" enterkeyhint="search"></div>
   <div id="st-res" aria-live="polite"></div>
   <div class="st-groups">${groups.map(g => `<div class="card st-card st-hub">${g.map(id => { const c = CAT[id]; return `<button class="st-row st-tap st-cat" data-go="/settings/${id}">${badge(c)}${txt(c.t, esc(c.sum(s)))}<span class="st-chev">${IC.chev}</span></button>`; }).join('')}</div>`).join('')}</div>
   <p class="st-build">Forge · build ${esc(window.FORGE_BUILD || 'dev')}</p>`;
@@ -192,7 +190,7 @@ SUB.profile = s => {
     `<div class="st-row st-block"><label class="st-l" for="st-name"><b>Name</b><span>Blaze uses it to cheer you on.</span></label><div class="st-ctl"><input class="inp" id="st-name" value="${esc(p.name || '')}" maxlength="30" autocomplete="given-name" placeholder="Your first name"></div></div>`
     + block('Units', 'Weights everywhere in the app.', seg('data-units', [['kg', 'Kilograms (kg)'], ['lb', 'Pounds (lb)']], u, 'Units'))))
   + sec('goal', 'Goal', card(
-    `<div class="st-row"><label class="st-l" for="st-goal"><b>Goal weight</b><span>Now ${C.dispW(latestWeight(s), u)} ${C.uW(u)} (trend). Change it any time.</span></label><span class="st-c st-pair"><input class="inp st-num" id="st-goal" type="number" step="0.1" inputmode="decimal" value="${C.dispW(p.goalKg, u)}"><small>${C.uW(u)}</small></span></div>`
+    `<div class="st-row"><label class="st-l" for="st-gw"><b>Goal weight</b><span>Now ${C.dispW(latestWeight(s), u)} ${C.uW(u)} (trend). Change it any time.</span></label><span class="st-c st-pair"><input class="inp st-num" id="st-gw" type="number" step="0.1" inputmode="decimal" value="${C.dispW(p.goalKg, u)}"><small>${C.uW(u)}</small></span></div>`
     + row('Current phase', ph === 'cut' ? 'Fat loss: a gentle calorie deficit while you learn the lifts.' : 'Muscle building: a small surplus and progressive training.', `<span class="chip ${ph === 'cut' ? 'acc' : 'good'}">${ph === 'cut' ? 'Fat loss' : 'Muscle'}</span>`)
     + `<div class="st-row"><button class="btn sec sm" data-act="phase">${ph === 'cut' ? 'Switch to muscle building…' : 'Switch to fat loss…'}</button></div>`), 'Switching phase builds a new plan and new calorie targets. Your history is kept.')
   + sec('body', 'Body & activity', card(
@@ -218,7 +216,7 @@ SUB.plan = s => {
   + sec('workout', 'During workouts', card(sw(!!s.settings.autoWarmup, 'Guided warm-up', 'Run the 5-minute warm-up automatically before every workout.', 'data-act="wuAutoSet"')))
   + sec('rebuild', 'Apply changes', card(guard
     + (dirty ? '<div class="st-row st-note st-dirty" role="status"><span class="st-dot" aria-hidden="true"></span><span class="st-l"><b>Changes not applied yet</b><span>Your plan still uses the old schedule or setup.</span></span></div>' : '')
-    + `<div class="st-row st-btns"><button class="btn${dirty ? '' : ' sec'}" data-act="rebuild">Save & rebuild my plan</button><button class="btn ghost sm" data-go="/plan/edit">Edit the plan by hand</button></div>`), 'Rebuilding keeps all history. Your current week’s schedule is regenerated.');
+    + `<div class="st-row st-btns"><button class="btn${dirty ? '' : ' sec'}" data-act="rebuild">Save & rebuild my plan</button><button class="btn ghost sm st-wide" data-go="/plan/edit">Edit the plan by hand</button></div>`), 'Rebuilding keeps all history. Your current week’s schedule is regenerated.');
 };
 
 SUB.nutrition = s => {
@@ -326,7 +324,7 @@ function wire(host, cat) {
     if (t.id === 'aim') { mutate(st => { st.settings.aiModel = t.value; }); toast('Model: ' + modelName(getState())); return; }
     if (t.dataset.rt) { mutate(st => { const r = (st.settings.reminders = remOf(st)); r[t.dataset.rt] = { ...r[t.dataset.rt], time: t.value || r[t.dataset.rt].time }; }); N.syncReminders(); toast('Reminder time saved ✓'); return; }
     if (t.id === 'st-name') { const v = t.value.trim().slice(0, 30); mutate(st => { st.profile.name = v; }); toast(v ? `Hi ${v} 👋` : 'Name cleared'); return; }
-    if (t.id === 'st-goal') return saveGoal(t);
+    if (t.id === 'st-gw') return saveGoal(t);
     if (t.id === 'st-wt') { const wt = t.value || '17:30'; mutate(st => { st.profile.workTime = wt; const r = (st.settings.reminders = remOf(st)); r.workout = { ...r.workout, time: wt }; }); N.syncReminders(); toast('Workout time saved ✓'); return; }
     if (t.id === 'st-age') { const a = Math.round(+t.value); if (!(a >= 14 && a <= 90)) { toast('Enter an age between 14 and 90'); t.value = getState().profile.age || ''; return; } mutate(st => { st.profile.age = a; }); toast('Age saved · targets updated'); return; }
     if (t.id === 'st-h' || t.id === 'st-ft' || t.id === 'st-in') {

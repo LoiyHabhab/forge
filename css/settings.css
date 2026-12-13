@@ -64,7 +64,7 @@ a.btn{text-decoration:none}
 .st-seg.wd button:disabled{opacity:.35}
 .st-sec>.card+.card{margin-top:14px}
 .st-row .btn.sm{white-space:normal}
-.st-btns .btn.ghost{flex:1 1 100%}
+.st-btns .st-wide{flex:1 1 100%}
 .st-time:disabled{opacity:.45}
 .st-seg button{font-size:13.5px}
 .st-keyrow{display:flex;gap:8px}.st-keyrow .inp{flex:1;min-width:0}
@@ -101,7 +101,7 @@ a.btn{text-decoration:none}
 .st-hub .st-cat+.st-cat{border-top:0}
 .st-hub .st-cat+.st-cat::before{content:"";position:absolute;top:0;left:68px;right:0;height:1px;background:var(--line)}
 .st-hub .st-l>b{font-size:15.5px}
-.st-hub .st-l>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-hub .st-l>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #st-res .card{margin-bottom:14px}
 .st-empty{display:flex;align-items:center;gap:12px}
 .st-build{text-align:center;font-size:12px;color:var(--tx2);margin:18px 0 4px}
@@ -121,3 +121,9 @@ a.btn{text-decoration:none}
 
 @media (max-width:370px){.st-tiles{grid-template-columns:repeat(2,1fr)}.st-num{width:70px}.st-time{width:124px}.st-hero b{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.view.st-in,.view.st-out,.st-sec.st-hl>.card,.st-dot{animation:none}.st-sec.st-hl>.card{box-shadow:0 0 0 2px var(--acc)}.st-sw,.st-sw i,.st-sub #hcx .pill::before,.st-sub #hcx .pill::after{transition:none}}
+/* large text / narrow phones: a control drops under its label instead of squeezing it */
+.st-row{flex-wrap:wrap}
+.st-row>.st-l{flex:1 1 150px}
+.st-block>.st-l,.st-hub .st-row>.st-l{flex:1 1 0}
+.st-hub .st-row{flex-wrap:nowrap}
+.st-seg.wd{gap:2px;padding:3px}.st-seg.wd button{padding:0;font-size:13px}
