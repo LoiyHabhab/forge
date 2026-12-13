@@ -185,7 +185,7 @@ async function scenario(kind) {
   await run('usage', async () => { const { getState } = await import('./js/store.js'); return JSON.parse(JSON.stringify(getState().aiUsage)); });
   R.usage.res2 = await page.evaluate(async () => { (await import('./js/ai.js')).resetUsage(); const { getState } = await import('./js/store.js'); return getState().aiUsage; });
   // settings page renders the estimates + usage block
-  await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForTimeout(500);
+  await page.evaluate(() => { location.hash = '#/settings/ai/cost'; }); await page.waitForTimeout(900);
   R.settingsText = await page.evaluate(() => document.querySelector('.ai-cost')?.textContent || '');
   if (process.env.SHOTS) { await page.evaluate(() => document.querySelector('.ai-cost')?.scrollIntoView()); await page.screenshot({ path: process.env.SHOTS + '/settings-' + kind + '.png' }); }
   // 11) load + resync without any user action (auto mode on) must not call the API again
