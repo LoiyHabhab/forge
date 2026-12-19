@@ -31,7 +31,7 @@ notifications, vibration, three home-screen widgets and the launcher shortcuts.
 
 ## Install
 
-1. On the phone open <https://loiyhabhab.github.io/gym-app/forge.apk> and allow "install unknown
+1. On the phone open <https://loiyhabhab.github.io/forge/forge.apk> and allow "install unknown
    apps" for your browser when asked. To update, download and install it again over the old one.
 2. Android 9–13: install **Health Connect** from the Play Store (the app opens it for you).
    Android 14+: it is built in.
@@ -235,7 +235,7 @@ A whole workout can be done from the watch with the phone in a pocket (Forge ope
 You need a computer (Windows, Mac or Linux) once. Phone and watch apps must both come from this site.
 
 1. On the computer install Google's **SDK Platform-Tools** (contains `adb`) and download
-   <https://loiyhabhab.github.io/gym-app/forge-wear.apk>.
+   <https://loiyhabhab.github.io/forge/forge-wear.apk>.
 2. **Watch:** Settings → About watch → Software information → tap **Software version** 5 times until "Developer mode
    turned on".
 3. **Watch:** Settings → Developer options → turn on **ADB debugging** and **Wireless debugging**. Put the watch and

@@ -4,7 +4,7 @@ import { $, toast } from './ui.js';
 import { A } from './core.js';
 import * as N from './native.js';
 
-export const WEAR_APK = 'https://loiyhabhab.github.io/gym-app/forge-wear.apk';
+export const WEAR_APK = 'https://loiyhabhab.github.io/forge/forge-wear.apk';
 
 function statusHTML(st) {
   if (!st) return { chip: '<span class="chip">Update app</span>', text: 'Update the Forge phone app to the latest APK to connect a watch.' };
